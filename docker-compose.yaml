@@ -1,0 +1,17 @@
+services:
+  postgres:
+    image: 'postgres:alpine3.24'
+    container_name: 'spm-postgres'
+    restart: 'unless-stopped'
+    ports:
+      - '${POSTGRES_PORT_RANGE}'
+    volumes:
+      - 'postgres_data:/var/lib/postgresql'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}']
+      interval: '${POSTGRES_HEALTHCHECK_INTERVAL}'
+      timeout: '${POSTGRES_HEALTHCHECK_TIMEOUT}'
+      retries: '${POSTGRES_HEALTHCHECK_RETRIES}'
+
+volumes:
+  postgres_data:
