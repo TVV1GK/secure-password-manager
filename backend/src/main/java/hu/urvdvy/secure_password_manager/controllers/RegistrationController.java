@@ -20,7 +20,11 @@ public class RegistrationController {
 
     @PostMapping("/register")
     public ResponseEntity<Void> register(@Valid @RequestBody RegisterRequest req) {
-        registrationService.register(req.email(), req.salt(), req.verifier());
+        registrationService.register(
+            req.email(),
+            req.salt(),
+            req.verifier()
+        );
         return ResponseEntity.status(HttpStatus.ACCEPTED).build();
     }
 }
