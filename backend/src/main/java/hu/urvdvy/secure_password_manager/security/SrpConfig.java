@@ -11,8 +11,8 @@ public class SrpConfig {
     private final int N_BITSIZE;
     private final String H;
 
-    public SrpConfig(@Value("${srp.N-bitsize}") int NBitsize,
-                     @Value("${srp.H}") String H) {
+    public SrpConfig(@Value("${spm.srp.N-bitsize}") int NBitsize,
+                     @Value("${spm.srp.H}") String H) {
         this.N_BITSIZE = NBitsize;
         this.H = H;
     }
