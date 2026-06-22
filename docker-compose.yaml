@@ -18,5 +18,17 @@ services:
       timeout: '${POSTGRES_HEALTHCHECK_TIMEOUT}'
       retries: '${POSTGRES_HEALTHCHECK_RETRIES}'
 
+  mailpit:
+    image: 'axllent/mailpit'
+    container_name: 'spm-mailpit'
+    restart: 'unless-stopped'
+    environment:
+      MP_MAX_MESSAGES: '${MAILPIT_MAX_MESSAGES}'
+    ports:
+      - '8025:8025'
+      - '1025:1025'
+    volumes:
+      - './mailpit_data:/data'
+
 volumes:
   postgres_data:
