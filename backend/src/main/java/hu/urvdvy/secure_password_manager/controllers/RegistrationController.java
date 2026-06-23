@@ -21,18 +21,14 @@ public class RegistrationController {
     private final RegistrationService registrationService;
 
     @PostMapping("/register")
-    public ResponseEntity<Void> register(@Valid @RequestBody RegisterRequest req) {
-        registrationService.register(
-                req.email(),
-                req.salt(),
-                req.verifier()
-        );
+    public ResponseEntity<Void> register(@Valid @RequestBody RegisterRequest request) {
+        registrationService.register(request);
         return ResponseEntity.status(HttpStatus.ACCEPTED).build();
     }
 
     @PostMapping("/verify-email")
     public ResponseEntity<VerifyEmailResponse> verifyEmail(@Valid @RequestBody VerifyEmailRequest request) {
-        VerifyEmailResponse response = registrationService.verifyEmail(request.token());
+        VerifyEmailResponse response = registrationService.verifyEmail(request);
         return ResponseEntity.status(
                 response.accountCreated() ? HttpStatus.CREATED : HttpStatus.OK
         ).body(response);

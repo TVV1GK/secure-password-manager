@@ -1,5 +1,7 @@
 package hu.urvdvy.secure_password_manager.services.registration;
 
+import hu.urvdvy.secure_password_manager.dtos.registration.RegisterRequest;
+import hu.urvdvy.secure_password_manager.dtos.registration.VerifyEmailRequest;
 import hu.urvdvy.secure_password_manager.dtos.registration.VerifyEmailResponse;
 import hu.urvdvy.secure_password_manager.entities.Account;
 import hu.urvdvy.secure_password_manager.entities.PendingRegistration;
@@ -29,31 +31,30 @@ public class RegistrationServiceImpl implements RegistrationService {
     private long tokenTtl;
 
     @Transactional
-    public void register(String email, String salt, String verifier) {
+    public void register(RegisterRequest request) {
 
-        pendingRegistrationRepository.deleteByEmail(email);
+        pendingRegistrationRepository.deleteByEmail(request.email());
         pendingRegistrationRepository.flush();
 
         String rawToken = verificationTokenService.generateToken();
         String tokenHash = verificationTokenService.hashToken(rawToken);
 
         PendingRegistration pending = PendingRegistration.builder()
-                .email(email)
-                .srpSalt(salt)
-                .srpVerifier(verifier)
+                .email(request.email())
+                .srpSalt(request.salt())
+                .srpVerifier(request.verifier())
                 .tokenHash(tokenHash)
                 .expiresAt(Instant.now().plus(tokenTtl, ChronoUnit.MILLIS))
                 .build();
         pendingRegistrationRepository.save(pending);
 
-        verificationMailer.sendVerificationEmail(email, rawToken);
+        verificationMailer.sendVerificationEmail(request.email(), rawToken);
     }
 
     @Transactional
-    public VerifyEmailResponse verifyEmail(String rawToken) {
-        rawToken = normalizeInput(rawToken, false);
+    public VerifyEmailResponse verifyEmail(VerifyEmailRequest request) {
 
-        String tokenHash = verificationTokenService.hashToken(rawToken);
+        String tokenHash = verificationTokenService.hashToken(request.token());
         PendingRegistration pending = pendingRegistrationRepository.findByTokenHash(tokenHash)
                 .orElseThrow(InvalidVerificationTokenException::new);
 
