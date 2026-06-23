@@ -73,7 +73,6 @@ public class RegistrationServiceImpl implements RegistrationService {
             try {
                 Account account = Account.builder()
                         .email(pending.getEmail())
-                        .emailVerified(true)
                         .srpSalt(pending.getSrpSalt())
                         .srpVerifier(pending.getSrpVerifier())
                         .build();

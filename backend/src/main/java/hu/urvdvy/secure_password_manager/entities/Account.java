@@ -31,10 +31,6 @@ public class Account {
     @ToString.Include
     private String email;
 
-    @Builder.Default
-    @Column(name = "email_verified", nullable = false)
-    private boolean emailVerified = false;
-
     @Column(name = "srp_salt", nullable = false, length = 512)
     private String srpSalt;
 
