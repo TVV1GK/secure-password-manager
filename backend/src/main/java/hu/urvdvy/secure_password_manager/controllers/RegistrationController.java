@@ -1,6 +1,8 @@
 package hu.urvdvy.secure_password_manager.controllers;
 
 import hu.urvdvy.secure_password_manager.dtos.registration.RegisterRequest;
+import hu.urvdvy.secure_password_manager.dtos.registration.VerifyEmailRequest;
+import hu.urvdvy.secure_password_manager.dtos.registration.VerifyEmailResponse;
 import hu.urvdvy.secure_password_manager.services.registration.RegistrationService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -26,5 +28,13 @@ public class RegistrationController {
                 req.verifier()
         );
         return ResponseEntity.status(HttpStatus.ACCEPTED).build();
+    }
+
+    @PostMapping("/verify-email")
+    public ResponseEntity<VerifyEmailResponse> verifyEmail(@Valid @RequestBody VerifyEmailRequest request) {
+        VerifyEmailResponse response = registrationService.verifyEmail(request.token());
+        return ResponseEntity.status(
+                response.accountCreated() ? HttpStatus.CREATED : HttpStatus.OK
+        ).body(response);
     }
 }
