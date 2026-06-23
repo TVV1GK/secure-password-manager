@@ -1,0 +1,9 @@
+ALTER TABLE accounts
+    ALTER COLUMN email TYPE VARCHAR(254),
+    ALTER COLUMN srp_salt TYPE VARCHAR(64),
+    ALTER COLUMN srp_verifier TYPE VARCHAR(512);
+
+ALTER TABLE pending_registrations
+    ALTER COLUMN email TYPE VARCHAR(254),
+    ALTER COLUMN srp_salt TYPE VARCHAR(64),
+    ALTER COLUMN srp_verifier TYPE VARCHAR(512);

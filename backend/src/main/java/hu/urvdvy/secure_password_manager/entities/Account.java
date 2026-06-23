@@ -27,14 +27,14 @@ public class Account {
     @ToString.Include
     private UUID id;
 
-    @Column(name = "email", nullable = false, unique = true)
+    @Column(name = "email", nullable = false, unique = true, length = 254)
     @ToString.Include
     private String email;
 
-    @Column(name = "srp_salt", nullable = false, length = 512)
+    @Column(name = "srp_salt", nullable = false, length = 64)
     private String srpSalt;
 
-    @Column(name = "srp_verifier", nullable = false, columnDefinition = "TEXT")
+    @Column(name = "srp_verifier", nullable = false, length = 512)
     private String srpVerifier;
 
     @Builder.Default

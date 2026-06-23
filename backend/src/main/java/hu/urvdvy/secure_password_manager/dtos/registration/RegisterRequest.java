@@ -9,15 +9,16 @@ public record RegisterRequest(
 
         @NotBlank
         @Email
-        @Size(max = 255)
+        @Size(max = 254)
         String email,
 
         @NotBlank
         @Pattern(regexp = "^[0-9a-fA-F]+$")
-        @Size(max = 512)
+        @Size(max = 64, min = 64)
         String salt,
 
         @NotBlank
         @Pattern(regexp = "^[0-9a-fA-F]+$")
+        @Size(max = 512, min = 512)
         String verifier
 ) { }
