@@ -7,18 +7,18 @@ import jakarta.validation.constraints.Size;
 
 public record RegisterRequest(
 
-        @NotBlank
-        @Email
-        @Size(max = 254)
+        @NotBlank(message = "Email is required.")
+        @Email(message = "Invalid email format.")
+        @Size(max = 254, message = "Email must be less than 255 characters long.")
         String email,
 
-        @NotBlank
-        @Pattern(regexp = "^[0-9a-fA-F]+$")
-        @Size(max = 64, min = 64)
+        @NotBlank(message = "Salt is required.")
+        @Pattern(regexp = "^[0-9a-fA-F]+$", message = "Salt must be a hexadecimal string.")
+        @Size(max = 64, min = 64, message = "Salt must be 64 characters long.")
         String salt,
 
-        @NotBlank
-        @Pattern(regexp = "^[0-9a-fA-F]+$")
-        @Size(max = 512, min = 512)
+        @NotBlank(message = "Verifier is required.")
+        @Pattern(regexp = "^[0-9a-fA-F]+$", message = "Verifier must be a hexadecimal string.")
+        @Size(max = 512, min = 512, message = "Verifier must be 512 characters long.")
         String verifier
 ) { }
