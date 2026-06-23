@@ -17,22 +17,38 @@ public class RegistrationServiceImpl implements RegistrationService {
 
     private final PendingRegistrationRepository pendingRegistrationRepository;
     private final AccountRepository accountRepository;
+    private final VerificationTokenService verificationTokenService;
+    private final VerificationMailer verificationMailer;
+
+    @Value("${spm.mail.verification-token-ttl}")
+    private long tokenTtl;
 
     @Transactional
     public void register(String email, String salt, String verifier) {
-        String normalizedEmail = normalizeEmail(email);
+        email = normalizeInput(email, true);
+        salt = normalizeInput(salt, false);
+        verifier = normalizeInput(verifier, false);
 
-        pendingRegistrationRepository.deleteByEmail(normalizedEmail);
+        pendingRegistrationRepository.deleteByEmail(email);
+        pendingRegistrationRepository.flush();
+
+        String rawToken = verificationTokenService.generateToken();
+        String tokenHash = verificationTokenService.hashToken(rawToken);
 
         PendingRegistration pending = PendingRegistration.builder()
-                .email(normalizedEmail)
+                .email(email)
                 .srpSalt(salt)
                 .srpVerifier(verifier)
+                .tokenHash(tokenHash)
+                .expiresAt(Instant.now().plus(tokenTtl, ChronoUnit.MILLIS))
                 .build();
         pendingRegistrationRepository.save(pending);
+
+        verificationMailer.sendVerificationEmail(email, rawToken);
     }
 
-    private String normalizeEmail(String email) {
-        return email.trim().toLowerCase();
+    private String normalizeInput(String input, boolean lowercase) {
+        input = input.trim();
+        return lowercase ? input.toLowerCase() : input;
     }
 }
