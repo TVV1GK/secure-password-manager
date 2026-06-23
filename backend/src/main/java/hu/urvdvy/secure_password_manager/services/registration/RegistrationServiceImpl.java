@@ -30,9 +30,6 @@ public class RegistrationServiceImpl implements RegistrationService {
 
     @Transactional
     public void register(String email, String salt, String verifier) {
-        email = normalizeInput(email, true);
-        salt = normalizeInput(salt, false);
-        verifier = normalizeInput(verifier, false);
 
         pendingRegistrationRepository.deleteByEmail(email);
         pendingRegistrationRepository.flush();
@@ -88,10 +85,5 @@ public class RegistrationServiceImpl implements RegistrationService {
     @Scheduled(fixedDelayString = "${spm.mail.delete-expired-tokens-delay}")
     protected void deleteExpiredTokens() {
         pendingRegistrationRepository.deleteAllByExpiresAtBefore(Instant.now());
-    }
-
-    private String normalizeInput(String input, boolean lowercase) {
-        input = input.trim();
-        return lowercase ? input.toLowerCase() : input;
     }
 }
