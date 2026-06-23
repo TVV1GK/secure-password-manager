@@ -5,6 +5,7 @@ import hu.urvdvy.secure_password_manager.repositories.AccountRepository;
 import hu.urvdvy.secure_password_manager.repositories.PendingRegistrationRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -45,6 +46,12 @@ public class RegistrationServiceImpl implements RegistrationService {
         pendingRegistrationRepository.save(pending);
 
         verificationMailer.sendVerificationEmail(email, rawToken);
+    }
+
+    @Transactional
+    @Scheduled(fixedDelayString = "${spm.mail.delete-expired-tokens-delay}")
+    protected void deleteExpiredTokens() {
+        pendingRegistrationRepository.deleteAllByExpiresAtBefore(Instant.now());
     }
 
     private String normalizeInput(String input, boolean lowercase) {
