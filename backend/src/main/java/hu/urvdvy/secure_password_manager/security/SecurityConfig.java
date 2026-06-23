@@ -23,7 +23,10 @@ public class SecurityConfig {
             .formLogin(AbstractHttpConfigurer::disable)
             .httpBasic(AbstractHttpConfigurer::disable)
             .authorizeHttpRequests(auth -> auth
-                    .requestMatchers("/actuator/*").permitAll()
+                    .requestMatchers(
+                            "/actuator/*",
+                            "/api/v1/auth/*"
+                    ).permitAll()
                     .anyRequest().authenticated()
             )
             .build();
