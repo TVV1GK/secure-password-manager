@@ -39,8 +39,8 @@ public class SmtpVerificationMailer implements VerificationMailer {
             helper.setTo(toEmail);
             helper.setSubject("Confirm Your Email Address");
             helper.setText(
-                VerificationEmailTemplate.plainText(verificationLink, tokenTtlMinutes),
-                VerificationEmailTemplate.html(verificationLink, tokenTtlMinutes)
+                    VerificationEmailTemplate.plainText(verificationLink, tokenTtlMinutes),
+                    VerificationEmailTemplate.html(verificationLink, tokenTtlMinutes)
             );
             mailSender.send(message);
         } catch (MessagingException _) { }
