@@ -43,6 +43,12 @@ public class ApiExceptionHandler {
                 .body(toResponse(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage()));
     }
 
+    @ExceptionHandler(InvalidVerificationTokenException.class)
+    public ResponseEntity<ExceptionResponse> handleInvalidToken(InvalidVerificationTokenException ex) {
+        return ResponseEntity.status(HttpStatus.GONE)
+                .body(toResponse(HttpStatus.GONE, ex.getMessage()));
+    }
+
     private ExceptionResponse toResponse(HttpStatus status, String message) {
         return new ExceptionResponse(
                 Instant.now(),
