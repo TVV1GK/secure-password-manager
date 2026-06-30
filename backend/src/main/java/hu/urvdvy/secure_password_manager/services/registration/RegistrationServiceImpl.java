@@ -84,7 +84,7 @@ public class RegistrationServiceImpl implements RegistrationService {
             } catch (DataIntegrityViolationException _) { }
         }
 
-        return new VerifyEmailResponse(pending.getEmail(), accountCreated);
+        return new VerifyEmailResponse(accountCreated);
     }
 
     @Transactional
