@@ -1,9 +1,11 @@
 package hu.urvdvy.secure_password_manager.services.registration;
 
+import hu.urvdvy.secure_password_manager.exceptions.FailedMailingException;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.mail.MailException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
@@ -43,7 +45,9 @@ public class SmtpVerificationMailer implements VerificationMailer {
                     VerificationEmailTemplate.html(verificationLink, tokenTtlMinutes)
             );
             mailSender.send(message);
-        } catch (MessagingException _) { }
+        } catch (MessagingException | MailException _) {
+            throw new FailedMailingException();
+        }
     }
 
     private String buildVerificationLink(String rawToken) {
