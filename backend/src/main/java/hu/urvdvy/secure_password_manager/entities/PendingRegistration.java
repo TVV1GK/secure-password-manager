@@ -3,6 +3,7 @@ package hu.urvdvy.secure_password_manager.entities;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -46,4 +47,9 @@ public class PendingRegistration {
     @Setter(AccessLevel.NONE)
     @CreationTimestamp
     private Instant createdAt;
+
+    @Column(name = "updated_at", nullable = false)
+    @Setter(AccessLevel.NONE)
+    @UpdateTimestamp
+    private Instant updatedAt;
 }
