@@ -37,6 +37,12 @@ public class ApiExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
     }
 
+    @ExceptionHandler(FailedMailingException.class)
+    public ResponseEntity<ExceptionResponse> handleInvalidToken(FailedMailingException ex) {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(toResponse(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage()));
+    }
+
     private ExceptionResponse toResponse(HttpStatus status, String message) {
         return new ExceptionResponse(
                 Instant.now(),
