@@ -36,4 +36,12 @@ public class ApiExceptionHandler {
 
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
     }
+
+    private ExceptionResponse toResponse(HttpStatus status, String message) {
+        return new ExceptionResponse(
+                Instant.now(),
+                status.value(),
+                message
+        );
+    }
 }
