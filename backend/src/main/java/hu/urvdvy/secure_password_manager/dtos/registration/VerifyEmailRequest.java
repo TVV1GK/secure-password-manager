@@ -1,7 +1,8 @@
 package hu.urvdvy.secure_password_manager.dtos.registration;
 
-import hu.urvdvy.secure_password_manager.dtos.DtoHelper;
 import jakarta.validation.constraints.NotNull;
+
+import static org.apache.commons.lang3.StringUtils.trimToNull;
 
 public record VerifyEmailRequest(
 
@@ -9,6 +10,6 @@ public record VerifyEmailRequest(
         String token
 ) {
     public VerifyEmailRequest {
-        token = DtoHelper.isNotBlank(token) ? token.trim() : null;
+        token = trimToNull(token);
     }
 }
