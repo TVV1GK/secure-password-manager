@@ -44,13 +44,6 @@ public class Account {
     @Column(name = "two_factor_secret", columnDefinition = "TEXT")
     private String twoFactorSecret;
 
-    @Builder.Default
-    @Column(name = "failed_login_attempts", nullable = false)
-    private int failedLoginAttempts = 0;
-
-    @Column(name = "account_locked_until")
-    private Instant accountLockedUntil;
-
     @Column(name = "created_at", nullable = false, updatable = false)
     @Setter(AccessLevel.NONE)
     @CreationTimestamp
