@@ -29,13 +29,7 @@ public class ApiExceptionHandler {
                     .add(message);
         });
 
-        ValidationExceptionResponse response = new ValidationExceptionResponse(
-                Instant.now(),
-                HttpStatus.BAD_REQUEST.value(),
-                errors
-        );
-
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(toValidationExceptionResponse(errors));
     }
 
     @ExceptionHandler(ConstraintViolationException.class)
@@ -49,32 +43,34 @@ public class ApiExceptionHandler {
                     .add(message);
         });
 
-        ValidationExceptionResponse response = new ValidationExceptionResponse(
-                Instant.now(),
-                HttpStatus.BAD_REQUEST.value(),
-                errors
-        );
-
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(toValidationExceptionResponse(errors));
     }
 
     @ExceptionHandler(FailedMailingException.class)
     public ResponseEntity<ExceptionResponse> handleInvalidToken(FailedMailingException ex) {
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                .body(toResponse(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage()));
+                .body(toExceptionResponse(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage()));
     }
 
     @ExceptionHandler(InvalidVerificationTokenException.class)
     public ResponseEntity<ExceptionResponse> handleInvalidToken(InvalidVerificationTokenException ex) {
         return ResponseEntity.status(HttpStatus.GONE)
-                .body(toResponse(HttpStatus.GONE, ex.getMessage()));
+                .body(toExceptionResponse(HttpStatus.GONE, ex.getMessage()));
     }
 
-    private ExceptionResponse toResponse(HttpStatus status, String message) {
+    private ExceptionResponse toExceptionResponse(HttpStatus status, String message) {
         return new ExceptionResponse(
                 Instant.now(),
                 status.value(),
                 message
+        );
+    }
+
+    private ValidationExceptionResponse toValidationExceptionResponse(Map<String, Set<String>> errors) {
+        return new ValidationExceptionResponse(
+                Instant.now(),
+                HttpStatus.BAD_REQUEST.value(),
+                errors
         );
     }
 }
