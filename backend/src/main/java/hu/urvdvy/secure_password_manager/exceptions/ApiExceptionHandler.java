@@ -2,6 +2,7 @@ package hu.urvdvy.secure_password_manager.exceptions;
 
 import hu.urvdvy.secure_password_manager.dtos.exception.ExceptionResponse;
 import hu.urvdvy.secure_password_manager.dtos.exception.ValidationExceptionResponse;
+import jakarta.validation.ConstraintViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -25,6 +26,26 @@ public class ApiExceptionHandler {
             String field = fieldError.getField();
             String message = fieldError.getDefaultMessage();
             errors.computeIfAbsent(field, _ -> new LinkedHashSet<>())
+                    .add(message);
+        });
+
+        ValidationExceptionResponse response = new ValidationExceptionResponse(
+                Instant.now(),
+                HttpStatus.BAD_REQUEST.value(),
+                errors
+        );
+
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+    }
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<ValidationExceptionResponse> handleValidation(ConstraintViolationException ex) {
+        Map<String, Set<String>> errors = new LinkedHashMap<>();
+
+        ex.getConstraintViolations().forEach(propertyError -> {
+            String property = propertyError.getPropertyPath().toString();
+            String message = propertyError.getMessage();
+            errors.computeIfAbsent(property, _ -> new LinkedHashSet<>())
                     .add(message);
         });
 
