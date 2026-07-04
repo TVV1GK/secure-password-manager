@@ -23,7 +23,7 @@ public class PendingRegistration {
     @GeneratedValue(strategy = GenerationType.UUID)
     @Column(name = "id", updatable = false, nullable = false)
     @Setter(AccessLevel.NONE)
-    @EqualsAndHashCode.Include
+    @EqualsAndHashCode.Include // Change to business keys if used in Set
     @ToString.Include
     private UUID id;
 
