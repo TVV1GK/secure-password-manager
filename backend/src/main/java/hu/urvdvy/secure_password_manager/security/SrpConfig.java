@@ -1,21 +1,14 @@
 package hu.urvdvy.secure_password_manager.security;
 
 import com.nimbusds.srp6.SRP6CryptoParams;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
 public class SrpConfig {
 
-    private final int N_BITSIZE;
-    private final String H;
-
-    public SrpConfig(@Value("${spm.srp.N-bitsize}") int NBitsize,
-                     @Value("${spm.srp.H}") String H) {
-        this.N_BITSIZE = NBitsize;
-        this.H = H;
-    }
+    public static final int N_BITSIZE = 2048;
+    public static final String H = "SHA-256";
 
     @Bean
     public SRP6CryptoParams srp6CryptoParams() {
