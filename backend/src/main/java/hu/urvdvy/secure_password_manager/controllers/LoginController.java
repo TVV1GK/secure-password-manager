@@ -1,9 +1,12 @@
 package hu.urvdvy.secure_password_manager.controllers;
 
+import hu.urvdvy.secure_password_manager.dtos.login.LoginCompleteRequest;
+import hu.urvdvy.secure_password_manager.dtos.login.LoginCompleteResponse;
 import hu.urvdvy.secure_password_manager.dtos.login.LoginInitRequest;
 import hu.urvdvy.secure_password_manager.dtos.login.LoginInitResponse;
 import hu.urvdvy.secure_password_manager.services.login.LoginService;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -23,5 +26,12 @@ public class LoginController {
     public ResponseEntity<LoginInitResponse> initiateLogin(@Valid @RequestBody LoginInitRequest request,
                                                            HttpServletRequest httpRequest) {
         return ResponseEntity.ok(loginService.initiateLogin(request, httpRequest));
+    }
+
+    @PostMapping("/complete")
+    public ResponseEntity<LoginCompleteResponse> completeLogin(@Valid @RequestBody LoginCompleteRequest request,
+                                                               HttpServletRequest httpRequest,
+                                                               HttpServletResponse httpResponse) {
+        return ResponseEntity.ok(loginService.completeLogin(request, httpRequest, httpResponse));
     }
 }
