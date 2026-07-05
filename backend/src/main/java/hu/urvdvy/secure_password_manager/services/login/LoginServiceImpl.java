@@ -1,0 +1,95 @@
+package hu.urvdvy.secure_password_manager.services.login;
+
+import com.nimbusds.srp6.BigIntegerUtils;
+import com.nimbusds.srp6.SRP6CryptoParams;
+import com.nimbusds.srp6.SRP6ServerSession;
+import hu.urvdvy.secure_password_manager.dtos.login.LoginInitRequest;
+import hu.urvdvy.secure_password_manager.dtos.login.LoginInitResponse;
+import hu.urvdvy.secure_password_manager.entities.Account;
+import hu.urvdvy.secure_password_manager.repositories.AccountRepository;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
+import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import java.math.BigInteger;
+import java.nio.charset.StandardCharsets;
+import java.security.InvalidKeyException;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+public class LoginServiceImpl implements LoginService {
+
+    private static final String SESSION_ATTR_SERVER_SESSION = "srp.login.serverSession";
+    private static final String SESSION_ATTR_ACCOUNT_ID = "srp.login.accountId";
+    private static final String FAKE_SALT_HASH_ALGORITHM = "HmacSHA256";
+
+    private final AccountRepository accountRepository;
+    private final SRP6CryptoParams srp6CryptoParams;
+    private final SecureRandom secureRandom = new SecureRandom();
+
+    @Value("${spm.security.fake-salt-secret-key}")
+    private String fakeSaltSecretKey;
+
+    @Override
+    @Transactional(readOnly = true)
+    public LoginInitResponse initiateLogin(LoginInitRequest request, HttpServletRequest httpRequest) {
+        String email = request.email();
+        Account account = accountRepository.findByEmail(email).orElse(null);
+
+        BigInteger salt;
+        BigInteger verifier;
+        UUID accountId;
+
+        if (account != null) {
+            salt = BigIntegerUtils.fromHex(account.getSrpSalt());
+            verifier = BigIntegerUtils.fromHex(account.getSrpVerifier());
+            accountId = account.getId();
+        } else {
+            salt = deterministicFakeSalt(email);
+            verifier = randomFakeVerifier();
+            accountId = null;
+        }
+
+        SRP6ServerSession serverSession = new SRP6ServerSession(srp6CryptoParams);
+        BigInteger publicValueB = serverSession.step1(email, salt, verifier);
+
+        HttpSession session = httpRequest.getSession(true);
+        session.setAttribute(SESSION_ATTR_SERVER_SESSION, serverSession);
+        session.setAttribute(SESSION_ATTR_ACCOUNT_ID, accountId);
+
+        return new LoginInitResponse(
+                BigIntegerUtils.toHex(salt),
+                BigIntegerUtils.toHex(publicValueB)
+        );
+    }
+
+    private BigInteger deterministicFakeSalt(String email) {
+        try {
+            Mac mac = Mac.getInstance(FAKE_SALT_HASH_ALGORITHM);
+            mac.init(new SecretKeySpec(fakeSaltSecretKey.getBytes(StandardCharsets.UTF_8), FAKE_SALT_HASH_ALGORITHM));
+            byte[] digest = mac.doFinal(email.getBytes(StandardCharsets.UTF_8));
+            return new BigInteger(1, digest);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(FAKE_SALT_HASH_ALGORITHM + " algorithm not available", e);
+        } catch (InvalidKeyException e) {
+            throw new IllegalStateException("Unable to derive deterministic salt.", e);
+        }
+    }
+
+    private BigInteger randomFakeVerifier() {
+        BigInteger n = srp6CryptoParams.N;
+        BigInteger candidate;
+        do {
+            candidate = new BigInteger(n.bitLength(), secureRandom);
+        } while (candidate.compareTo(n) >= 0);
+        return candidate;
+    }
+}
