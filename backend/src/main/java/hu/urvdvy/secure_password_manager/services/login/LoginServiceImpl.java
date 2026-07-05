@@ -12,11 +12,17 @@ import hu.urvdvy.secure_password_manager.entities.Account;
 import hu.urvdvy.secure_password_manager.exceptions.InvalidCredentialsException;
 import hu.urvdvy.secure_password_manager.exceptions.LoginNotInitiatedException;
 import hu.urvdvy.secure_password_manager.repositories.AccountRepository;
+import hu.urvdvy.secure_password_manager.security.AccountPrincipal;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.authentication.preauth.PreAuthenticatedAuthenticationToken;
+import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,6 +33,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.InvalidKeyException;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -39,6 +46,7 @@ public class LoginServiceImpl implements LoginService {
 
     private final AccountRepository accountRepository;
     private final SRP6CryptoParams srp6CryptoParams;
+    private final SecurityContextRepository securityContextRepository;
     private final SecureRandom secureRandom = new SecureRandom();
 
     @Value("${spm.security.fake-salt-secret-key}")
@@ -118,7 +126,22 @@ public class LoginServiceImpl implements LoginService {
             throw new InvalidCredentialsException();
         }
 
+        Account account = accountRepository.findById(accountId).orElseThrow(InvalidCredentialsException::new);
+        authenticate(account, httpRequest, httpResponse);
+
         return new LoginCompleteResponse(BigIntegerUtils.toHex(serverEvidenceM2));
+    }
+
+    private void authenticate(Account account, HttpServletRequest request, HttpServletResponse response) {
+        AccountPrincipal principal = new AccountPrincipal(account.getId(), account.getEmail());
+        Authentication authentication = new PreAuthenticatedAuthenticationToken(principal, null, List.of());
+
+        SecurityContext context = SecurityContextHolder.createEmptyContext();
+        context.setAuthentication(authentication);
+        SecurityContextHolder.setContext(context);
+
+        request.changeSessionId();
+        securityContextRepository.saveContext(context, request, response);
     }
 
     private BigInteger deterministicFakeSalt(String email) {
