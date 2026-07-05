@@ -2,12 +2,18 @@ package hu.urvdvy.secure_password_manager.services.login;
 
 import com.nimbusds.srp6.BigIntegerUtils;
 import com.nimbusds.srp6.SRP6CryptoParams;
+import com.nimbusds.srp6.SRP6Exception;
 import com.nimbusds.srp6.SRP6ServerSession;
+import hu.urvdvy.secure_password_manager.dtos.login.LoginCompleteRequest;
+import hu.urvdvy.secure_password_manager.dtos.login.LoginCompleteResponse;
 import hu.urvdvy.secure_password_manager.dtos.login.LoginInitRequest;
 import hu.urvdvy.secure_password_manager.dtos.login.LoginInitResponse;
 import hu.urvdvy.secure_password_manager.entities.Account;
+import hu.urvdvy.secure_password_manager.exceptions.InvalidCredentialsException;
+import hu.urvdvy.secure_password_manager.exceptions.LoginNotInitiatedException;
 import hu.urvdvy.secure_password_manager.repositories.AccountRepository;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -69,6 +75,50 @@ public class LoginServiceImpl implements LoginService {
                 BigIntegerUtils.toHex(salt),
                 BigIntegerUtils.toHex(publicValueB)
         );
+    }
+
+    @Override
+    @Transactional
+    public LoginCompleteResponse completeLogin(LoginCompleteRequest request,
+                                               HttpServletRequest httpRequest,
+                                               HttpServletResponse httpResponse) {
+        HttpSession session = httpRequest.getSession(false);
+        if (session == null) {
+            throw new LoginNotInitiatedException();
+        }
+
+        SRP6ServerSession serverSession = (SRP6ServerSession) session.getAttribute(SESSION_ATTR_SERVER_SESSION);
+        UUID accountId = (UUID) session.getAttribute(SESSION_ATTR_ACCOUNT_ID);
+
+        session.removeAttribute(SESSION_ATTR_SERVER_SESSION);
+        session.removeAttribute(SESSION_ATTR_ACCOUNT_ID);
+
+        if (serverSession == null || serverSession.hasTimedOut()) {
+            throw new LoginNotInitiatedException();
+        }
+
+        BigInteger clientPublicValueA = BigIntegerUtils.fromHex(request.clientPublicValue());
+        BigInteger clientEvidenceM1 = BigIntegerUtils.fromHex(request.clientEvidenceMessage());
+        if (clientPublicValueA == null || clientEvidenceM1 == null) {
+            throw new InvalidCredentialsException();
+        }
+
+        BigInteger serverEvidenceM2;
+        try {
+            serverEvidenceM2 = serverSession.step2(clientPublicValueA, clientEvidenceM1);
+        } catch (SRP6Exception e) {
+            if (serverSession.hasTimedOut()) {
+                throw new LoginNotInitiatedException();
+            } else {
+                throw new InvalidCredentialsException();
+            }
+        }
+
+        if (accountId == null) {
+            throw new InvalidCredentialsException();
+        }
+
+        return new LoginCompleteResponse(BigIntegerUtils.toHex(serverEvidenceM2));
     }
 
     private BigInteger deterministicFakeSalt(String email) {

@@ -58,6 +58,18 @@ public class ApiExceptionHandler {
                 .body(toExceptionResponse(HttpStatus.GONE, ex.getMessage()));
     }
 
+    @ExceptionHandler(InvalidCredentialsException.class)
+    public ResponseEntity<ExceptionResponse> handleInvalidCredentials(InvalidCredentialsException ex) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(toExceptionResponse(HttpStatus.UNAUTHORIZED, ex.getMessage()));
+    }
+
+    @ExceptionHandler(LoginNotInitiatedException.class)
+    public ResponseEntity<ExceptionResponse> handleLoginNotInitiated(LoginNotInitiatedException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(toExceptionResponse(HttpStatus.BAD_REQUEST, ex.getMessage()));
+    }
+
     private ExceptionResponse toExceptionResponse(HttpStatus status, String message) {
         return new ExceptionResponse(
                 Instant.now(),
