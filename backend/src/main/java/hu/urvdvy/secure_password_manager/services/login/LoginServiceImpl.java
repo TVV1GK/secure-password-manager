@@ -151,7 +151,7 @@ public class LoginServiceImpl implements LoginService {
             byte[] digest = mac.doFinal(email.getBytes(StandardCharsets.UTF_8));
             return new BigInteger(1, digest);
         } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(FAKE_SALT_HASH_ALGORITHM + " algorithm not available", e);
+            throw new IllegalStateException(FAKE_SALT_HASH_ALGORITHM + " algorithm not available.", e);
         } catch (InvalidKeyException e) {
             throw new IllegalStateException("Unable to derive deterministic salt.", e);
         }

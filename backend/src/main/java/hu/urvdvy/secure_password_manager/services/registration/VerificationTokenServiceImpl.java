@@ -29,7 +29,7 @@ public class VerificationTokenServiceImpl implements VerificationTokenService {
             byte[] hash = digester.digest(rawToken.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(hash);
         } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(TOKEN_HASH_ALGORITHM + " algorithm not available", e);
+            throw new IllegalStateException(TOKEN_HASH_ALGORITHM + " algorithm not available.", e);
         }
     }
 }
