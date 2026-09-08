@@ -1,0 +1,25 @@
+# Build outputs
+target/
+bin/
+
+# Local configuration / secrets
+.env
+.env.*
+
+# IDE & tooling
+.idea/
+.vscode/
+.settings/
+.project
+
+# Version control
+.git/
+.gitignore
+.gitattributes
+
+# Docker files
+Dockerfile
+.dockerignore
+
+# Documentations
+*.md
