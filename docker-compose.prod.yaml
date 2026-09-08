@@ -37,6 +37,9 @@ services:
       # JAVA_OPTS: ''
     ports:
       - '${BACKEND_PORT}:8080'
+    networks:
+      - db
+      - default
     depends_on:
       db:
         condition: 'service_healthy'
@@ -48,6 +51,7 @@ services:
       - '${ADMINER_PORT}:8080'
     networks:
       - db
+      - default
     depends_on:
       db:
         condition: 'service_healthy'
@@ -56,6 +60,8 @@ networks:
   db:
     name: 'spm-db-prod'
     internal: true
+  default:
+    name: 'spm-default-prod'
 
 volumes:
   db:
