@@ -1,13 +1,12 @@
+# Build outputs
+target/
+bin/
+
+# Local configuration / secrets
 .env
 
-# IDEA
+# IDE & tooling
 .idea/
-
-# VS Code
 .vscode/
 .project
 .settings/
-bin/
-
-# Maven
-target/
