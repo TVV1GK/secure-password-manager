@@ -32,6 +32,7 @@ public class RegistrationServiceImpl implements RegistrationService {
     @Value("${spm.mail.verification-token-ttl}")
     private long tokenTtl;
 
+    @Override
     @Transactional
     public void register(RegisterRequest request) {
 
@@ -53,6 +54,7 @@ public class RegistrationServiceImpl implements RegistrationService {
         }
     }
 
+    @Override
     @Transactional
     public VerifyEmailResponse verifyEmail(VerifyEmailRequest request) {
 

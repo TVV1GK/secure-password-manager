@@ -17,12 +17,14 @@ public class VerificationTokenServiceImpl implements VerificationTokenService {
 
     private final SecureRandom secureRandom = new SecureRandom();
 
+    @Override
     public String generateToken() {
         byte[] bytes = new byte[TOKEN_BYTES];
         secureRandom.nextBytes(bytes);
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 
+    @Override
     public String hashToken(String rawToken) {
         try {
             MessageDigest digester = MessageDigest.getInstance(TOKEN_HASH_ALGORITHM);
