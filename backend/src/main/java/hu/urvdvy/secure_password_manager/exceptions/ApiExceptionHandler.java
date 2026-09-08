@@ -1,19 +1,20 @@
 package hu.urvdvy.secure_password_manager.exceptions;
 
-import hu.urvdvy.secure_password_manager.dtos.exception.ExceptionResponse;
-import hu.urvdvy.secure_password_manager.dtos.exception.ValidationExceptionResponse;
-import jakarta.validation.ConstraintViolationException;
+import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.Map;
+import java.util.Set;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-import java.time.Instant;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.Map;
-import java.util.Set;
+import hu.urvdvy.secure_password_manager.dtos.exception.ExceptionResponse;
+import hu.urvdvy.secure_password_manager.dtos.exception.ValidationExceptionResponse;
+import jakarta.validation.ConstraintViolationException;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {

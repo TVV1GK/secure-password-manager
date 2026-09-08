@@ -1,10 +1,10 @@
 package hu.urvdvy.secure_password_manager.dtos.login;
 
+import static org.apache.commons.lang3.StringUtils.trimToNull;
+
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
-
-import static org.apache.commons.lang3.StringUtils.trimToNull;
 
 public record LoginCompleteRequest(
 

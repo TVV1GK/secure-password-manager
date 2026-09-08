@@ -1,8 +1,8 @@
 package hu.urvdvy.secure_password_manager.dtos.registration;
 
-import jakarta.validation.constraints.NotNull;
-
 import static org.apache.commons.lang3.StringUtils.trimToNull;
+
+import jakarta.validation.constraints.NotNull;
 
 public record VerifyEmailRequest(
 

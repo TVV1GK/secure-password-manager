@@ -1,8 +1,9 @@
 package hu.urvdvy.secure_password_manager.security;
 
-import com.nimbusds.srp6.SRP6CryptoParams;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+
+import com.nimbusds.srp6.SRP6CryptoParams;
 
 @Configuration
 public class SrpConfig {

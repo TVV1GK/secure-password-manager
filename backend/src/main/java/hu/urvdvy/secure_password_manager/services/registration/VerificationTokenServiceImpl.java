@@ -1,13 +1,13 @@
 package hu.urvdvy.secure_password_manager.services.registration;
 
-import org.springframework.stereotype.Service;
-
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.HexFormat;
+
+import org.springframework.stereotype.Service;
 
 @Service
 public class VerificationTokenServiceImpl implements VerificationTokenService {
