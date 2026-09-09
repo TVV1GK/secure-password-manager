@@ -6,18 +6,29 @@ import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 
+import org.springframework.core.env.Environment;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-import hu.urvdvy.secure_password_manager.dtos.exception.ExceptionResponse;
 import hu.urvdvy.secure_password_manager.dtos.exception.ValidationExceptionResponse;
 import jakarta.validation.ConstraintViolationException;
+import lombok.RequiredArgsConstructor;
 
 @RestControllerAdvice
+@RequiredArgsConstructor
 public class ApiExceptionHandler {
+
+    private final Environment environment;
+
+    @ExceptionHandler(ApiException.class)
+    public ResponseEntity<Object> handleApiException(ApiException ex) {
+        return ResponseEntity.status(ex.getStatus())
+                .headers(ex.getHeaders())
+                .body(ex.toResponseBody(Instant.now(), isProfileDev() ? ex.getCause() : null));
+    }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ValidationExceptionResponse> handleValidation(MethodArgumentNotValidException ex) {
@@ -47,43 +58,14 @@ public class ApiExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(toValidationExceptionResponse(errors));
     }
 
-    @ExceptionHandler(FailedMailingException.class)
-    public ResponseEntity<ExceptionResponse> handleInvalidToken(FailedMailingException ex) {
-        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                .body(toExceptionResponse(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage()));
-    }
-
-    @ExceptionHandler(InvalidVerificationTokenException.class)
-    public ResponseEntity<ExceptionResponse> handleInvalidToken(InvalidVerificationTokenException ex) {
-        return ResponseEntity.status(HttpStatus.GONE)
-                .body(toExceptionResponse(HttpStatus.GONE, ex.getMessage()));
-    }
-
-    @ExceptionHandler(InvalidCredentialsException.class)
-    public ResponseEntity<ExceptionResponse> handleInvalidCredentials(InvalidCredentialsException ex) {
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                .body(toExceptionResponse(HttpStatus.UNAUTHORIZED, ex.getMessage()));
-    }
-
-    @ExceptionHandler(LoginNotInitiatedException.class)
-    public ResponseEntity<ExceptionResponse> handleLoginNotInitiated(LoginNotInitiatedException ex) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(toExceptionResponse(HttpStatus.BAD_REQUEST, ex.getMessage()));
-    }
-
-    private ExceptionResponse toExceptionResponse(HttpStatus status, String message) {
-        return new ExceptionResponse(
-                Instant.now(),
-                status.value(),
-                message
-        );
+    private boolean isProfileDev() {
+        return environment.matchesProfiles("dev");
     }
 
     private ValidationExceptionResponse toValidationExceptionResponse(Map<String, Set<String>> errors) {
         return new ValidationExceptionResponse(
                 Instant.now(),
                 HttpStatus.BAD_REQUEST.value(),
-                errors
-        );
+                errors);
     }
 }

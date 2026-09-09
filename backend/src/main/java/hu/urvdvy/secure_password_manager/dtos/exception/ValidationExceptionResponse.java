@@ -9,4 +9,5 @@ public record ValidationExceptionResponse(
         Instant timestamp,
         int status,
         Map<String, Set<String>> errors
-) { }
+) {
+}

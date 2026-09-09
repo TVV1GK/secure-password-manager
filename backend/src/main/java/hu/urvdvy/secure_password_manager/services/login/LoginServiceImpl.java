@@ -1,23 +1,18 @@
 package hu.urvdvy.secure_password_manager.services.login;
 
-import com.nimbusds.srp6.BigIntegerUtils;
-import com.nimbusds.srp6.SRP6CryptoParams;
-import com.nimbusds.srp6.SRP6Exception;
-import com.nimbusds.srp6.SRP6ServerSession;
-import hu.urvdvy.secure_password_manager.dtos.login.LoginCompleteRequest;
-import hu.urvdvy.secure_password_manager.dtos.login.LoginCompleteResponse;
-import hu.urvdvy.secure_password_manager.dtos.login.LoginInitRequest;
-import hu.urvdvy.secure_password_manager.dtos.login.LoginInitResponse;
-import hu.urvdvy.secure_password_manager.entities.Account;
-import hu.urvdvy.secure_password_manager.exceptions.InvalidCredentialsException;
-import hu.urvdvy.secure_password_manager.exceptions.LoginNotInitiatedException;
-import hu.urvdvy.secure_password_manager.repositories.AccountRepository;
-import hu.urvdvy.secure_password_manager.security.AccountPrincipal;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
-import lombok.RequiredArgsConstructor;
+import java.math.BigInteger;
+import java.nio.charset.StandardCharsets;
+import java.security.InvalidKeyException;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+import java.util.List;
+import java.util.UUID;
+
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -26,15 +21,23 @@ import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
-import java.math.BigInteger;
-import java.nio.charset.StandardCharsets;
-import java.security.InvalidKeyException;
-import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
-import java.util.List;
-import java.util.UUID;
+import com.nimbusds.srp6.BigIntegerUtils;
+import com.nimbusds.srp6.SRP6CryptoParams;
+import com.nimbusds.srp6.SRP6Exception;
+import com.nimbusds.srp6.SRP6ServerSession;
+
+import hu.urvdvy.secure_password_manager.dtos.login.LoginCompleteRequest;
+import hu.urvdvy.secure_password_manager.dtos.login.LoginCompleteResponse;
+import hu.urvdvy.secure_password_manager.dtos.login.LoginInitRequest;
+import hu.urvdvy.secure_password_manager.dtos.login.LoginInitResponse;
+import hu.urvdvy.secure_password_manager.entities.Account;
+import hu.urvdvy.secure_password_manager.exceptions.ApiException;
+import hu.urvdvy.secure_password_manager.repositories.AccountRepository;
+import hu.urvdvy.secure_password_manager.security.AccountPrincipal;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
+import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
@@ -81,18 +84,18 @@ public class LoginServiceImpl implements LoginService {
 
         return new LoginInitResponse(
                 BigIntegerUtils.toHex(salt),
-                BigIntegerUtils.toHex(publicValueB)
-        );
+                BigIntegerUtils.toHex(publicValueB));
     }
 
     @Override
     @Transactional
-    public LoginCompleteResponse completeLogin(LoginCompleteRequest request,
-                                               HttpServletRequest httpRequest,
-                                               HttpServletResponse httpResponse) {
+    public LoginCompleteResponse completeLogin(
+            LoginCompleteRequest request,
+            HttpServletRequest httpRequest,
+            HttpServletResponse httpResponse) {
         HttpSession session = httpRequest.getSession(false);
         if (session == null) {
-            throw new LoginNotInitiatedException();
+            throw new ApiException(HttpStatus.BAD_REQUEST, "No login session found.");
         }
 
         SRP6ServerSession serverSession = (SRP6ServerSession) session.getAttribute(SESSION_ATTR_SERVER_SESSION);
@@ -102,13 +105,13 @@ public class LoginServiceImpl implements LoginService {
         session.removeAttribute(SESSION_ATTR_ACCOUNT_ID);
 
         if (serverSession == null || serverSession.hasTimedOut()) {
-            throw new LoginNotInitiatedException();
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Login session has timed out or is invalid.");
         }
 
         BigInteger clientPublicValueA = BigIntegerUtils.fromHex(request.clientPublicValue());
         BigInteger clientEvidenceM1 = BigIntegerUtils.fromHex(request.clientEvidenceMessage());
         if (clientPublicValueA == null || clientEvidenceM1 == null) {
-            throw new InvalidCredentialsException();
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid credentials.");
         }
 
         BigInteger serverEvidenceM2;
@@ -116,17 +119,18 @@ public class LoginServiceImpl implements LoginService {
             serverEvidenceM2 = serverSession.step2(clientPublicValueA, clientEvidenceM1);
         } catch (SRP6Exception e) {
             if (serverSession.hasTimedOut()) {
-                throw new LoginNotInitiatedException();
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Login session has timed out or is invalid.");
             } else {
-                throw new InvalidCredentialsException();
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid credentials.");
             }
         }
 
         if (accountId == null) {
-            throw new InvalidCredentialsException();
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid credentials.");
         }
 
-        Account account = accountRepository.findById(accountId).orElseThrow(InvalidCredentialsException::new);
+        Account account = accountRepository.findById(accountId).orElseThrow(() -> new ApiException(
+                HttpStatus.BAD_REQUEST, "Invalid credentials."));
         authenticate(account, httpRequest, httpResponse);
 
         return new LoginCompleteResponse(BigIntegerUtils.toHex(serverEvidenceM2));
@@ -150,10 +154,11 @@ public class LoginServiceImpl implements LoginService {
             mac.init(new SecretKeySpec(fakeSaltSecretKey.getBytes(StandardCharsets.UTF_8), FAKE_SALT_HASH_ALGORITHM));
             byte[] digest = mac.doFinal(email.getBytes(StandardCharsets.UTF_8));
             return new BigInteger(1, digest);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(FAKE_SALT_HASH_ALGORITHM + " algorithm not available.", e);
-        } catch (InvalidKeyException e) {
-            throw new IllegalStateException("Unable to derive deterministic salt.", e);
+        } catch (NoSuchAlgorithmException _) {
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR,
+                    FAKE_SALT_HASH_ALGORITHM + " algorithm not available.");
+        } catch (InvalidKeyException _) {
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Unable to derive deterministic salt.");
         }
     }
 

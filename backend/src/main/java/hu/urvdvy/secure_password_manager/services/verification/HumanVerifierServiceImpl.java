@@ -1,0 +1,90 @@
+package hu.urvdvy.secure_password_manager.services.verification;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+
+import hu.urvdvy.secure_password_manager.entities.VerificationToken;
+import hu.urvdvy.secure_password_manager.entities.VerificationTokenMethod;
+import hu.urvdvy.secure_password_manager.exceptions.ApiException;
+import hu.urvdvy.secure_password_manager.exceptions.HumanVerificationRequiredException;
+import jakarta.servlet.http.HttpServletRequest;
+import lombok.RequiredArgsConstructor;
+
+@Service
+@RequiredArgsConstructor
+public class HumanVerifierServiceImpl implements HumanVerifierService {
+
+    public static final String TOKEN_HEADER = "x-spm-human-verification-token";
+
+    private final VerificationTokenService verificationTokenService;
+
+    @Override
+    public <T> void requireVerified(
+            HttpServletRequest request,
+            String accessKey,
+            VerificationRequest<T> verifications) {
+                requireVerified(request, accessKey, List.of(verifications));
+    }
+
+    @Override
+    public void requireVerified(
+            HttpServletRequest request,
+            String accessKey,
+            List<? extends VerificationRequest<?>> verifications) {
+        String rawToken = request.getHeader(TOKEN_HEADER);
+
+        if (rawToken == null || rawToken.isBlank()) {
+            issueNewTokenAndThrow(accessKey, verifications);
+        }
+
+        VerificationToken token = verificationTokenService.requireNonExpiredToken(rawToken);
+        if (!token.getAccessKey().equals(accessKey)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Verification token was issued for a different purpose.");
+        }
+
+        List<VerificationTokenMethod> tokenMethods = verificationTokenService.requireAllNonExpiredTokenMethods(rawToken);
+
+        Map<VerificationRequest<?>, VerificationTokenMethod> tokenMethodsMap = new HashMap<>();
+
+        verifications.forEach(verification -> {
+            String methodName = verification.method().getMethodName();
+            Optional<VerificationTokenMethod> tokenMethod = tokenMethods.stream()
+                    .filter(tm -> tm.getMethodName().equals(methodName))
+                    .findFirst();
+
+            if (tokenMethod.isEmpty()) {
+                issueNewTokenAndThrow(accessKey, verifications);
+            }
+
+            if (!tokenMethod.get().isVerified()) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Verification token is not verified.");
+            }
+
+            tokenMethodsMap.put(verification, tokenMethod.get());
+        });
+
+        tokenMethodsMap.forEach((verification, tokenMethod) -> {
+            validateVerifications(tokenMethod, verification);
+        });
+    }
+
+    private void issueNewTokenAndThrow(String accessKey, List<? extends VerificationRequest<?>> verifications) {
+        String newToken = verificationTokenService.issueToken(accessKey, verifications);
+        Set<String> requiredMethods = verifications.stream()
+                .map(verification -> verification.method().getMethodName())
+                .sorted()
+                .collect(Collectors.toSet());
+        throw new HumanVerificationRequiredException(newToken, requiredMethods);
+    }
+
+    private <P> void validateVerifications(VerificationTokenMethod tokenMethod, VerificationRequest<P> verification) {
+        verification.method().validateAfterVerification(tokenMethod, verification.properties());
+    }
+}

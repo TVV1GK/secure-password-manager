@@ -1,12 +1,11 @@
 package hu.urvdvy.secure_password_manager.services.registration;
 
-import hu.urvdvy.secure_password_manager.dtos.registration.RegisterRequest;
-import hu.urvdvy.secure_password_manager.dtos.registration.VerifyEmailRequest;
-import hu.urvdvy.secure_password_manager.dtos.registration.VerifyEmailResponse;
+import hu.urvdvy.secure_password_manager.dtos.registration.RegistrationRequest;
+import hu.urvdvy.secure_password_manager.entities.Account;
 
 public interface RegistrationService {
 
-    void register(RegisterRequest request);
+    String requestSignedModulus();
 
-    VerifyEmailResponse verifyEmail(VerifyEmailRequest request);
+    Account register(RegistrationRequest request);
 }

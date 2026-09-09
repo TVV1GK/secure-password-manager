@@ -4,4 +4,5 @@ public record LoginInitResponse(
 
         String salt,
         String serverPublicValue
-) { }
+) {
+}

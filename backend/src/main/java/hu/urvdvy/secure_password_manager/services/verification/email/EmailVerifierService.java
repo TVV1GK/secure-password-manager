@@ -1,0 +1,47 @@
+package hu.urvdvy.secure_password_manager.services.verification.email;
+
+import java.util.Objects;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Component;
+
+import hu.urvdvy.secure_password_manager.entities.EmailVerificationProperties;
+import hu.urvdvy.secure_password_manager.entities.VerificationTokenMethod;
+import hu.urvdvy.secure_password_manager.exceptions.ApiException;
+import hu.urvdvy.secure_password_manager.repositories.EmailVerificationPropertyRepository;
+import hu.urvdvy.secure_password_manager.services.verification.HumanVerificationMethod;
+import lombok.RequiredArgsConstructor;
+
+@Component
+@RequiredArgsConstructor
+public class EmailVerifierService implements HumanVerificationMethod<EmailProperties> {
+
+    public static final String METHOD_NAME = "email-verification";
+
+    private final EmailVerificationPropertyRepository emailVerificationPropertyRepository;
+
+    @Override
+    public String getMethodName() {
+        return METHOD_NAME;
+    }
+
+    @Override
+    public void createVerificationEntry(VerificationTokenMethod tokenMethod, EmailProperties properties) {
+        EmailVerificationProperties emailProperties = EmailVerificationProperties.builder()
+                .email(properties.email())
+                .verificationTokenMethod(tokenMethod)
+                .build();
+        emailVerificationPropertyRepository.save(emailProperties);
+    }
+
+    @Override
+    public void validateAfterVerification(VerificationTokenMethod tokenMethod, EmailProperties properties) {
+        String tokenEmail = emailVerificationPropertyRepository.findByVerificationTokenMethod(tokenMethod)
+                .map(emailProperties -> emailProperties.getEmail())
+                .orElseThrow(() -> new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Email verification properties not found."));
+        String contextEmail = properties.email();
+        if (!Objects.equals(tokenEmail, contextEmail)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Mismatched email after verification.");
+        }
+    }
+}

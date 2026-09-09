@@ -10,3 +10,6 @@ bin/
 .vscode/
 .project
 .settings/
+
+# Local PGP signing key
+backend/.dev-pgp-signing-key.asc

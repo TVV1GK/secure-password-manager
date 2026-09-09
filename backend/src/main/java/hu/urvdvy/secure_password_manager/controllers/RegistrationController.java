@@ -1,16 +1,21 @@
 package hu.urvdvy.secure_password_manager.controllers;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import hu.urvdvy.secure_password_manager.dtos.registration.RegisterRequest;
-import hu.urvdvy.secure_password_manager.dtos.registration.VerifyEmailRequest;
-import hu.urvdvy.secure_password_manager.dtos.registration.VerifyEmailResponse;
+import hu.urvdvy.secure_password_manager.dtos.registration.RegistrationRequest;
 import hu.urvdvy.secure_password_manager.services.registration.RegistrationService;
+import hu.urvdvy.secure_password_manager.services.verification.HumanVerifierService;
+import hu.urvdvy.secure_password_manager.services.verification.email.EmailProperties;
+import hu.urvdvy.secure_password_manager.services.verification.email.EmailVerificationRequest;
+import hu.urvdvy.secure_password_manager.services.verification.email.EmailVerifierService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
@@ -19,19 +24,27 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class RegistrationController {
 
-    private final RegistrationService registrationService;
+    private static final String ACCESS_KEY = "registration";
 
-    @PostMapping
-    public ResponseEntity<Void> register(@Valid @RequestBody RegisterRequest request) {
-        registrationService.register(request);
-        return ResponseEntity.status(HttpStatus.ACCEPTED).build();
+    private final RegistrationService registrationService;
+    private final HumanVerifierService humanVerifierService;
+    private final EmailVerifierService emailVerifierService;
+
+    @GetMapping(value = "/modulus", produces = MediaType.TEXT_PLAIN_VALUE)
+    public ResponseEntity<String> requestModulus() {
+        return ResponseEntity.ok(registrationService.requestSignedModulus());
     }
 
-    @PostMapping("/verify-email")
-    public ResponseEntity<VerifyEmailResponse> verifyEmail(@Valid @RequestBody VerifyEmailRequest request) {
-        VerifyEmailResponse response = registrationService.verifyEmail(request);
-        return ResponseEntity.status(
-                response.accountCreated() ? HttpStatus.CREATED : HttpStatus.OK
-        ).body(response);
+    @PostMapping
+    public ResponseEntity<Void> register(
+            @Valid @RequestBody RegistrationRequest request,
+            HttpServletRequest httpRequest) {
+        EmailVerificationRequest emailVerificationRequest = new EmailVerificationRequest(
+                emailVerifierService,
+                new EmailProperties(request.email()));
+        humanVerifierService.requireVerified(httpRequest, ACCESS_KEY, emailVerificationRequest);
+
+        registrationService.register(request);
+        return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 }

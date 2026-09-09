@@ -37,11 +37,11 @@ public class Account {
     @GeneratedValue(strategy = GenerationType.UUID)
     @Column(name = "id", updatable = false, nullable = false)
     @Setter(AccessLevel.NONE)
-    @EqualsAndHashCode.Include // Change to business keys if used in Set
     @ToString.Include
     private UUID id;
 
     @Column(name = "email", nullable = false, unique = true, length = 254)
+    @EqualsAndHashCode.Include
     @ToString.Include
     private String email;
 

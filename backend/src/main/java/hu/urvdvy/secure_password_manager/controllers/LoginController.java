@@ -24,15 +24,17 @@ public class LoginController {
     private final LoginService loginService;
 
     @PostMapping("/init")
-    public ResponseEntity<LoginInitResponse> initiateLogin(@Valid @RequestBody LoginInitRequest request,
-                                                           HttpServletRequest httpRequest) {
+    public ResponseEntity<LoginInitResponse> initiateLogin(
+            @Valid @RequestBody LoginInitRequest request,
+            HttpServletRequest httpRequest) {
         return ResponseEntity.ok(loginService.initiateLogin(request, httpRequest));
     }
 
     @PostMapping("/complete")
-    public ResponseEntity<LoginCompleteResponse> completeLogin(@Valid @RequestBody LoginCompleteRequest request,
-                                                               HttpServletRequest httpRequest,
-                                                               HttpServletResponse httpResponse) {
+    public ResponseEntity<LoginCompleteResponse> completeLogin(
+            @Valid @RequestBody LoginCompleteRequest request,
+            HttpServletRequest httpRequest,
+            HttpServletResponse httpResponse) {
         return ResponseEntity.ok(loginService.completeLogin(request, httpRequest, httpResponse));
     }
 }

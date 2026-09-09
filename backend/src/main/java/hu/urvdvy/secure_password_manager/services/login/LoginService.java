@@ -11,7 +11,8 @@ public interface LoginService {
 
     LoginInitResponse initiateLogin(LoginInitRequest request, HttpServletRequest httpRequest);
 
-    LoginCompleteResponse completeLogin(LoginCompleteRequest request,
-                                        HttpServletRequest httpRequest,
-                                        HttpServletResponse httpResponse);
+    LoginCompleteResponse completeLogin(
+            LoginCompleteRequest request,
+            HttpServletRequest httpRequest,
+            HttpServletResponse httpResponse);
 }

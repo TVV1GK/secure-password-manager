@@ -11,19 +11,34 @@
             "description": "The email address to use as the sender of emails."
         },
         {
-            "name": "spm.mail.verification-base-url",
+            "name": "spm.verification.token-ttl",
+            "type": "java.lang.Long",
+            "description": "The time-to-live in milliseconds for human verification tokens."
+        },
+        {
+            "name": "spm.verification.code-ttl",
+            "type": "java.lang.Long",
+            "description": "The time-to-live in milliseconds for email verification codes."
+        },
+        {
+            "name": "spm.verification.code-cooldown",
+            "type": "java.lang.Long",
+            "description": "The minimum delay in milliseconds between two email verification code requests for the same email."
+        },
+        {
+            "name": "spm.verification.cleanup-delay",
+            "type": "java.lang.Long",
+            "description": "The delay before deleting expired verification tokens and codes."
+        },
+        {
+            "name": "spm.pgp.signing-key-file",
             "type": "java.lang.String",
-            "description": "The base URL to use for email verification links."
+            "description": "Path to the armored OpenPGP secret key ring used to sign the modulus message. When missing in a non-production profile, a new key is generated."
         },
         {
-            "name": "spm.mail.verification-token-ttl",
-            "type": "java.lang.Long",
-            "description": "The time-to-live for email verification tokens."
-        },
-        {
-            "name": "spm.mail.delete-expired-tokens-delay",
-            "type": "java.lang.Long",
-            "description": "The delay before deleting expired email verification tokens."
+            "name": "spm.pgp.signing-key-passphrase",
+            "type": "java.lang.String",
+            "description": "The passphrase of the PGP signing key."
         },
         {
             "name": "spm.security.fake-salt-secret-key",

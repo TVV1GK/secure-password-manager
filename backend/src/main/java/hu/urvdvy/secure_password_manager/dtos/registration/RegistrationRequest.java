@@ -8,7 +8,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-public record RegisterRequest(
+public record RegistrationRequest(
 
         @NotNull(message = "Email is required.")
         @Email(message = "Invalid email format.")
@@ -25,7 +25,7 @@ public record RegisterRequest(
         @Size(max = 512, min = 512, message = "Verifier must be 512 characters long.")
         String verifier
 ) {
-    public RegisterRequest {
+    public RegistrationRequest {
         email = lowerCase(trimToNull(email));
         salt = trimToNull(salt);
         verifier = trimToNull(verifier);
