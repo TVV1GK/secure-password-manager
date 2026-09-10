@@ -15,6 +15,7 @@ import hu.urvdvy.secure_password_manager.entities.VerificationTokenMethod;
 import hu.urvdvy.secure_password_manager.exceptions.AllMethodsDisabledException;
 import hu.urvdvy.secure_password_manager.exceptions.ApiException;
 import hu.urvdvy.secure_password_manager.exceptions.HumanVerificationRequiredException;
+import jakarta.persistence.EntityNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 
@@ -50,18 +51,32 @@ public class HumanVerifierServiceImpl implements HumanVerifierService {
             }
         }
 
+        VerificationToken token;
         try {
-            VerificationToken token = verificationTokenService.requireNonExpiredToken(rawToken);
-            if (!token.getAccessKey().equals(accessKey)) {
-                throw new ApiException(HttpStatus.BAD_REQUEST,
-                        "Verification token was issued for a different purpose.");
-            }
+            token = verificationTokenService.requireNonExpiredToken(rawToken);
+        } catch (EntityNotFoundException e) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Verification token is invalid.");
+        }
+        if (token == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Verification token has expired.");
+        }
+        if (!token.getAccessKey().equals(accessKey)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST,
+                    "Verification token was issued for a different purpose.");
+        }
 
-            List<VerificationTokenMethod> tokenMethods = verificationTokenService
-                    .requireAllNonExpiredTokenMethods(rawToken);
+        List<VerificationTokenMethod> tokenMethods;
+        try {
+            tokenMethods = verificationTokenService.requireAllNonExpiredTokenMethods(rawToken);
+        } catch (EntityNotFoundException e) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Verification token is invalid.");
+        }
+        if (tokenMethods == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Verification token has expired.");
+        }
 
-            Map<VerificationRequest<?>, VerificationTokenMethod> tokenMethodsMap = new HashMap<>();
-
+        Map<VerificationRequest<?>, VerificationTokenMethod> tokenMethodsMap = new HashMap<>();
+        try {
             verifications.forEach(verification -> {
                 if (verification.method().isEnabled()) {
                     String methodName = verification.method().getMethodName();
@@ -80,14 +95,13 @@ public class HumanVerifierServiceImpl implements HumanVerifierService {
                     tokenMethodsMap.put(verification, tokenMethod.get());
                 }
             });
-            tokenMethodsMap.forEach((verification, tokenMethod) -> {
-                validateVerifications(tokenMethod, verification);
-            });
-        } catch (IllegalStateException e) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Verification token has expired.", e);
         } catch (AllMethodsDisabledException _) {
             // If all methods are disabled, we don't require verification.
+            return;
         }
+        tokenMethodsMap.forEach((verification, tokenMethod) -> {
+            validateVerifications(tokenMethod, verification);
+        });
     }
 
     private void issueNewTokenAndThrow(String accessKey, List<? extends VerificationRequest<?>> verifications)

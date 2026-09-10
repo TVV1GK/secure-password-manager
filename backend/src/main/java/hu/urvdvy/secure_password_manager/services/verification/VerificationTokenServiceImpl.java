@@ -23,6 +23,7 @@ import hu.urvdvy.secure_password_manager.exceptions.AllMethodsDisabledException;
 import hu.urvdvy.secure_password_manager.exceptions.ApiException;
 import hu.urvdvy.secure_password_manager.repositories.VerificationTokenMethodRepository;
 import hu.urvdvy.secure_password_manager.repositories.VerificationTokenRepository;
+import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -67,38 +68,46 @@ public class VerificationTokenServiceImpl implements VerificationTokenService {
 
     @Override
     @Transactional
-    public VerificationToken requireNonExpiredToken(String rawToken) throws IllegalStateException {
+    public VerificationToken requireNonExpiredToken(String rawToken) throws EntityNotFoundException {
         VerificationToken token = verificationTokenRepository.findByTokenHash(hashToken(rawToken))
-                .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "Invalid verification token."));
+                .orElseThrow(() -> new EntityNotFoundException("Verification token not found."));
         if (token.getExpiresAt().isBefore(Instant.now())) {
-            throw new IllegalStateException("Verification token has expired.");
+            verificationTokenRepository.delete(token);
+            return null;
         }
         return token;
     }
 
     @Override
     @Transactional
-    public VerificationTokenMethod requireNonExpiredTokenMethod(String rawToken, String methodName)
-            throws IllegalStateException {
+    public VerificationTokenMethod requireNonExpiredTokenMethod(String rawToken, String methodName) throws EntityNotFoundException {
         VerificationToken token = requireNonExpiredToken(rawToken);
+        if (token == null) {
+            return null;
+        }
         VerificationTokenMethod tokenMethod = verificationTokenMethodRepository
                 .findByVerificationTokenAndMethodName(token, methodName)
-                .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "Invalid verification method."));
+                .orElseThrow(() -> new EntityNotFoundException("Verification token method not found."));
         return tokenMethod;
     }
 
     @Override
     @Transactional
-    public List<VerificationTokenMethod> requireAllNonExpiredTokenMethods(String rawToken)
-            throws IllegalStateException {
+    public List<VerificationTokenMethod> requireAllNonExpiredTokenMethods(String rawToken) throws EntityNotFoundException {
         VerificationToken token = requireNonExpiredToken(rawToken);
+        if (token == null) {
+            return null;
+        }
         return verificationTokenMethodRepository.findAllByVerificationToken(token);
     }
 
     @Override
     @Transactional
-    public VerificationTokenMethod markVerified(String rawToken, String methodName) throws IllegalStateException {
+    public VerificationTokenMethod markVerified(String rawToken, String methodName) throws EntityNotFoundException {
         VerificationTokenMethod tokenMethod = requireNonExpiredTokenMethod(rawToken, methodName);
+        if (tokenMethod == null) {
+            return null;
+        }
         tokenMethod.setVerified(true);
         return verificationTokenMethodRepository.save(tokenMethod);
     }

@@ -5,6 +5,7 @@ import java.util.List;
 import hu.urvdvy.secure_password_manager.entities.VerificationToken;
 import hu.urvdvy.secure_password_manager.entities.VerificationTokenMethod;
 import hu.urvdvy.secure_password_manager.exceptions.AllMethodsDisabledException;
+import jakarta.persistence.EntityNotFoundException;
 
 public interface VerificationTokenService {
 
@@ -13,14 +14,14 @@ public interface VerificationTokenService {
             List<? extends VerificationRequest<?>> verifications)
             throws AllMethodsDisabledException;
 
-    VerificationToken requireNonExpiredToken(String rawToken) throws IllegalStateException;
+    VerificationToken requireNonExpiredToken(String rawToken) throws EntityNotFoundException;
 
     VerificationTokenMethod requireNonExpiredTokenMethod(
             String rawToken,
             String methodName)
-            throws IllegalStateException;
+            throws EntityNotFoundException;
 
-    List<VerificationTokenMethod> requireAllNonExpiredTokenMethods(String rawToken) throws IllegalStateException;
+    List<VerificationTokenMethod> requireAllNonExpiredTokenMethods(String rawToken) throws EntityNotFoundException;
 
-    VerificationTokenMethod markVerified(String rawToken, String methodName) throws IllegalStateException;
+    VerificationTokenMethod markVerified(String rawToken, String methodName) throws EntityNotFoundException;
 }

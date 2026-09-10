@@ -24,6 +24,7 @@ import hu.urvdvy.secure_password_manager.exceptions.FailedMailingException;
 import hu.urvdvy.secure_password_manager.repositories.EmailVerificationCodeRepository;
 import hu.urvdvy.secure_password_manager.repositories.EmailVerificationPropertyRepository;
 import hu.urvdvy.secure_password_manager.services.verification.VerificationTokenService;
+import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -56,10 +57,12 @@ public class EmailVerificationCodeServiceImpl implements EmailVerificationCodeSe
         try {
             tokenMethod = verificationTokenService.requireNonExpiredTokenMethod(
                     rawToken, EmailVerifierService.METHOD_NAME);
-        } catch (IllegalStateException e) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Verification token has expired.", e);
+        } catch (EntityNotFoundException e) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Verification token or method is invalid.", e);
         }
-
+        if (tokenMethod == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Verification token has expired.");
+        }
         if (tokenMethod.isVerified()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Email has already been verified.");
         }
@@ -105,10 +108,12 @@ public class EmailVerificationCodeServiceImpl implements EmailVerificationCodeSe
         try {
             tokenMethod = verificationTokenService.requireNonExpiredTokenMethod(
                     rawToken, EmailVerifierService.METHOD_NAME);
-        } catch (IllegalStateException e) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Verification token has expired.", e);
+        } catch (EntityNotFoundException e) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Verification token or method is invalid.", e);
         }
-
+        if (tokenMethod == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Verification token has expired.");
+        }
         if (tokenMethod.isVerified()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Email has already been verified.");
         }
@@ -128,10 +133,15 @@ public class EmailVerificationCodeServiceImpl implements EmailVerificationCodeSe
         }
 
         emailVerificationCodeRepository.deleteAllByEmail(email);
+
+        VerificationTokenMethod verifiedTokenMethod;
         try {
-            verificationTokenService.markVerified(rawToken, EmailVerifierService.METHOD_NAME);
-        } catch (IllegalStateException e) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Verification token has expired.", e);
+            verifiedTokenMethod = verificationTokenService.markVerified(rawToken, EmailVerifierService.METHOD_NAME);
+        } catch (EntityNotFoundException e) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Verification token or method is invalid.", e);
+        }
+        if (verifiedTokenMethod == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Verification token has expired.");
         }
     }
 
