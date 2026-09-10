@@ -1,8 +1,10 @@
 package hu.urvdvy.secure_password_manager.services.registration;
 
+import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import org.bouncycastle.openpgp.PGPException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -41,7 +43,9 @@ public class RegistrationServiceImpl implements RegistrationService {
             return pgpModulusSigner.signAndArmor(
                     objectMapper.writeValueAsString(modulusData), "modulus.json");
         } catch (JacksonException e) {
-            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Unable to build the modulus message.", e);
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "The server failed to build the modulus message.", e);
+        } catch (PGPException | IOException e) {
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "The server failed to sign the modulus message.", e);
         }
     }
 
