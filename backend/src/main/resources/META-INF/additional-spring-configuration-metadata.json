@@ -6,6 +6,11 @@
             "description": "Enable or disable scheduling."
         },
         {
+            "name": "spm.mail.enabled",
+            "type": "java.lang.Boolean",
+            "description": "Whether email sending is enabled."
+        },
+        {
             "name": "spm.mail.from",
             "type": "java.lang.String",
             "description": "The email address to use as the sender of emails."

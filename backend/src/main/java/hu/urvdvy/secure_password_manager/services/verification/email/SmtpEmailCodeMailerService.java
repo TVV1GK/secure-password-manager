@@ -19,11 +19,19 @@ public class SmtpEmailCodeMailerService implements EmailCodeMailerService {
 
     private final JavaMailSender mailSender;
 
+    @Value("${spm.mail.enabled}")
+    private boolean isEnabled;
+
     @Value("${spm.mail.from}")
     private String fromAddress;
 
     @Value("${spm.verification.code-ttl}")
     private long codeTtl;
+
+    @Override
+    public boolean isEnabled() {
+        return isEnabled;
+    }
 
     @Override
     public void sendCode(String toEmail, String code) throws FailedMailingException {

@@ -4,6 +4,7 @@ import java.util.Objects;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import hu.urvdvy.secure_password_manager.entities.EmailVerificationProperties;
 import hu.urvdvy.secure_password_manager.entities.VerificationTokenMethod;
@@ -18,6 +19,7 @@ public class EmailVerifierService implements HumanVerificationMethod<EmailProper
 
     public static final String METHOD_NAME = "email-verification";
 
+    private final EmailCodeMailerService emailCodeMailer;
     private final EmailVerificationPropertyRepository emailVerificationPropertyRepository;
 
     @Override
@@ -26,7 +28,17 @@ public class EmailVerifierService implements HumanVerificationMethod<EmailProper
     }
 
     @Override
+    public boolean isEnabled() {
+        return emailCodeMailer.isEnabled();
+    }
+
+    @Override
+    @Transactional
     public void createVerificationEntry(VerificationTokenMethod tokenMethod, EmailProperties properties) {
+        if (!isEnabled()) {
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Email verification is not enabled.");
+        }
+
         EmailVerificationProperties emailProperties = EmailVerificationProperties.builder()
                 .email(properties.email())
                 .verificationTokenMethod(tokenMethod)
@@ -36,9 +48,14 @@ public class EmailVerifierService implements HumanVerificationMethod<EmailProper
 
     @Override
     public void validateAfterVerification(VerificationTokenMethod tokenMethod, EmailProperties properties) {
+        if (!isEnabled()) {
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Email verification is not enabled.");
+        }
+
         String tokenEmail = emailVerificationPropertyRepository.findByVerificationTokenMethod(tokenMethod)
                 .map(emailProperties -> emailProperties.getEmail())
-                .orElseThrow(() -> new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Email verification properties not found."));
+                .orElseThrow(() -> new ApiException(HttpStatus.INTERNAL_SERVER_ERROR,
+                        "Email verification properties not found."));
         String contextEmail = properties.email();
         if (!Objects.equals(tokenEmail, contextEmail)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Mismatched email after verification.");

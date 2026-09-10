@@ -48,6 +48,8 @@ public class EmailVerificationCodeServiceImpl implements EmailVerificationCodeSe
     @Override
     @Transactional
     public void requestCode(String rawToken) {
+        checkServiceEnabled();
+
         VerificationTokenMethod tokenMethod = verificationTokenService.requireNonExpiredTokenMethod(
                 rawToken, EmailVerifierService.METHOD_NAME);
         if (tokenMethod.isVerified()) {
@@ -92,6 +94,8 @@ public class EmailVerificationCodeServiceImpl implements EmailVerificationCodeSe
     @Override
     @Transactional
     public void validateCode(String rawToken, String code) {
+        checkServiceEnabled();
+
         VerificationTokenMethod tokenMethod = verificationTokenService.requireNonExpiredTokenMethod(
                 rawToken, EmailVerifierService.METHOD_NAME);
         if (tokenMethod.isVerified()) {
@@ -119,8 +123,16 @@ public class EmailVerificationCodeServiceImpl implements EmailVerificationCodeSe
     @Scheduled(fixedDelayString = "${spm.verification.cleanup-delay}")
     @Transactional
     public void deleteExpiredCodes() {
-        Instant now = Instant.now();
-        emailVerificationCodeRepository.deleteAllByExpiresAtBefore(now);
+        if (emailCodeMailer.isEnabled()) {
+            Instant now = Instant.now();
+            emailVerificationCodeRepository.deleteAllByExpiresAtBefore(now);
+        }
+    }
+
+    private void checkServiceEnabled() {
+        if (!emailCodeMailer.isEnabled()) {
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "Email verification service is not enabled.");
+        }
     }
 
     private String generateCode() {

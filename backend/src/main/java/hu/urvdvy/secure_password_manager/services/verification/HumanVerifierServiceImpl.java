@@ -30,7 +30,7 @@ public class HumanVerifierServiceImpl implements HumanVerifierService {
             HttpServletRequest request,
             String accessKey,
             VerificationRequest<T> verifications) {
-                requireVerified(request, accessKey, List.of(verifications));
+        requireVerified(request, accessKey, List.of(verifications));
     }
 
     @Override
@@ -49,25 +49,28 @@ public class HumanVerifierServiceImpl implements HumanVerifierService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Verification token was issued for a different purpose.");
         }
 
-        List<VerificationTokenMethod> tokenMethods = verificationTokenService.requireAllNonExpiredTokenMethods(rawToken);
+        List<VerificationTokenMethod> tokenMethods = verificationTokenService
+                .requireAllNonExpiredTokenMethods(rawToken);
 
         Map<VerificationRequest<?>, VerificationTokenMethod> tokenMethodsMap = new HashMap<>();
 
         verifications.forEach(verification -> {
-            String methodName = verification.method().getMethodName();
-            Optional<VerificationTokenMethod> tokenMethod = tokenMethods.stream()
-                    .filter(tm -> tm.getMethodName().equals(methodName))
-                    .findFirst();
+            if (verification.method().isEnabled()) {
+                String methodName = verification.method().getMethodName();
+                Optional<VerificationTokenMethod> tokenMethod = tokenMethods.stream()
+                        .filter(tm -> tm.getMethodName().equals(methodName))
+                        .findFirst();
 
-            if (tokenMethod.isEmpty()) {
-                issueNewTokenAndThrow(accessKey, verifications);
+                if (tokenMethod.isEmpty()) {
+                    issueNewTokenAndThrow(accessKey, verifications);
+                }
+
+                if (!tokenMethod.get().isVerified()) {
+                    throw new ApiException(HttpStatus.BAD_REQUEST, "Verification token is not verified.");
+                }
+
+                tokenMethodsMap.put(verification, tokenMethod.get());
             }
-
-            if (!tokenMethod.get().isVerified()) {
-                throw new ApiException(HttpStatus.BAD_REQUEST, "Verification token is not verified.");
-            }
-
-            tokenMethodsMap.put(verification, tokenMethod.get());
         });
 
         tokenMethodsMap.forEach((verification, tokenMethod) -> {

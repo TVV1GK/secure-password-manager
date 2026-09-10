@@ -116,12 +116,14 @@ public class VerificationTokenServiceImpl implements VerificationTokenService {
     }
 
     private <P> void process(VerificationToken token, VerificationRequest<P> verification) {
-        VerificationTokenMethod method = VerificationTokenMethod.builder()
-                .methodName(verification.method().getMethodName())
-                .verificationToken(token)
-                .build();
-        VerificationTokenMethod savedMethod = verificationTokenMethodRepository.save(method);
+        if (verification.method().isEnabled()) {
+            VerificationTokenMethod method = VerificationTokenMethod.builder()
+                    .methodName(verification.method().getMethodName())
+                    .verificationToken(token)
+                    .build();
+            VerificationTokenMethod savedMethod = verificationTokenMethodRepository.save(method);
 
-        verification.method().createVerificationEntry(savedMethod, verification.properties());
+            verification.method().createVerificationEntry(savedMethod, verification.properties());
+        }
     }
 }
