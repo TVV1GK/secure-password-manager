@@ -1,17 +1,10 @@
 package hu.urvdvy.secure_password_manager.services.verification;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.Base64;
-import java.util.HexFormat;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpStatus;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -20,9 +13,9 @@ import org.springframework.transaction.annotation.Transactional;
 import hu.urvdvy.secure_password_manager.entities.VerificationToken;
 import hu.urvdvy.secure_password_manager.entities.VerificationTokenMethod;
 import hu.urvdvy.secure_password_manager.exceptions.AllMethodsDisabledException;
-import hu.urvdvy.secure_password_manager.exceptions.ApiException;
 import hu.urvdvy.secure_password_manager.repositories.VerificationTokenMethodRepository;
 import hu.urvdvy.secure_password_manager.repositories.VerificationTokenRepository;
+import hu.urvdvy.secure_password_manager.services.secret.SecretGeneratorService;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 
@@ -31,11 +24,10 @@ import lombok.RequiredArgsConstructor;
 public class VerificationTokenServiceImpl implements VerificationTokenService {
 
     private static final int TOKEN_BYTES = 32;
-    private static final String TOKEN_HASH_ALGORITHM = "SHA-256";
 
     private final VerificationTokenRepository verificationTokenRepository;
     private final VerificationTokenMethodRepository verificationTokenMethodRepository;
-    private final SecureRandom secureRandom = new SecureRandom();
+    private final SecretGeneratorService secretGeneratorService;
 
     @Value("${spm.verification.token-ttl}")
     private long tokenTtl;
@@ -44,10 +36,10 @@ public class VerificationTokenServiceImpl implements VerificationTokenService {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public String issueToken(String accessKey, List<? extends VerificationRequest<?>> verifications)
             throws AllMethodsDisabledException {
-        String rawToken = generateToken();
+        String rawToken = secretGeneratorService.generateEncodedSecret(TOKEN_BYTES);
 
         VerificationToken token = VerificationToken.builder()
-                .tokenHash(hashToken(rawToken))
+                .tokenHash(secretGeneratorService.hash(rawToken))
                 .accessKey(accessKey)
                 .expiresAt(Instant.now().plus(tokenTtl, ChronoUnit.MILLIS))
                 .build();
@@ -69,7 +61,7 @@ public class VerificationTokenServiceImpl implements VerificationTokenService {
     @Override
     @Transactional
     public VerificationToken requireNonExpiredToken(String rawToken) throws EntityNotFoundException {
-        VerificationToken token = verificationTokenRepository.findByTokenHash(hashToken(rawToken))
+        VerificationToken token = verificationTokenRepository.findByTokenHash(secretGeneratorService.hash(rawToken))
                 .orElseThrow(() -> new EntityNotFoundException("Verification token not found."));
         if (token.getExpiresAt().isBefore(Instant.now())) {
             verificationTokenRepository.delete(token);
@@ -117,23 +109,6 @@ public class VerificationTokenServiceImpl implements VerificationTokenService {
     public void deleteExpiredTokens() {
         Instant now = Instant.now();
         verificationTokenRepository.deleteAllByExpiresAtBefore(now);
-    }
-
-    private String generateToken() {
-        byte[] bytes = new byte[TOKEN_BYTES];
-        secureRandom.nextBytes(bytes);
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-    }
-
-    private String hashToken(String rawToken) {
-        try {
-            MessageDigest digester = MessageDigest.getInstance(TOKEN_HASH_ALGORITHM);
-            byte[] hash = digester.digest(rawToken.getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(hash);
-        } catch (NoSuchAlgorithmException e) {
-            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR,
-                    TOKEN_HASH_ALGORITHM + " algorithm not available.", e);
-        }
     }
 
     private <P> boolean createTokenMethod(VerificationToken token, VerificationRequest<P> verification) {

@@ -1,13 +1,8 @@
 package hu.urvdvy.secure_password_manager.services.verification.email;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.HexFormat;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -23,6 +18,7 @@ import hu.urvdvy.secure_password_manager.exceptions.EmailVerificationCodeCooldow
 import hu.urvdvy.secure_password_manager.exceptions.FailedMailingException;
 import hu.urvdvy.secure_password_manager.repositories.EmailVerificationCodeRepository;
 import hu.urvdvy.secure_password_manager.repositories.EmailVerificationPropertyRepository;
+import hu.urvdvy.secure_password_manager.services.secret.SecretGeneratorService;
 import hu.urvdvy.secure_password_manager.services.verification.VerificationTokenService;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -31,7 +27,6 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class EmailVerificationCodeServiceImpl implements EmailVerificationCodeService {
 
-    private static final String CODE_HASH_ALGORITHM = "SHA-256";
     private static final String CODE_CHARSET = "0123456789";
     private static final int CODE_LENGTH = 6;
 
@@ -40,7 +35,7 @@ public class EmailVerificationCodeServiceImpl implements EmailVerificationCodeSe
     private final EmailVerificationPropertyRepository emailVerificationPropertyRepository;
     private final VerificationTokenService verificationTokenService;
     private final EmailCodeMailerService emailCodeMailer;
-    private final SecureRandom secureRandom = new SecureRandom();
+    private final SecretGeneratorService secretGeneratorService;
 
     @Value("${spm.verification.code-ttl}")
     private long codeTtl;
@@ -82,10 +77,10 @@ public class EmailVerificationCodeServiceImpl implements EmailVerificationCodeSe
             }
         }
 
-        String code = generateCode();
+        String code = secretGeneratorService.generateRandomString(CODE_LENGTH, CODE_CHARSET);
         EmailVerificationCode newCode = EmailVerificationCode.builder()
                 .email(email)
-                .codeHash(hashCode(code))
+                .codeHash(secretGeneratorService.hash(code))
                 .expiresAt(Instant.now().plus(codeTtl, ChronoUnit.MILLIS))
                 .build();
         EmailVerificationCode savedCode = emailVerificationCodeRepository.save(newCode);
@@ -126,7 +121,7 @@ public class EmailVerificationCodeServiceImpl implements EmailVerificationCodeSe
         boolean codeMatches = emailVerificationCodeRepository.findAllByEmailOrderByCreatedAtDesc(email)
                 .stream()
                 .anyMatch(candidate -> candidate.getExpiresAt().isAfter(Instant.now())
-                        && hashCode(code).equals(candidate.getCodeHash()));
+                        && secretGeneratorService.hashMatches(code, candidate.getCodeHash()));
 
         if (!codeMatches) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid or expired verification code.");
@@ -157,25 +152,6 @@ public class EmailVerificationCodeServiceImpl implements EmailVerificationCodeSe
     private void checkServiceEnabled() {
         if (!emailVerifierService.isEnabled()) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "Email verification service is not enabled.");
-        }
-    }
-
-    private String generateCode() {
-        StringBuilder code = new StringBuilder(CODE_LENGTH);
-        for (int i = 0; i < CODE_LENGTH; i++) {
-            code.append(CODE_CHARSET.charAt(secureRandom.nextInt(CODE_CHARSET.length())));
-        }
-        return code.toString();
-    }
-
-    private String hashCode(String code) {
-        try {
-            MessageDigest digester = MessageDigest.getInstance(CODE_HASH_ALGORITHM);
-            byte[] hash = digester.digest(code.getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(hash);
-        } catch (NoSuchAlgorithmException e) {
-            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR,
-                    CODE_HASH_ALGORITHM + " algorithm not available.", e);
         }
     }
 }
