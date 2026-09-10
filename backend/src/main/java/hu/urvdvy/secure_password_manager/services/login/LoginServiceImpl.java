@@ -154,11 +154,11 @@ public class LoginServiceImpl implements LoginService {
             mac.init(new SecretKeySpec(fakeSaltSecretKey.getBytes(StandardCharsets.UTF_8), FAKE_SALT_HASH_ALGORITHM));
             byte[] digest = mac.doFinal(email.getBytes(StandardCharsets.UTF_8));
             return new BigInteger(1, digest);
-        } catch (NoSuchAlgorithmException _) {
+        } catch (NoSuchAlgorithmException e) {
             throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR,
-                    FAKE_SALT_HASH_ALGORITHM + " algorithm not available.");
-        } catch (InvalidKeyException _) {
-            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Unable to derive deterministic salt.");
+                    FAKE_SALT_HASH_ALGORITHM + " algorithm not available.", e);
+        } catch (InvalidKeyException e) {
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Unable to derive deterministic salt.", e);
         }
     }
 

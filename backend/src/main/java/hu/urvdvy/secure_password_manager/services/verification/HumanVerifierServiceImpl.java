@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 
 import hu.urvdvy.secure_password_manager.entities.VerificationToken;
 import hu.urvdvy.secure_password_manager.entities.VerificationTokenMethod;
+import hu.urvdvy.secure_password_manager.exceptions.AllMethodsDisabledException;
 import hu.urvdvy.secure_password_manager.exceptions.ApiException;
 import hu.urvdvy.secure_password_manager.exceptions.HumanVerificationRequiredException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -41,44 +42,56 @@ public class HumanVerifierServiceImpl implements HumanVerifierService {
         String rawToken = request.getHeader(TOKEN_HEADER);
 
         if (rawToken == null || rawToken.isBlank()) {
-            issueNewTokenAndThrow(accessKey, verifications);
-        }
-
-        VerificationToken token = verificationTokenService.requireNonExpiredToken(rawToken);
-        if (!token.getAccessKey().equals(accessKey)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Verification token was issued for a different purpose.");
-        }
-
-        List<VerificationTokenMethod> tokenMethods = verificationTokenService
-                .requireAllNonExpiredTokenMethods(rawToken);
-
-        Map<VerificationRequest<?>, VerificationTokenMethod> tokenMethodsMap = new HashMap<>();
-
-        verifications.forEach(verification -> {
-            if (verification.method().isEnabled()) {
-                String methodName = verification.method().getMethodName();
-                Optional<VerificationTokenMethod> tokenMethod = tokenMethods.stream()
-                        .filter(tm -> tm.getMethodName().equals(methodName))
-                        .findFirst();
-
-                if (tokenMethod.isEmpty()) {
-                    issueNewTokenAndThrow(accessKey, verifications);
-                }
-
-                if (!tokenMethod.get().isVerified()) {
-                    throw new ApiException(HttpStatus.BAD_REQUEST, "Verification token is not verified.");
-                }
-
-                tokenMethodsMap.put(verification, tokenMethod.get());
+            try {
+                issueNewTokenAndThrow(accessKey, verifications);
+            } catch (AllMethodsDisabledException _) {
+                // If all methods are disabled, we don't require verification.
+                return;
             }
-        });
+        }
 
-        tokenMethodsMap.forEach((verification, tokenMethod) -> {
-            validateVerifications(tokenMethod, verification);
-        });
+        try {
+            VerificationToken token = verificationTokenService.requireNonExpiredToken(rawToken);
+            if (!token.getAccessKey().equals(accessKey)) {
+                throw new ApiException(HttpStatus.BAD_REQUEST,
+                        "Verification token was issued for a different purpose.");
+            }
+
+            List<VerificationTokenMethod> tokenMethods = verificationTokenService
+                    .requireAllNonExpiredTokenMethods(rawToken);
+
+            Map<VerificationRequest<?>, VerificationTokenMethod> tokenMethodsMap = new HashMap<>();
+
+            verifications.forEach(verification -> {
+                if (verification.method().isEnabled()) {
+                    String methodName = verification.method().getMethodName();
+                    Optional<VerificationTokenMethod> tokenMethod = tokenMethods.stream()
+                            .filter(tm -> tm.getMethodName().equals(methodName))
+                            .findFirst();
+
+                    if (tokenMethod.isEmpty()) {
+                        issueNewTokenAndThrow(accessKey, verifications);
+                    }
+
+                    if (!tokenMethod.get().isVerified()) {
+                        throw new ApiException(HttpStatus.BAD_REQUEST, "Verification token is not verified.");
+                    }
+
+                    tokenMethodsMap.put(verification, tokenMethod.get());
+                }
+            });
+            tokenMethodsMap.forEach((verification, tokenMethod) -> {
+                validateVerifications(tokenMethod, verification);
+            });
+        } catch (IllegalStateException e) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Verification token has expired.", e);
+        } catch (AllMethodsDisabledException _) {
+            // If all methods are disabled, we don't require verification.
+        }
     }
 
-    private void issueNewTokenAndThrow(String accessKey, List<? extends VerificationRequest<?>> verifications) {
+    private void issueNewTokenAndThrow(String accessKey, List<? extends VerificationRequest<?>> verifications)
+            throws AllMethodsDisabledException {
         String newToken = verificationTokenService.issueToken(accessKey, verifications);
         Set<String> requiredMethods = verifications.stream()
                 .map(verification -> verification.method().getMethodName())

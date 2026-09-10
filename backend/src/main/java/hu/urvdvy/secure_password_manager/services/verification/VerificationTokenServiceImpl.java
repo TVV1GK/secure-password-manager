@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import hu.urvdvy.secure_password_manager.entities.VerificationToken;
 import hu.urvdvy.secure_password_manager.entities.VerificationTokenMethod;
+import hu.urvdvy.secure_password_manager.exceptions.AllMethodsDisabledException;
 import hu.urvdvy.secure_password_manager.exceptions.ApiException;
 import hu.urvdvy.secure_password_manager.repositories.VerificationTokenMethodRepository;
 import hu.urvdvy.secure_password_manager.repositories.VerificationTokenRepository;
@@ -40,7 +41,8 @@ public class VerificationTokenServiceImpl implements VerificationTokenService {
 
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public String issueToken(String accessKey, List<? extends VerificationRequest<?>> verifications) {
+    public String issueToken(String accessKey, List<? extends VerificationRequest<?>> verifications)
+            throws AllMethodsDisabledException {
         String rawToken = generateToken();
 
         VerificationToken token = VerificationToken.builder()
@@ -50,25 +52,34 @@ public class VerificationTokenServiceImpl implements VerificationTokenService {
                 .build();
         VerificationToken savedToken = verificationTokenRepository.save(token);
 
-        verifications.forEach(verification -> process(savedToken, verification));
+        boolean anyMethodCreated = verifications.stream()
+                .map(verification -> createTokenMethod(savedToken, verification))
+                .reduce(false, (a, b) -> a || b);
+
+        if (!anyMethodCreated) {
+            // TODO: Check whether rollback would do the deletion
+            verificationTokenRepository.delete(savedToken);
+            throw new AllMethodsDisabledException();
+        }
 
         return rawToken;
     }
 
     @Override
     @Transactional
-    public VerificationToken requireNonExpiredToken(String rawToken) {
+    public VerificationToken requireNonExpiredToken(String rawToken) throws IllegalStateException {
         VerificationToken token = verificationTokenRepository.findByTokenHash(hashToken(rawToken))
                 .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "Invalid verification token."));
         if (token.getExpiresAt().isBefore(Instant.now())) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Verification token has expired.");
+            throw new IllegalStateException("Verification token has expired.");
         }
         return token;
     }
 
     @Override
     @Transactional
-    public VerificationTokenMethod requireNonExpiredTokenMethod(String rawToken, String methodName) {
+    public VerificationTokenMethod requireNonExpiredTokenMethod(String rawToken, String methodName)
+            throws IllegalStateException {
         VerificationToken token = requireNonExpiredToken(rawToken);
         VerificationTokenMethod tokenMethod = verificationTokenMethodRepository
                 .findByVerificationTokenAndMethodName(token, methodName)
@@ -78,17 +89,18 @@ public class VerificationTokenServiceImpl implements VerificationTokenService {
 
     @Override
     @Transactional
-    public List<VerificationTokenMethod> requireAllNonExpiredTokenMethods(String rawToken) {
+    public List<VerificationTokenMethod> requireAllNonExpiredTokenMethods(String rawToken)
+            throws IllegalStateException {
         VerificationToken token = requireNonExpiredToken(rawToken);
         return verificationTokenMethodRepository.findAllByVerificationToken(token);
     }
 
     @Override
     @Transactional
-    public void markVerified(String rawToken, String methodName) {
+    public VerificationTokenMethod markVerified(String rawToken, String methodName) throws IllegalStateException {
         VerificationTokenMethod tokenMethod = requireNonExpiredTokenMethod(rawToken, methodName);
         tokenMethod.setVerified(true);
-        verificationTokenMethodRepository.save(tokenMethod);
+        return verificationTokenMethodRepository.save(tokenMethod);
     }
 
     @Scheduled(fixedDelayString = "${spm.verification.cleanup-delay}")
@@ -109,13 +121,13 @@ public class VerificationTokenServiceImpl implements VerificationTokenService {
             MessageDigest digester = MessageDigest.getInstance(TOKEN_HASH_ALGORITHM);
             byte[] hash = digester.digest(rawToken.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(hash);
-        } catch (NoSuchAlgorithmException _) {
+        } catch (NoSuchAlgorithmException e) {
             throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR,
-                    TOKEN_HASH_ALGORITHM + " algorithm not available.");
+                    TOKEN_HASH_ALGORITHM + " algorithm not available.", e);
         }
     }
 
-    private <P> void process(VerificationToken token, VerificationRequest<P> verification) {
+    private <P> boolean createTokenMethod(VerificationToken token, VerificationRequest<P> verification) {
         if (verification.method().isEnabled()) {
             VerificationTokenMethod method = VerificationTokenMethod.builder()
                     .methodName(verification.method().getMethodName())
@@ -124,6 +136,8 @@ public class VerificationTokenServiceImpl implements VerificationTokenService {
             VerificationTokenMethod savedMethod = verificationTokenMethodRepository.save(method);
 
             verification.method().createVerificationEntry(savedMethod, verification.properties());
+            return true;
         }
+        return false;
     }
 }

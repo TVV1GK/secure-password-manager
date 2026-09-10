@@ -5,7 +5,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import org.bouncycastle.openpgp.PGPException;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -61,10 +60,6 @@ public class RegistrationServiceImpl implements RegistrationService {
                 .srpSalt(request.salt())
                 .srpVerifier(request.verifier())
                 .build();
-        try {
-            return accountRepository.saveAndFlush(account);
-        } catch (DataIntegrityViolationException _) {
-            throw new ApiException(HttpStatus.CONFLICT, "Email is already registered.");
-        }
+        return accountRepository.save(account);
     }
 }

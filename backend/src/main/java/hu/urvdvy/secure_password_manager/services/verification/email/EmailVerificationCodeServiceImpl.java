@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import hu.urvdvy.secure_password_manager.entities.EmailVerificationCode;
 import hu.urvdvy.secure_password_manager.entities.VerificationTokenMethod;
 import hu.urvdvy.secure_password_manager.exceptions.ApiException;
+import hu.urvdvy.secure_password_manager.exceptions.EmailVerificationCodeCooldownException;
 import hu.urvdvy.secure_password_manager.exceptions.FailedMailingException;
 import hu.urvdvy.secure_password_manager.repositories.EmailVerificationCodeRepository;
 import hu.urvdvy.secure_password_manager.repositories.EmailVerificationPropertyRepository;
@@ -33,6 +34,7 @@ public class EmailVerificationCodeServiceImpl implements EmailVerificationCodeSe
     private static final String CODE_CHARSET = "0123456789";
     private static final int CODE_LENGTH = 6;
 
+    private final EmailVerifierService emailVerifierService;
     private final EmailVerificationCodeRepository emailVerificationCodeRepository;
     private final EmailVerificationPropertyRepository emailVerificationPropertyRepository;
     private final VerificationTokenService verificationTokenService;
@@ -50,8 +52,14 @@ public class EmailVerificationCodeServiceImpl implements EmailVerificationCodeSe
     public void requestCode(String rawToken) {
         checkServiceEnabled();
 
-        VerificationTokenMethod tokenMethod = verificationTokenService.requireNonExpiredTokenMethod(
-                rawToken, EmailVerifierService.METHOD_NAME);
+        VerificationTokenMethod tokenMethod;
+        try {
+            tokenMethod = verificationTokenService.requireNonExpiredTokenMethod(
+                    rawToken, EmailVerifierService.METHOD_NAME);
+        } catch (IllegalStateException e) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Verification token has expired.", e);
+        }
+
         if (tokenMethod.isVerified()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Email has already been verified.");
         }
@@ -59,7 +67,7 @@ public class EmailVerificationCodeServiceImpl implements EmailVerificationCodeSe
         String email = emailVerificationPropertyRepository.findByVerificationTokenMethod(tokenMethod)
                 .map(properties -> properties.getEmail())
                 .orElseThrow(() -> new ApiException(HttpStatus.INTERNAL_SERVER_ERROR,
-                        "Email verification properties not found for the token."));
+                        "Email verification properties not found."));
 
         List<EmailVerificationCode> existingCodes = emailVerificationCodeRepository
                 .findAllByEmailOrderByCreatedAtDesc(email);
@@ -67,11 +75,7 @@ public class EmailVerificationCodeServiceImpl implements EmailVerificationCodeSe
         if (!existingCodes.isEmpty()) {
             long elapsed = Duration.between(existingCodes.getFirst().getCreatedAt(), Instant.now()).toMillis();
             if (elapsed < codeCooldown) {
-                long retryAfterSeconds = Math.max(1L,
-                        (codeCooldown - elapsed + 999L) / 1000L);
-                throw new ApiException(HttpStatus.TOO_MANY_REQUESTS,
-                        "Verification code request is on cooldown. Please wait "
-                                + retryAfterSeconds + " seconds before requesting a new code.");
+                throw new EmailVerificationCodeCooldownException(codeCooldown - elapsed);
             }
         }
 
@@ -86,6 +90,7 @@ public class EmailVerificationCodeServiceImpl implements EmailVerificationCodeSe
         try {
             emailCodeMailer.sendCode(email, code);
         } catch (FailedMailingException e) {
+            // TODO: Check whether rollback would do the deletion
             emailVerificationCodeRepository.delete(savedCode);
             throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to send verification code email.", e);
         }
@@ -96,8 +101,14 @@ public class EmailVerificationCodeServiceImpl implements EmailVerificationCodeSe
     public void validateCode(String rawToken, String code) {
         checkServiceEnabled();
 
-        VerificationTokenMethod tokenMethod = verificationTokenService.requireNonExpiredTokenMethod(
-                rawToken, EmailVerifierService.METHOD_NAME);
+        VerificationTokenMethod tokenMethod;
+        try {
+            tokenMethod = verificationTokenService.requireNonExpiredTokenMethod(
+                    rawToken, EmailVerifierService.METHOD_NAME);
+        } catch (IllegalStateException e) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Verification token has expired.", e);
+        }
+
         if (tokenMethod.isVerified()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Email has already been verified.");
         }
@@ -117,7 +128,11 @@ public class EmailVerificationCodeServiceImpl implements EmailVerificationCodeSe
         }
 
         emailVerificationCodeRepository.deleteAllByEmail(email);
-        verificationTokenService.markVerified(rawToken, EmailVerifierService.METHOD_NAME);
+        try {
+            verificationTokenService.markVerified(rawToken, EmailVerifierService.METHOD_NAME);
+        } catch (IllegalStateException e) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Verification token has expired.", e);
+        }
     }
 
     @Scheduled(fixedDelayString = "${spm.verification.cleanup-delay}")
@@ -130,7 +145,7 @@ public class EmailVerificationCodeServiceImpl implements EmailVerificationCodeSe
     }
 
     private void checkServiceEnabled() {
-        if (!emailCodeMailer.isEnabled()) {
+        if (!emailVerifierService.isEnabled()) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "Email verification service is not enabled.");
         }
     }
@@ -148,8 +163,9 @@ public class EmailVerificationCodeServiceImpl implements EmailVerificationCodeSe
             MessageDigest digester = MessageDigest.getInstance(CODE_HASH_ALGORITHM);
             byte[] hash = digester.digest(code.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(hash);
-        } catch (NoSuchAlgorithmException _) {
-            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, CODE_HASH_ALGORITHM + " algorithm not available.");
+        } catch (NoSuchAlgorithmException e) {
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR,
+                    CODE_HASH_ALGORITHM + " algorithm not available.", e);
         }
     }
 }

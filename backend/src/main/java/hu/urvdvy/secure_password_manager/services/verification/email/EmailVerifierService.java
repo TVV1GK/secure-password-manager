@@ -36,7 +36,7 @@ public class EmailVerifierService implements HumanVerificationMethod<EmailProper
     @Transactional
     public void createVerificationEntry(VerificationTokenMethod tokenMethod, EmailProperties properties) {
         if (!isEnabled()) {
-            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Email verification is not enabled.");
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "Email verification service is not enabled.");
         }
 
         EmailVerificationProperties emailProperties = EmailVerificationProperties.builder()
@@ -49,7 +49,7 @@ public class EmailVerifierService implements HumanVerificationMethod<EmailProper
     @Override
     public void validateAfterVerification(VerificationTokenMethod tokenMethod, EmailProperties properties) {
         if (!isEnabled()) {
-            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Email verification is not enabled.");
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "Email verification service is not enabled.");
         }
 
         String tokenEmail = emailVerificationPropertyRepository.findByVerificationTokenMethod(tokenMethod)
@@ -58,7 +58,7 @@ public class EmailVerifierService implements HumanVerificationMethod<EmailProper
                         "Email verification properties not found."));
         String contextEmail = properties.email();
         if (!Objects.equals(tokenEmail, contextEmail)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Mismatched email after verification.");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Email mismatch after verification.");
         }
     }
 }

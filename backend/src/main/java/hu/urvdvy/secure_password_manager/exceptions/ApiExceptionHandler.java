@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Set;
 
 import org.springframework.core.env.Environment;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -28,6 +29,12 @@ public class ApiExceptionHandler {
         return ResponseEntity.status(ex.getStatus())
                 .headers(ex.getHeaders())
                 .body(ex.toResponseBody(Instant.now(), isProfileDev() ? ex.getCause() : null));
+    }
+
+    @ExceptionHandler(DataAccessException.class)
+    public ResponseEntity<Object> handleValidation(DataAccessException ex) {
+        return handleApiException(
+            new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "A database error occurred.", ex));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
