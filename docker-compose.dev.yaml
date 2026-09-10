@@ -19,7 +19,16 @@ services:
 
   backend:
     image: 'maven:3.9.16-eclipse-temurin-25-alpine'
-    command: sh -c "mvn dependency:go-offline && mvn spring-boot:run -o -Dspring-boot.run.jvmArguments=-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005"
+    command: >
+      sh -c "
+      export DB_HOST=$${DB_HOST:-db} &&
+      export DB_PORT=$${DB_PORT:-5432} &&
+      export DB_NAME=$${DB_NAME:-$${POSTGRES_DB}} &&
+      export DB_USERNAME=$${DB_USERNAME:-$${POSTGRES_USER}} &&
+      export DB_PASSWORD=$${DB_PASSWORD:-$${POSTGRES_PASSWORD}} &&
+      mvn dependency:go-offline &&
+      mvn spring-boot:run -o
+      -Dspring-boot.run.jvmArguments=-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005"
     volumes:
       - './backend:/app'
       - 'm2:/root/.m2'
@@ -27,11 +36,9 @@ services:
     env_file:
       - './backend/.env'
     environment:
-      DB_HOST: 'db'
-      DB_PORT: '5432'
-      DB_NAME: '${POSTGRES_DB}'
-      DB_USERNAME: '${POSTGRES_USER}'
-      DB_PASSWORD: '${POSTGRES_PASSWORD}'
+      POSTGRES_DB: '${POSTGRES_DB}'
+      POSTGRES_USER: '${POSTGRES_USER}'
+      POSTGRES_PASSWORD: '${POSTGRES_PASSWORD}'
     ports:
       - '${BACKEND_PORT}:8080'
       - '${DEBUG_PORT}:5005'
