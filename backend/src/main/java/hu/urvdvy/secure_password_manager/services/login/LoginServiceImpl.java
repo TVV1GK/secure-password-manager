@@ -34,6 +34,7 @@ import hu.urvdvy.secure_password_manager.dtos.login.LoginInitResponse;
 import hu.urvdvy.secure_password_manager.entities.Account;
 import hu.urvdvy.secure_password_manager.exceptions.ApiException;
 import hu.urvdvy.secure_password_manager.repositories.AccountRepository;
+import hu.urvdvy.secure_password_manager.services.localization.LocalizationService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
@@ -50,6 +51,7 @@ public class LoginServiceImpl implements LoginService {
     private final AccountRepository accountRepository;
     private final SRP6CryptoParams srp6CryptoParams;
     private final SecurityContextRepository securityContextRepository;
+    private final LocalizationService ls;
     private final SecureRandom secureRandom = new SecureRandom();
 
     @Value("${spm.security.fake-salt-secret-key}")
@@ -95,7 +97,7 @@ public class LoginServiceImpl implements LoginService {
             HttpServletResponse httpResponse) {
         HttpSession session = httpRequest.getSession(false);
         if (session == null) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "No login session found.");
+            throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.login.noSessionFound"));
         }
 
         SRP6ServerSession serverSession = (SRP6ServerSession) session.getAttribute(SESSION_ATTR_SERVER_SESSION);
@@ -105,32 +107,31 @@ public class LoginServiceImpl implements LoginService {
         session.removeAttribute(SESSION_ATTR_ACCOUNT_ID);
 
         if (serverSession == null || serverSession.hasTimedOut()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Login session has timed out or is invalid.");
+            throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.login.sessionTimedOut"));
         }
 
         BigInteger clientPublicValueA = BigIntegerUtils.fromHex(request.clientPublicValue());
         BigInteger clientEvidenceM1 = BigIntegerUtils.fromHex(request.clientEvidenceMessage());
         if (clientPublicValueA == null || clientEvidenceM1 == null) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid credentials.");
+            throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.login.invalidCredentials"));
         }
 
         BigInteger serverEvidenceM2;
         try {
             serverEvidenceM2 = serverSession.step2(clientPublicValueA, clientEvidenceM1);
         } catch (SRP6Exception e) {
-            if (serverSession.hasTimedOut()) {
-                throw new ApiException(HttpStatus.BAD_REQUEST, "Login session has timed out or is invalid.");
-            } else {
-                throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid credentials.");
-            }
+            String message = serverSession.hasTimedOut()
+                    ? ls.t("error.login.sessionTimedOut")
+                    : ls.t("error.login.invalidCredentials");
+            throw new ApiException(HttpStatus.BAD_REQUEST, message, e);
         }
 
         if (accountId == null) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid credentials.");
+            throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.login.invalidCredentials"));
         }
 
         Account account = accountRepository.findById(accountId).orElseThrow(() -> new ApiException(
-                HttpStatus.BAD_REQUEST, "Invalid credentials."));
+                HttpStatus.BAD_REQUEST, ls.t("error.login.invalidCredentials")));
         authenticate(account, httpRequest, httpResponse);
 
         return new LoginCompleteResponse(BigIntegerUtils.toHex(serverEvidenceM2));
@@ -154,11 +155,8 @@ public class LoginServiceImpl implements LoginService {
             mac.init(new SecretKeySpec(fakeSaltSecretKey.getBytes(StandardCharsets.UTF_8), FAKE_SALT_HASH_ALGORITHM));
             byte[] digest = mac.doFinal(email.getBytes(StandardCharsets.UTF_8));
             return new BigInteger(1, digest);
-        } catch (NoSuchAlgorithmException e) {
-            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR,
-                    FAKE_SALT_HASH_ALGORITHM + " algorithm not available.", e);
-        } catch (InvalidKeyException e) {
-            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Unable to derive deterministic salt.", e);
+        } catch (NoSuchAlgorithmException | InvalidKeyException e) {
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, ls.t("error.server"), e);
         }
     }
 

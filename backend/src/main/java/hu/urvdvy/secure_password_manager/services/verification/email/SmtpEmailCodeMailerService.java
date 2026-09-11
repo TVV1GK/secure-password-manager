@@ -35,6 +35,10 @@ public class SmtpEmailCodeMailerService implements EmailCodeMailerService {
 
     @Override
     public void sendCode(String toEmail, String code) throws FailedMailingException {
+        if (!isEnabled()) {
+            throw new FailedMailingException("Mail service is not enabled.");
+        }
+
         long codeTtlMinutes = TimeUnit.MILLISECONDS.toMinutes(codeTtl);
 
         try {
@@ -45,11 +49,10 @@ public class SmtpEmailCodeMailerService implements EmailCodeMailerService {
             helper.setSubject("Your verification code");
             helper.setText(
                     EmailCodeTemplate.plainText(code, codeTtlMinutes),
-                    EmailCodeTemplate.html(code, codeTtlMinutes)
-            );
+                    EmailCodeTemplate.html(code, codeTtlMinutes));
             mailSender.send(message);
         } catch (MessagingException | MailException e) {
-            throw new FailedMailingException(e);
+            throw new FailedMailingException("Failed to send verification code email.", e);
         }
     }
 }

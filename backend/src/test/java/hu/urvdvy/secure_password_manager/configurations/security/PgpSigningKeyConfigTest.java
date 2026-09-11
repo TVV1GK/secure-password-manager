@@ -67,7 +67,7 @@ public class PgpSigningKeyConfigTest {
         MockEnvironment environment = new MockEnvironment();
         environment.setActiveProfiles("prod");
 
-        IllegalStateException e = assertThrows(IllegalStateException.class, () -> config.pgpSigningKey(
+        SecurityException e = assertThrows(SecurityException.class, () -> config.pgpSigningKey(
                 environment, keyPath.toString(), PASSPHRASE));
         assertTrue(e.getMessage().contains("No PGP signing key is available"),
                 "Expected error message not found.");

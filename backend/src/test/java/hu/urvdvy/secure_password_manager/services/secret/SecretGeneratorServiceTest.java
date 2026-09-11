@@ -2,6 +2,7 @@ package hu.urvdvy.secure_password_manager.services.secret;
 
 import java.util.Base64;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -11,9 +12,11 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.support.ResourceBundleMessageSource;
 import org.springframework.http.HttpStatus;
 
 import hu.urvdvy.secure_password_manager.exceptions.ApiException;
+import hu.urvdvy.secure_password_manager.services.localization.LocalizationService;
 
 public class SecretGeneratorServiceTest {
 
@@ -24,7 +27,13 @@ public class SecretGeneratorServiceTest {
 
     @BeforeEach
     public void setUp() {
-        secretGeneratorService = new SecretGeneratorService();
+        ResourceBundleMessageSource messageSource = new ResourceBundleMessageSource();
+        messageSource.setBasename("messages/messages");
+        messageSource.setDefaultEncoding("UTF-8");
+        messageSource.setFallbackToSystemLocale(false);
+        messageSource.setDefaultLocale(Locale.ENGLISH);
+
+        secretGeneratorService = new SecretGeneratorService(new LocalizationService(messageSource));
     }
 
     @Test

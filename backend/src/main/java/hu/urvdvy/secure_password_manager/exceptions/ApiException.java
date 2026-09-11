@@ -18,8 +18,8 @@ public class ApiException extends RuntimeException {
         this.status = status;
     }
 
-    public ApiException(HttpStatus status, String message, Throwable cause) {
-        super(message, cause);
+    public ApiException(HttpStatus status, String messageCode, Throwable cause) {
+        super(messageCode, cause);
         this.status = status;
     }
 

@@ -72,7 +72,8 @@ public class VerificationTokenServiceImpl implements VerificationTokenService {
 
     @Override
     @Transactional
-    public VerificationTokenMethod requireNonExpiredTokenMethod(String rawToken, String methodName) throws EntityNotFoundException {
+    public VerificationTokenMethod requireNonExpiredTokenMethod(String rawToken, String methodName)
+            throws EntityNotFoundException {
         VerificationToken token = requireNonExpiredToken(rawToken);
         if (token == null) {
             return null;
@@ -85,7 +86,8 @@ public class VerificationTokenServiceImpl implements VerificationTokenService {
 
     @Override
     @Transactional
-    public List<VerificationTokenMethod> requireAllNonExpiredTokenMethods(String rawToken) throws EntityNotFoundException {
+    public List<VerificationTokenMethod> requireAllNonExpiredTokenMethods(String rawToken)
+            throws EntityNotFoundException {
         VerificationToken token = requireNonExpiredToken(rawToken);
         if (token == null) {
             return null;

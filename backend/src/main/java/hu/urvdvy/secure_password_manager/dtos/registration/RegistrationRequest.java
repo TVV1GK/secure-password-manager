@@ -10,19 +10,19 @@ import jakarta.validation.constraints.Size;
 
 public record RegistrationRequest(
 
-        @NotNull(message = "Email is required.")
-        @Email(message = "Invalid email format.")
-        @Size(max = 254, message = "Email must be less than 255 characters long.")
+        @NotNull(message = "{validation.email.required}")
+        @Email(message = "{validation.email.invalidFormat}")
+        @Size(max = 254, message = "{validation.email.maxSize}")
         String email,
 
-        @NotNull(message = "Salt is required.")
-        @Pattern(regexp = "^[0-9a-fA-F]+$", message = "Salt must be a hexadecimal string.")
-        @Size(max = 64, min = 64, message = "Salt must be 64 characters long.")
+        @NotNull(message = "{validation.salt.required}")
+        @Pattern(regexp = "^[0-9a-fA-F]+$", message = "{validation.salt.invalidFormat}")
+        @Size(max = 64, min = 64, message = "{validation.salt.exactSize}")
         String salt,
 
-        @NotNull(message = "Verifier is required.")
-        @Pattern(regexp = "^[0-9a-fA-F]+$", message = "Verifier must be a hexadecimal string.")
-        @Size(max = 512, min = 512, message = "Verifier must be 512 characters long.")
+        @NotNull(message = "{validation.verifier.required}")
+        @Pattern(regexp = "^[0-9a-fA-F]+$", message = "{validation.verifier.invalidFormat}")
+        @Size(max = 512, min = 512, message = "{validation.verifier.exactSize}")
         String verifier
 ) {
     public RegistrationRequest {

@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import hu.urvdvy.secure_password_manager.dtos.exception.ValidationExceptionResponse;
+import hu.urvdvy.secure_password_manager.services.localization.LocalizationService;
 import jakarta.validation.ConstraintViolationException;
 import lombok.RequiredArgsConstructor;
 
@@ -23,6 +24,7 @@ import lombok.RequiredArgsConstructor;
 public class ApiExceptionHandler {
 
     private final Environment environment;
+    private final LocalizationService ls;
 
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<Object> handleApiException(ApiException ex) {
@@ -34,7 +36,7 @@ public class ApiExceptionHandler {
     @ExceptionHandler(DataAccessException.class)
     public ResponseEntity<Object> handleValidation(DataAccessException ex) {
         return handleApiException(
-            new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "A database error occurred.", ex));
+                new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, ls.t("error.database"), ex));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

@@ -10,6 +10,7 @@ import hu.urvdvy.secure_password_manager.entities.EmailVerificationProperties;
 import hu.urvdvy.secure_password_manager.entities.VerificationTokenMethod;
 import hu.urvdvy.secure_password_manager.exceptions.ApiException;
 import hu.urvdvy.secure_password_manager.repositories.EmailVerificationPropertyRepository;
+import hu.urvdvy.secure_password_manager.services.localization.LocalizationService;
 import hu.urvdvy.secure_password_manager.services.verification.HumanVerificationMethod;
 import lombok.RequiredArgsConstructor;
 
@@ -21,6 +22,7 @@ public class EmailVerifierService implements HumanVerificationMethod<EmailProper
 
     private final EmailCodeMailerService emailCodeMailer;
     private final EmailVerificationPropertyRepository emailVerificationPropertyRepository;
+    private final LocalizationService ls;
 
     @Override
     public String getMethodName() {
@@ -36,7 +38,8 @@ public class EmailVerifierService implements HumanVerificationMethod<EmailProper
     @Transactional
     public void createVerificationEntry(VerificationTokenMethod tokenMethod, EmailProperties properties) {
         if (!isEnabled()) {
-            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "Email verification service is not enabled.");
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
+                    ls.t("error.verification.email.serviceDisabled"));
         }
 
         EmailVerificationProperties emailProperties = EmailVerificationProperties.builder()
@@ -49,16 +52,16 @@ public class EmailVerifierService implements HumanVerificationMethod<EmailProper
     @Override
     public void validateAfterVerification(VerificationTokenMethod tokenMethod, EmailProperties properties) {
         if (!isEnabled()) {
-            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "Email verification service is not enabled.");
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
+                    ls.t("error.verification.email.serviceDisabled"));
         }
 
         String tokenEmail = emailVerificationPropertyRepository.findByVerificationTokenMethod(tokenMethod)
                 .map(emailProperties -> emailProperties.getEmail())
-                .orElseThrow(() -> new ApiException(HttpStatus.INTERNAL_SERVER_ERROR,
-                        "Email verification properties not found."));
+                .orElseThrow(() -> new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, ls.t("error.server")));
         String contextEmail = properties.email();
         if (!Objects.equals(tokenEmail, contextEmail)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Email mismatch after verification.");
+            throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.verification.email.mismatch"));
         }
     }
 }

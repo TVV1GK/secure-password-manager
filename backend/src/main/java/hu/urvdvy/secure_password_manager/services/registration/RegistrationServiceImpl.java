@@ -16,6 +16,7 @@ import hu.urvdvy.secure_password_manager.dtos.registration.RegistrationRequest;
 import hu.urvdvy.secure_password_manager.entities.Account;
 import hu.urvdvy.secure_password_manager.exceptions.ApiException;
 import hu.urvdvy.secure_password_manager.repositories.AccountRepository;
+import hu.urvdvy.secure_password_manager.services.localization.LocalizationService;
 import hu.urvdvy.secure_password_manager.services.pgp.PgpSignerService;
 import lombok.RequiredArgsConstructor;
 import tools.jackson.core.JacksonException;
@@ -29,6 +30,7 @@ public class RegistrationServiceImpl implements RegistrationService {
     private final SRP6CryptoParams srp6CryptoParams;
     private final PgpSignerService pgpModulusSigner;
     private final ObjectMapper objectMapper;
+    private final LocalizationService ls;
 
     @Override
     public String requestSignedModulus() {
@@ -41,12 +43,8 @@ public class RegistrationServiceImpl implements RegistrationService {
         try {
             return pgpModulusSigner.signAndArmor(
                     objectMapper.writeValueAsString(modulusData), "modulus.json");
-        } catch (JacksonException e) {
-            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR,
-                    "The server failed to build the modulus message.", e);
-        } catch (PGPException | IOException e) {
-            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR,
-                    "The server failed to sign the modulus message.", e);
+        } catch (JacksonException | PGPException | IOException e) {
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, ls.t("error.server"), e);
         }
     }
 
@@ -54,7 +52,7 @@ public class RegistrationServiceImpl implements RegistrationService {
     @Transactional
     public Account register(RegistrationRequest request) {
         if (accountRepository.existsByEmail(request.email())) {
-            throw new ApiException(HttpStatus.CONFLICT, "Email is already registered.");
+            throw new ApiException(HttpStatus.CONFLICT, ls.t("error.registration.emailAlreadyRegistered"));
         }
 
         Account account = Account.builder()

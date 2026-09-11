@@ -9,9 +9,9 @@ import jakarta.validation.constraints.Size;
 
 public record LoginInitRequest(
 
-        @NotNull(message = "Email is required.")
-        @Email(message = "Invalid email format.")
-        @Size(max = 254, message = "Email must be less than 255 characters long.")
+        @NotNull(message = "{validation.email.required}")
+        @Email(message = "{validation.email.invalidFormat}")
+        @Size(max = 254, message = "{validation.email.maxSize}")
         String email
 ) {
     public LoginInitRequest {

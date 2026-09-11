@@ -8,14 +8,14 @@ import jakarta.validation.constraints.Size;
 
 public record LoginCompleteRequest(
 
-        @NotNull(message = "Client public value is required.")
-        @Pattern(regexp = "^[0-9a-fA-F]+$", message = "Client public value must be a hexadecimal string.")
-        @Size(max = 512, message = "Client public value must be at most 512 characters long.")
+        @NotNull(message = "{validation.clientPublicValue.required}")
+        @Pattern(regexp = "^[0-9a-fA-F]+$", message = "{validation.clientPublicValue.invalidFormat}")
+        @Size(max = 512, message = "{validation.clientPublicValue.maxSize}")
         String clientPublicValue,
 
-        @NotNull(message = "Client evidence message is required.")
-        @Pattern(regexp = "^[0-9a-fA-F]+$", message = "Client evidence message must be a hexadecimal string.")
-        @Size(max = 64, min = 64, message = "Client evidence message must be 64 characters long.")
+        @NotNull(message = "{validation.clientEvidenceMessage.required}")
+        @Pattern(regexp = "^[0-9a-fA-F]+$", message = "{validation.clientEvidenceMessage.invalidFormat}")
+        @Size(max = 64, min = 64, message = "{validation.clientEvidenceMessage.exactSize}")
         String clientEvidenceMessage
 ) {
     public LoginCompleteRequest {

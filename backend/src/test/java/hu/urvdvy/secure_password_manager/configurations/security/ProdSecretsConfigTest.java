@@ -34,7 +34,7 @@ public class ProdSecretsConfigTest {
             MockEnvironment environment = prodEnvironment();
             environment.setProperty(emptySecret, "");
 
-            IllegalStateException e = assertThrows(IllegalStateException.class,
+            SecurityException e = assertThrows(SecurityException.class,
                     () -> new ProdSecretsConfig(environment));
             assertTrue(e.getMessage().contains(emptySecret),
                     "The error must name the empty property " + emptySecret + ".");
@@ -46,7 +46,7 @@ public class ProdSecretsConfigTest {
         MockEnvironment environment = prodEnvironment();
         environment.setProperty("spm.security.fake-salt-secret-key", "   ");
 
-        IllegalStateException e = assertThrows(IllegalStateException.class,
+        SecurityException e = assertThrows(SecurityException.class,
                 () -> new ProdSecretsConfig(environment));
         assertTrue(e.getMessage().contains("spm.security.fake-salt-secret-key"),
                 "A whitespace-only secret must be treated as empty.");
@@ -57,7 +57,7 @@ public class ProdSecretsConfigTest {
         MockEnvironment environment = new MockEnvironment();
         environment.setActiveProfiles("prod");
 
-        IllegalStateException e = assertThrows(IllegalStateException.class,
+        SecurityException e = assertThrows(SecurityException.class,
                 () -> new ProdSecretsConfig(environment));
         REQUIRED_SECRETS.forEach(secret -> assertTrue(e.getMessage().contains(secret),
                 "The error must name the missing property " + secret + "."));
