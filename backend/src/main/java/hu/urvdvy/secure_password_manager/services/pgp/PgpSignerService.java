@@ -1,4 +1,4 @@
-package hu.urvdvy.secure_password_manager.security;
+package hu.urvdvy.secure_password_manager.services.pgp;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;

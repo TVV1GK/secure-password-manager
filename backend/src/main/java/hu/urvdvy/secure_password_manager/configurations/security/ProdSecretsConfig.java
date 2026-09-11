@@ -1,4 +1,4 @@
-package hu.urvdvy.secure_password_manager.security;
+package hu.urvdvy.secure_password_manager.configurations.security;
 
 import java.util.List;
 
@@ -22,7 +22,7 @@ public class ProdSecretsConfig {
                 .toList();
 
         if (!emptySecrets.isEmpty()) {
-            throw new IllegalStateException(
+            throw new SecurityException(
                     "The following properties must be set to a non-empty value in the prod profile: "
                             + String.join(", ", emptySecrets) + ".");
         }

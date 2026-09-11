@@ -26,6 +26,7 @@ import com.nimbusds.srp6.SRP6CryptoParams;
 import com.nimbusds.srp6.SRP6Exception;
 import com.nimbusds.srp6.SRP6ServerSession;
 
+import hu.urvdvy.secure_password_manager.configurations.security.AccountPrincipal;
 import hu.urvdvy.secure_password_manager.dtos.login.LoginCompleteRequest;
 import hu.urvdvy.secure_password_manager.dtos.login.LoginCompleteResponse;
 import hu.urvdvy.secure_password_manager.dtos.login.LoginInitRequest;
@@ -33,7 +34,6 @@ import hu.urvdvy.secure_password_manager.dtos.login.LoginInitResponse;
 import hu.urvdvy.secure_password_manager.entities.Account;
 import hu.urvdvy.secure_password_manager.exceptions.ApiException;
 import hu.urvdvy.secure_password_manager.repositories.AccountRepository;
-import hu.urvdvy.secure_password_manager.security.AccountPrincipal;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;

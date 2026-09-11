@@ -1,4 +1,4 @@
-package hu.urvdvy.secure_password_manager.security;
+package hu.urvdvy.secure_password_manager.configurations.security;
 
 import java.util.List;
 import java.util.Map;

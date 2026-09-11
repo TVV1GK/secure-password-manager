@@ -1,4 +1,4 @@
-package hu.urvdvy.secure_password_manager.security;
+package hu.urvdvy.secure_password_manager.configurations;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.context.annotation.Configuration;

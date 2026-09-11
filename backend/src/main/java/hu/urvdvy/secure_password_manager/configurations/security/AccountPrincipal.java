@@ -1,4 +1,4 @@
-package hu.urvdvy.secure_password_manager.security;
+package hu.urvdvy.secure_password_manager.configurations.security;
 
 import java.io.Serializable;
 import java.util.UUID;

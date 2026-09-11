@@ -16,7 +16,7 @@ import hu.urvdvy.secure_password_manager.dtos.registration.RegistrationRequest;
 import hu.urvdvy.secure_password_manager.entities.Account;
 import hu.urvdvy.secure_password_manager.exceptions.ApiException;
 import hu.urvdvy.secure_password_manager.repositories.AccountRepository;
-import hu.urvdvy.secure_password_manager.security.PgpSignerService;
+import hu.urvdvy.secure_password_manager.services.pgp.PgpSignerService;
 import lombok.RequiredArgsConstructor;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
@@ -42,9 +42,11 @@ public class RegistrationServiceImpl implements RegistrationService {
             return pgpModulusSigner.signAndArmor(
                     objectMapper.writeValueAsString(modulusData), "modulus.json");
         } catch (JacksonException e) {
-            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "The server failed to build the modulus message.", e);
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR,
+                    "The server failed to build the modulus message.", e);
         } catch (PGPException | IOException e) {
-            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "The server failed to sign the modulus message.", e);
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR,
+                    "The server failed to sign the modulus message.", e);
         }
     }
 

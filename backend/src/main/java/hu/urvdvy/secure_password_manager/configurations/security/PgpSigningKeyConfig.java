@@ -1,4 +1,4 @@
-package hu.urvdvy.secure_password_manager.security;
+package hu.urvdvy.secure_password_manager.configurations.security;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -46,21 +46,22 @@ public class PgpSigningKeyConfig {
     public PGPSecretKey pgpSigningKey(
             Environment environment,
             @Value("${spm.pgp.signing-key-file:}") String signingKeyFile,
-            @Value("${spm.pgp.signing-key-passphrase}") String signingKeyPassphrase) {
+            @Value("${spm.pgp.signing-key-passphrase}") String signingKeyPassphrase)
+            throws IOException, PGPException, NoSuchAlgorithmException, NoSuchProviderException, PGPException {
         if (java.security.Security.getProvider(BouncyCastleProvider.PROVIDER_NAME) == null) {
             java.security.Security.addProvider(new BouncyCastleProvider());
         }
 
         Path keyPath = signingKeyFile == null || signingKeyFile.isBlank()
-            ? (Files.exists(Path.of(DEFAULT_FILE_PATH)) ? Path.of(DEFAULT_FILE_PATH) : null)
-            : Path.of(signingKeyFile);
+                ? (Files.exists(Path.of(DEFAULT_FILE_PATH)) ? Path.of(DEFAULT_FILE_PATH) : null)
+                : Path.of(signingKeyFile);
 
         if (keyPath != null && Files.exists(keyPath)) {
             return loadSigningKey(keyPath);
         }
 
         if (environment.matchesProfiles("prod")) {
-            throw new IllegalStateException(
+            throw new SecurityException(
                     "No PGP signing key is available. Create a new one and configure spm.pgp.signing-key-file in production.");
         }
 
@@ -70,27 +71,30 @@ public class PgpSigningKeyConfig {
             keyPath = keyPath == null ? Path.of(DEFAULT_FILE_PATH) : keyPath;
             Files.createDirectories(keyPath.toAbsolutePath().getParent());
         } catch (IOException e) {
-            throw new IllegalStateException("Unable to create the directory for the PGP signing key.", e);
+            throw new IOException("Unable to create the directory for the PGP signing key.", e);
         }
         persistSigningKey(keyPath, generatedKey);
 
         return generatedKey;
     }
 
-    private PGPSecretKey loadSigningKey(Path keyPath) {
+    private PGPSecretKey loadSigningKey(Path keyPath) throws IOException, PGPException {
         try {
             byte[] keyBytes = Files.readAllBytes(keyPath);
             PGPSecretKeyRingCollection keyRings = new PGPSecretKeyRingCollection(
                     keyBytes, new JcaKeyFingerprintCalculator());
             return keyRings.getKeyRings().next().getSecretKey();
         } catch (NoSuchElementException e) {
-            throw new IllegalStateException("The PGP signing key file contains no secret key.", e);
-        } catch (IOException | PGPException e) {
-            throw new IllegalStateException("Unable to read the PGP signing key from " + keyPath + ".", e);
+            throw new NoSuchElementException("The PGP signing key file contains no secret key.", e);
+        } catch (IOException e) {
+            throw new IOException("Unable to read the PGP signing key from " + keyPath + ".", e);
+        } catch (PGPException e) {
+            throw new PGPException("Unable to read the PGP signing key from " + keyPath + ".", e);
         }
     }
 
-    public static PGPSecretKey generateSigningKey(String signingKeyPassphrase, String userId) {
+    public static PGPSecretKey generateSigningKey(String signingKeyPassphrase, String userId)
+            throws NoSuchAlgorithmException, NoSuchProviderException, PGPException {
         try {
             KeyPairGenerator keyPairGenerator = KeyPairGenerator.getInstance(
                     KEY_PAIR_GENERATOR_ALGORITHM,
@@ -104,9 +108,9 @@ public class PgpSigningKeyConfig {
                     keyPair,
                     new Date());
             PGPDigestCalculator checksumCalculator = new JcaPGPDigestCalculatorProviderBuilder()
-                .setProvider(BouncyCastleProvider.PROVIDER_NAME)
-                .build()
-                .get(HashAlgorithmTags.SHA1);
+                    .setProvider(BouncyCastleProvider.PROVIDER_NAME)
+                    .build()
+                    .get(HashAlgorithmTags.SHA1);
 
             PGPKeyRingGenerator keyRingGenerator = new PGPKeyRingGenerator(
                     PGPSignature.POSITIVE_CERTIFICATION,
@@ -124,21 +128,24 @@ public class PgpSigningKeyConfig {
 
             return keyRingGenerator.generateSecretKeyRing().getSecretKey();
         } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(KEY_PAIR_GENERATOR_ALGORITHM + " algorithm is not available.", e);
+            throw new NoSuchAlgorithmException(KEY_PAIR_GENERATOR_ALGORITHM + " algorithm is not available.", e);
         } catch (NoSuchProviderException e) {
-            throw new IllegalStateException("BouncyCastle provider is not available.", e);
+            throw new NoSuchProviderException("BouncyCastle provider is not available.");
         } catch (PGPException e) {
-            throw new IllegalStateException("Failed to generate a PGP signing key.", e);
+            throw new PGPException("Failed to generate a PGP signing key.", e);
         }
     }
 
-    private void persistSigningKey(Path keyPath, PGPSecretKey signingKey) {
+    private void persistSigningKey(Path keyPath, PGPSecretKey signingKey)
+            throws IOException, PGPException {
         try {
             PGPSecretKeyRing ring = new PGPSecretKeyRing(signingKey.getEncoded(),
                     new JcaKeyFingerprintCalculator());
             Files.write(keyPath, ring.getEncoded());
-        } catch (IOException | PGPException _) {
-            throw new IllegalStateException("Unable to write the PGP signing key to " + keyPath + ".");
+        } catch (IOException e) {
+            throw new IOException("Unable to write the PGP signing key to " + keyPath + ".", e);
+        } catch (PGPException e) {
+            throw new PGPException("Unable to write the PGP signing key to " + keyPath + ".", e);
         }
     }
 }
