@@ -23,7 +23,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class HumanVerifierServiceImpl implements HumanVerifierService {
 
-    public static final String TOKEN_HEADER = "x-spm-human-verification-token";
+    public static final String TOKEN_HEADER = "X-SPM-Verification-Token";
 
     private final VerificationTokenService verificationTokenService;
 
