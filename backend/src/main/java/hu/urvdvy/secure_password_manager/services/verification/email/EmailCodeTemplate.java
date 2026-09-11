@@ -4,13 +4,13 @@ import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
-final class EmailCodeTemplate {
+public final class EmailCodeTemplate {
 
-    static String plainText(String code, long codeTtlMinutes) {
+    public static String plainText(String code, long codeTtlMinutes) {
         return """
                 Your verification code
 
-                Use the verification code below to finish human verification:
+                Use the verification code below to verify your email address:
 
                 %s
 
@@ -19,7 +19,7 @@ final class EmailCodeTemplate {
                 """.formatted(code, codeTtlMinutes);
     }
 
-    static String html(String code, long codeTtlMinutes) {
+    public static String html(String code, long codeTtlMinutes) {
         return """
                 <!DOCTYPE html>
                 <html>
@@ -32,7 +32,7 @@ final class EmailCodeTemplate {
                               <td>
                                 <h1 style="font-size: 20px; margin: 0 0 16px;">Your verification code</h1>
                                 <p style="font-size: 14px; line-height: 1.6; margin: 0 0 24px; color: #444;">
-                                  Use the verification code below to verify your email address.
+                                  Use the verification code below to verify your email address:
                                 </p>
                                 <table role="presentation" cellpadding="0" cellspacing="0" style="margin: 0 0 24px;">
                                   <tr>

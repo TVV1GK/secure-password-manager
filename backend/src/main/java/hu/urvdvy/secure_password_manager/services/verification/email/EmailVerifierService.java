@@ -20,7 +20,7 @@ public class EmailVerifierService implements HumanVerificationMethod<EmailProper
 
     public static final String METHOD_NAME = "email-verification";
 
-    private final EmailCodeMailerService emailCodeMailer;
+    private final MailerService emailCodeMailer;
     private final EmailVerificationPropertyRepository emailVerificationPropertyRepository;
     private final LocalizationService ls;
 

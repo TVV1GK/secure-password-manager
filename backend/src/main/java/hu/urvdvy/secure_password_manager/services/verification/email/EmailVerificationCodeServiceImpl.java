@@ -35,7 +35,7 @@ public class EmailVerificationCodeServiceImpl implements EmailVerificationCodeSe
     private final EmailVerificationCodeRepository emailVerificationCodeRepository;
     private final EmailVerificationPropertyRepository emailVerificationPropertyRepository;
     private final VerificationTokenService verificationTokenService;
-    private final EmailCodeMailerService emailCodeMailer;
+    private final MailerService mailerService;
     private final SecretGeneratorService secretGeneratorService;
     private final LocalizationService ls;
 
@@ -88,7 +88,13 @@ public class EmailVerificationCodeServiceImpl implements EmailVerificationCodeSe
         EmailVerificationCode savedCode = emailVerificationCodeRepository.save(newCode);
 
         try {
-            emailCodeMailer.sendCode(email, code);
+            long codeTtlInMinutes = Duration.ofMillis(codeTtl).toMinutes();
+            mailerService.send(
+                email,
+                ls.t("email.code.subject"),
+                EmailCodeTemplate.plainText(code, codeTtlInMinutes),
+                EmailCodeTemplate.html(code, codeTtlInMinutes)
+            );
         } catch (FailedMailingException e) {
             // TODO: Check whether rollback would do the deletion
             emailVerificationCodeRepository.delete(savedCode);
@@ -145,7 +151,7 @@ public class EmailVerificationCodeServiceImpl implements EmailVerificationCodeSe
     @Scheduled(fixedDelayString = "${spm.verification.cleanup-delay}")
     @Transactional
     public void deleteExpiredCodes() {
-        if (emailCodeMailer.isEnabled()) {
+        if (mailerService.isEnabled()) {
             Instant now = Instant.now();
             emailVerificationCodeRepository.deleteAllByExpiresAtBefore(now);
         }
