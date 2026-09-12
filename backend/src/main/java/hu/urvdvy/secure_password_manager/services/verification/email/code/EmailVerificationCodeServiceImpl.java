@@ -1,10 +1,11 @@
-package hu.urvdvy.secure_password_manager.services.verification.email;
+package hu.urvdvy.secure_password_manager.services.verification.email.code;
 
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -13,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import hu.urvdvy.secure_password_manager.entities.EmailVerificationCode;
+import hu.urvdvy.secure_password_manager.entities.EmailVerificationCodeProperties;
 import hu.urvdvy.secure_password_manager.entities.VerificationTokenMethod;
 import hu.urvdvy.secure_password_manager.exceptions.ApiException;
 import hu.urvdvy.secure_password_manager.exceptions.EmailVerificationCodeCooldownException;
@@ -32,9 +34,8 @@ public class EmailVerificationCodeServiceImpl implements EmailVerificationCodeSe
 
     private static final String CODE_CHARSET = "0123456789";
     private static final int CODE_LENGTH = 6;
-    private static final String CODE_VERIFICATION_EMAIL_TEMPLATE_NAME = "code-verification";
+    private static final String EMAIL_VERIFICATION_CODE_TEMPLATE_NAME = "email-verification-code";
 
-    private final EmailVerifierService emailVerifierService;
     private final EmailVerificationCodeRepository emailVerificationCodeRepository;
     private final EmailVerificationPropertyRepository emailVerificationPropertyRepository;
     private final VerificationTokenService verificationTokenService;
@@ -48,6 +49,8 @@ public class EmailVerificationCodeServiceImpl implements EmailVerificationCodeSe
     @Value("${spm.verification.code-cooldown}")
     private long codeCooldown;
 
+    // EmailVerificationCodeService interface methods
+
     @Override
     @Transactional
     public void requestCode(String rawToken) {
@@ -55,8 +58,7 @@ public class EmailVerificationCodeServiceImpl implements EmailVerificationCodeSe
 
         VerificationTokenMethod tokenMethod;
         try {
-            tokenMethod = verificationTokenService.requireNonExpiredTokenMethod(
-                    rawToken, EmailVerifierService.METHOD_NAME);
+            tokenMethod = verificationTokenService.requireNonExpiredTokenMethod(rawToken, METHOD_NAME);
         } catch (EntityNotFoundException e) {
             throw new ApiException(HttpStatus.BAD_REQUEST,
                     ls.t("error.verification.token.invalidOrNotIssuedForMethod"), e);
@@ -96,14 +98,14 @@ public class EmailVerificationCodeServiceImpl implements EmailVerificationCodeSe
                     "codeTtlInMinutes", Duration.ofMillis(codeTtl).toMinutes());
             mailerService.sendTemplate(
                     email,
-                    ls.t("email.code.subject"),
-                    CODE_VERIFICATION_EMAIL_TEMPLATE_NAME,
+                    ls.t("email.verification.code.subject"),
+                    EMAIL_VERIFICATION_CODE_TEMPLATE_NAME,
                     templateModel);
         } catch (FailedMailingException e) {
             // TODO: Check whether rollback would do the deletion
             emailVerificationCodeRepository.delete(savedCode);
             throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR,
-                    ls.t("error.verification.email.codeSendingFailed"), e);
+                    ls.t("error.verification.email.code.sendingFailed"), e);
         }
     }
 
@@ -114,8 +116,7 @@ public class EmailVerificationCodeServiceImpl implements EmailVerificationCodeSe
 
         VerificationTokenMethod tokenMethod;
         try {
-            tokenMethod = verificationTokenService.requireNonExpiredTokenMethod(
-                    rawToken, EmailVerifierService.METHOD_NAME);
+            tokenMethod = verificationTokenService.requireNonExpiredTokenMethod(rawToken, METHOD_NAME);
         } catch (EntityNotFoundException e) {
             throw new ApiException(HttpStatus.BAD_REQUEST,
                     ls.t("error.verification.token.invalidOrNotIssuedForMethod"), e);
@@ -137,19 +138,58 @@ public class EmailVerificationCodeServiceImpl implements EmailVerificationCodeSe
                         && secretGeneratorService.hashMatches(code, candidate.getCodeHash()));
 
         if (!codeMatches) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.verification.email.codeInvalidOrExpired"));
+            throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.verification.email.code.invalidOrExpired"));
         }
 
         emailVerificationCodeRepository.deleteAllByEmail(email);
 
         VerificationTokenMethod verifiedTokenMethod;
         try {
-            verifiedTokenMethod = verificationTokenService.markVerified(rawToken, EmailVerifierService.METHOD_NAME);
+            verifiedTokenMethod = verificationTokenService.markVerified(rawToken, METHOD_NAME);
         } catch (EntityNotFoundException e) {
             throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, ls.t("error.server"), e);
         }
         if (verifiedTokenMethod == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.verification.token.expired"));
+        }
+    }
+
+    // HumanVerificationMethod interface methods
+
+    @Override
+    public String getMethodName() {
+        return METHOD_NAME;
+    }
+
+    @Override
+    public boolean isEnabled() {
+        return mailerService.isEnabled();
+    }
+
+    @Override
+    @Transactional
+    public void createVerificationEntry(
+            VerificationTokenMethod tokenMethod,
+            EmailVerificationCodeProperties properties) {
+        checkServiceEnabled();
+
+        properties.setVerificationTokenMethod(tokenMethod);
+        emailVerificationPropertyRepository.save(properties);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public void validateAfterVerification(
+            VerificationTokenMethod tokenMethod,
+            EmailVerificationCodeProperties properties) {
+        checkServiceEnabled();
+
+        String tokenEmail = emailVerificationPropertyRepository.findByVerificationTokenMethod(tokenMethod)
+                .map(emailProperties -> emailProperties.getEmail())
+                .orElseThrow(() -> new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, ls.t("error.server")));
+        String contextEmail = properties.getEmail();
+        if (!Objects.equals(tokenEmail, contextEmail)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.verification.email.mismatch"));
         }
     }
 
@@ -163,9 +203,9 @@ public class EmailVerificationCodeServiceImpl implements EmailVerificationCodeSe
     }
 
     private void checkServiceEnabled() {
-        if (!emailVerifierService.isEnabled()) {
+        if (!isEnabled()) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
-                    ls.t("error.verification.email.serviceDisabled"));
+                    ls.t("error.verification.email.code.serviceDisabled"));
         }
     }
 }

@@ -17,7 +17,7 @@ CREATE TABLE verification_token_methods (
 CREATE INDEX verification_token_methods_verification_token_id_idx
     ON verification_token_methods(verification_token_id);
 
-CREATE TABLE email_verification_properties (
+CREATE TABLE email_verification_code_properties (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     email VARCHAR(254) NOT NULL,
     verification_token_method_id UUID NOT NULL UNIQUE

@@ -5,10 +5,10 @@ import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 
-import hu.urvdvy.secure_password_manager.entities.EmailVerificationProperties;
+import hu.urvdvy.secure_password_manager.entities.EmailVerificationCodeProperties;
 import hu.urvdvy.secure_password_manager.entities.VerificationTokenMethod;
 
-public interface EmailVerificationPropertyRepository extends JpaRepository<EmailVerificationProperties, UUID> {
+public interface EmailVerificationPropertyRepository extends JpaRepository<EmailVerificationCodeProperties, UUID> {
 
-    Optional<EmailVerificationProperties> findByVerificationTokenMethod(VerificationTokenMethod verificationTokenMethod);
+    Optional<EmailVerificationCodeProperties> findByVerificationTokenMethod(VerificationTokenMethod verificationTokenMethod);
 }

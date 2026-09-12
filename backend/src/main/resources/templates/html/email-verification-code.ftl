@@ -8,9 +8,9 @@
           <table role="presentation" width="480" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border-radius: 8px; padding: 32px;">
             <tr>
               <td>
-                <h1 style="font-size: 20px; margin: 0 0 16px;">${t("email.code.title")}</h1>
+                <h1 style="font-size: 20px; margin: 0 0 16px;">${t("email.verification.code.title")}</h1>
                 <p style="font-size: 14px; line-height: 1.6; margin: 0 0 24px; color: #444;">
-                  ${t("email.code.body")}
+                  ${t("email.verification.code.body")}
                 </p>
                 <table role="presentation" cellpadding="0" cellspacing="0" style="margin: 0 0 24px;">
                   <tr>
@@ -20,7 +20,7 @@
                   </tr>
                 </table>
                 <p style="font-size: 12px; line-height: 1.6; margin: 0; color: #888;">
-                  ${t("email.code.footer", codeTtlInMinutes)}
+                  ${t("email.verification.code.footer", codeTtlInMinutes)}
                 </p>
               </td>
             </tr>

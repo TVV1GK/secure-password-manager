@@ -8,15 +8,14 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import hu.urvdvy.secure_password_manager.dtos.verification.VerificationCodeRequest;
-import hu.urvdvy.secure_password_manager.services.verification.email.EmailVerificationCodeService;
-import hu.urvdvy.secure_password_manager.services.verification.email.EmailVerifierService;
+import hu.urvdvy.secure_password_manager.services.verification.email.code.EmailVerificationCodeService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/api/v1/verification/" + EmailVerifierService.METHOD_NAME + "/{token}")
+@RequestMapping("/api/v1/verification/email/code/{token}")
 @RequiredArgsConstructor
-public class EmailVerificationController {
+public class EmailVerificationCodeController {
 
     private final EmailVerificationCodeService emailVerificationCodeService;
 

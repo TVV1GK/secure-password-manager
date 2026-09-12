@@ -20,7 +20,7 @@ import lombok.Setter;
 import lombok.ToString;
 
 @Entity
-@Table(name = "email_verification_properties")
+@Table(name = "email_verification_code_properties")
 @Getter
 @Setter
 @Builder
@@ -28,7 +28,7 @@ import lombok.ToString;
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
 @ToString(onlyExplicitlyIncluded = true)
-public class EmailVerificationProperties {
+public class EmailVerificationCodeProperties {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

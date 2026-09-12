@@ -15,7 +15,7 @@ public class EmailVerificationCodeCooldownException extends ApiException {
             long retryAfterMilliseconds,
             LocalizationService ls) {
         super(HttpStatus.TOO_MANY_REQUESTS,
-                ls.t("error.verification.email.codeCooldown", retryAfterSeconds(retryAfterMilliseconds)));
+                ls.t("error.verification.email.code.cooldown", retryAfterSeconds(retryAfterMilliseconds)));
         this.retryAfterMilliseconds = retryAfterMilliseconds;
     }
 
