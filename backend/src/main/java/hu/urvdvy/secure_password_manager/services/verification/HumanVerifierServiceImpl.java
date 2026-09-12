@@ -112,7 +112,7 @@ public class HumanVerifierServiceImpl implements HumanVerifierService {
                 .map(verification -> verification.method().getMethodName())
                 .sorted()
                 .collect(Collectors.toSet());
-        throw new HumanVerificationRequiredException(newToken, requiredMethods, ls);
+        throw new HumanVerificationRequiredException(ls.t("error.verification.required"), newToken, requiredMethods);
     }
 
     private <P> void validateVerifications(VerificationTokenMethod tokenMethod, VerificationRequest<P> verification) {

@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -19,6 +20,7 @@ import hu.urvdvy.secure_password_manager.exceptions.FailedMailingException;
 import hu.urvdvy.secure_password_manager.repositories.EmailVerificationCodeRepository;
 import hu.urvdvy.secure_password_manager.repositories.EmailVerificationPropertyRepository;
 import hu.urvdvy.secure_password_manager.services.localization.LocalizationService;
+import hu.urvdvy.secure_password_manager.services.mail.MailerService;
 import hu.urvdvy.secure_password_manager.services.secret.SecretGeneratorService;
 import hu.urvdvy.secure_password_manager.services.verification.VerificationTokenService;
 import jakarta.persistence.EntityNotFoundException;
@@ -30,6 +32,7 @@ public class EmailVerificationCodeServiceImpl implements EmailVerificationCodeSe
 
     private static final String CODE_CHARSET = "0123456789";
     private static final int CODE_LENGTH = 6;
+    private static final String CODE_VERIFICATION_EMAIL_TEMPLATE_NAME = "code-verification";
 
     private final EmailVerifierService emailVerifierService;
     private final EmailVerificationCodeRepository emailVerificationCodeRepository;
@@ -88,17 +91,19 @@ public class EmailVerificationCodeServiceImpl implements EmailVerificationCodeSe
         EmailVerificationCode savedCode = emailVerificationCodeRepository.save(newCode);
 
         try {
-            long codeTtlInMinutes = Duration.ofMillis(codeTtl).toMinutes();
-            mailerService.send(
-                email,
-                ls.t("email.code.subject"),
-                EmailCodeTemplate.plainText(code, codeTtlInMinutes),
-                EmailCodeTemplate.html(code, codeTtlInMinutes)
-            );
+            Map<String, Object> templateModel = Map.of(
+                    "code", code,
+                    "codeTtlInMinutes", Duration.ofMillis(codeTtl).toMinutes());
+            mailerService.sendTemplate(
+                    email,
+                    ls.t("email.code.subject"),
+                    CODE_VERIFICATION_EMAIL_TEMPLATE_NAME,
+                    templateModel);
         } catch (FailedMailingException e) {
             // TODO: Check whether rollback would do the deletion
             emailVerificationCodeRepository.delete(savedCode);
-            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, ls.t("error.verification.email.codeSendingFailed"), e);
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR,
+                    ls.t("error.verification.email.codeSendingFailed"), e);
         }
     }
 
@@ -113,7 +118,7 @@ public class EmailVerificationCodeServiceImpl implements EmailVerificationCodeSe
                     rawToken, EmailVerifierService.METHOD_NAME);
         } catch (EntityNotFoundException e) {
             throw new ApiException(HttpStatus.BAD_REQUEST,
-                ls.t("error.verification.token.invalidOrNotIssuedForMethod"), e);
+                    ls.t("error.verification.token.invalidOrNotIssuedForMethod"), e);
         }
         if (tokenMethod == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.verification.token.expired"));

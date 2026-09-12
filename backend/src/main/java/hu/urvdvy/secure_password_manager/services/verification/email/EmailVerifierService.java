@@ -11,6 +11,7 @@ import hu.urvdvy.secure_password_manager.entities.VerificationTokenMethod;
 import hu.urvdvy.secure_password_manager.exceptions.ApiException;
 import hu.urvdvy.secure_password_manager.repositories.EmailVerificationPropertyRepository;
 import hu.urvdvy.secure_password_manager.services.localization.LocalizationService;
+import hu.urvdvy.secure_password_manager.services.mail.MailerService;
 import hu.urvdvy.secure_password_manager.services.verification.HumanVerificationMethod;
 import lombok.RequiredArgsConstructor;
 
@@ -20,7 +21,7 @@ public class EmailVerifierService implements HumanVerificationMethod<EmailProper
 
     public static final String METHOD_NAME = "email-verification";
 
-    private final MailerService emailCodeMailer;
+    private final MailerService mailerService;
     private final EmailVerificationPropertyRepository emailVerificationPropertyRepository;
     private final LocalizationService ls;
 
@@ -31,7 +32,7 @@ public class EmailVerifierService implements HumanVerificationMethod<EmailProper
 
     @Override
     public boolean isEnabled() {
-        return emailCodeMailer.isEnabled();
+        return mailerService.isEnabled();
     }
 
     @Override

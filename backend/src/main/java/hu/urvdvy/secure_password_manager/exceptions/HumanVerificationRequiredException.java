@@ -6,7 +6,6 @@ import java.util.Set;
 import org.springframework.http.HttpStatus;
 
 import hu.urvdvy.secure_password_manager.dtos.verification.HumanVerificationRequiredResponse;
-import hu.urvdvy.secure_password_manager.services.localization.LocalizationService;
 
 public class HumanVerificationRequiredException extends ApiException {
 
@@ -14,10 +13,10 @@ public class HumanVerificationRequiredException extends ApiException {
     private final Set<String> verificationMethods;
 
     public HumanVerificationRequiredException(
+            String message,
             String verificationToken,
-            Set<String> verificationMethods,
-            LocalizationService ls) {
-        super(HttpStatus.UNPROCESSABLE_CONTENT, ls.t("error.verification.required"));
+            Set<String> verificationMethods) {
+        super(HttpStatus.UNPROCESSABLE_CONTENT, message);
         this.verificationToken = verificationToken;
         this.verificationMethods = verificationMethods;
     }
