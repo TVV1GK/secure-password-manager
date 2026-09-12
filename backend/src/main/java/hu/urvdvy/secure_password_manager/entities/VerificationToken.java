@@ -53,6 +53,6 @@ public class VerificationToken {
     @ToString.Include
     private Instant expiresAt;
 
-    @OneToMany(cascade = CascadeType.ALL, mappedBy = "verificationToken", fetch = FetchType.LAZY, orphanRemoval = true)
+    @OneToMany(cascade = CascadeType.ALL, mappedBy = VerificationTokenMethod.Fields.verificationToken, fetch = FetchType.LAZY, orphanRemoval = true)
     private List<VerificationTokenMethod> methods;
 }
