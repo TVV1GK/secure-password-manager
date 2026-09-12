@@ -156,7 +156,7 @@ public class LoginServiceImpl implements LoginService {
             byte[] digest = mac.doFinal(email.getBytes(StandardCharsets.UTF_8));
             return new BigInteger(1, digest);
         } catch (NoSuchAlgorithmException | InvalidKeyException e) {
-            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, ls.t("error.server"), e);
+            throw new IllegalArgumentException(FAKE_SALT_HASH_ALGORITHM + " algorithm is not available.", e);
         }
     }
 

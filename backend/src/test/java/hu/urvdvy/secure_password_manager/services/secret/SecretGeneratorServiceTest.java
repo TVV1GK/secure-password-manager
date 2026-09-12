@@ -16,7 +16,6 @@ import org.springframework.context.support.ResourceBundleMessageSource;
 import org.springframework.http.HttpStatus;
 
 import hu.urvdvy.secure_password_manager.exceptions.ApiException;
-import hu.urvdvy.secure_password_manager.services.localization.LocalizationService;
 
 public class SecretGeneratorServiceTest {
 
@@ -33,7 +32,7 @@ public class SecretGeneratorServiceTest {
         messageSource.setFallbackToSystemLocale(false);
         messageSource.setDefaultLocale(Locale.ENGLISH);
 
-        secretGeneratorService = new SecretGeneratorService(new LocalizationService(messageSource));
+        secretGeneratorService = new SecretGeneratorService();
     }
 
     @Test

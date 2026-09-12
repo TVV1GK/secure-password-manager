@@ -8,11 +8,8 @@ import java.util.Base64;
 import java.util.HexFormat;
 import java.util.Objects;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
-import hu.urvdvy.secure_password_manager.exceptions.ApiException;
-import hu.urvdvy.secure_password_manager.services.localization.LocalizationService;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -21,7 +18,6 @@ public class SecretGeneratorService {
 
     public static final String DEFAULT_HASH_ALGORITHM = "SHA-256";
     private static final Base64.Encoder BASE64_URL_ENCODER = Base64.getUrlEncoder().withoutPadding();
-    private final LocalizationService ls;
     private final SecureRandom secureRandom = new SecureRandom();
 
     public String generateEncodedSecret(int byteCount) {
@@ -61,7 +57,7 @@ public class SecretGeneratorService {
             byte[] digest = MessageDigest.getInstance(algorithm).digest(value.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(digest);
         } catch (NoSuchAlgorithmException e) {
-            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, ls.t("error.server"), e);
+            throw new IllegalArgumentException(algorithm +  " algorithm is not available.", e);
         }
     }
 

@@ -10,6 +10,7 @@ public record ApiExceptionResponse(
         int status,
         String error,
 
-        @JsonInclude(JsonInclude.Include.NON_NULL) Throwable cause
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        Throwable cause
 ) {
 }
