@@ -80,7 +80,10 @@ public class EmailVerificationCodeServiceImpl implements EmailVerificationCodeSe
         if (!existingCodes.isEmpty()) {
             long elapsed = Duration.between(existingCodes.getFirst().getCreatedAt(), Instant.now()).toMillis();
             if (elapsed < codeCooldown) {
-                throw new EmailVerificationCodeCooldownException(codeCooldown - elapsed, ls);
+                long retryAfterMilliseconds = codeCooldown - elapsed;
+                long retryAfterSeconds = Math.max(1L, (retryAfterMilliseconds + 999L) / 1000L);
+                throw new EmailVerificationCodeCooldownException(
+                        ls.t("error.verification.email.code.cooldown", retryAfterSeconds), retryAfterMilliseconds);
             }
         }
 
