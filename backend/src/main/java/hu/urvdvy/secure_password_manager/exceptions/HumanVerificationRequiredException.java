@@ -13,10 +13,10 @@ public class HumanVerificationRequiredException extends ApiException {
     private final Set<String> verificationMethods;
 
     public HumanVerificationRequiredException(
-            String message,
+            String reason,
             String verificationToken,
             Set<String> verificationMethods) {
-        super(HttpStatus.UNPROCESSABLE_CONTENT, message);
+        super(HttpStatus.UNPROCESSABLE_CONTENT, reason);
         this.verificationToken = verificationToken;
         this.verificationMethods = verificationMethods;
     }
@@ -24,6 +24,6 @@ public class HumanVerificationRequiredException extends ApiException {
     @Override
     public Object toResponseBody(Instant timestamp, Throwable cause) {
         return new HumanVerificationRequiredResponse(
-                timestamp, getStatusCode().value(), getMessage(), verificationToken, verificationMethods);
+                timestamp, getStatusCode().value(), getReason(), verificationToken, verificationMethods);
     }
 }

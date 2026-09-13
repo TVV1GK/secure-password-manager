@@ -11,15 +11,15 @@ public class EmailVerificationCodeCooldownException extends ApiException {
     private final long retryAfterMilliseconds;
 
     public EmailVerificationCodeCooldownException(
-            String message,
+            String reason,
             long retryAfterMilliseconds) {
-        super(HttpStatus.TOO_MANY_REQUESTS, message);
+        super(HttpStatus.TOO_MANY_REQUESTS, reason);
         this.retryAfterMilliseconds = retryAfterMilliseconds;
     }
 
     @Override
     public Object toResponseBody(Instant timestamp, Throwable cause) {
         return new EmailVerificationCodeCooldownResponse(
-                timestamp, getStatusCode().value(), getMessage(), retryAfterMilliseconds);
+                timestamp, getStatusCode().value(), getReason(), retryAfterMilliseconds);
     }
 }
