@@ -3,9 +3,9 @@ package hu.urvdvy.secure_password_manager.services.verification.email.code;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -75,11 +75,12 @@ public class EmailVerificationCodeServiceImpl extends EmailVerificationCodeServi
                 .orElseThrow(() -> new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, ls.t("error.unexpected")));
 
         Instant now = Instant.now();
-        List<EmailVerificationCode> existingCodes = emailVerificationCodeRepository
-                .findAllByEmailAndExpiresAtBeforeOrderByCreatedAtDesc(email, now);
+        EmailVerificationCode existingCode = emailVerificationCodeRepository
+                .findFirstByEmailAndExpiresAtAfterOrderByCreatedAtDesc(email, now)
+                .orElse(null);
 
-        if (!existingCodes.isEmpty()) {
-            long elapsed = Duration.between(existingCodes.getFirst().getCreatedAt(), now).toMillis();
+        if (existingCode != null) {
+            long elapsed = Duration.between(existingCode.getCreatedAt(), now).toMillis();
             if (elapsed < codeCooldown) {
                 long retryAfterMilliseconds = codeCooldown - elapsed;
                 long retryAfterSeconds = Math.max(1L, (retryAfterMilliseconds + 999L) / 1000L);
@@ -138,7 +139,7 @@ public class EmailVerificationCodeServiceImpl extends EmailVerificationCodeServi
 
         Instant now = Instant.now();
         boolean codeMatches = emailVerificationCodeRepository
-                .findAllByEmailAndExpiresAtBeforeOrderByCreatedAtDesc(email, now)
+                .findAllByEmailAndExpiresAtAfterOrderByCreatedAtDesc(email, now)
                 .stream()
                 .anyMatch(candidate -> secretGeneratorService.hashMatches(code, candidate.getCodeHash()));
 
