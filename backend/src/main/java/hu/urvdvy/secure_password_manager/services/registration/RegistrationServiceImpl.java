@@ -44,7 +44,7 @@ public class RegistrationServiceImpl implements RegistrationService {
             return pgpModulusSigner.signAndArmor(
                     objectMapper.writeValueAsString(modulusData), "modulus.json");
         } catch (JacksonException | PGPException | IOException e) {
-            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, ls.t("error.server"), e);
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, ls.t("error.unexpected"), e);
         }
     }
 

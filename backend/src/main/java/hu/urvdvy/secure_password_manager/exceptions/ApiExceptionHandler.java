@@ -36,7 +36,7 @@ public class ApiExceptionHandler {
     @ExceptionHandler(DataAccessException.class)
     public ResponseEntity<Object> handleValidation(DataAccessException ex) {
         return handleApiException(
-                new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, ls.t("error.database"), ex));
+                new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, ls.t("error.unexpected"), ex));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

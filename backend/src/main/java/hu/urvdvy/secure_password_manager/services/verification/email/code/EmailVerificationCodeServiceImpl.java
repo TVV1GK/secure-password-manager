@@ -72,7 +72,7 @@ public class EmailVerificationCodeServiceImpl extends EmailVerificationCodeServi
 
         String email = emailVerificationPropertyRepository.findByVerificationTokenMethod(tokenMethod)
                 .map(properties -> properties.getEmail())
-                .orElseThrow(() -> new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, ls.t("error.server")));
+                .orElseThrow(() -> new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, ls.t("error.unexpected")));
 
         List<EmailVerificationCode> existingCodes = emailVerificationCodeRepository
                 .findAllByEmailOrderByCreatedAtDesc(email);
@@ -133,7 +133,7 @@ public class EmailVerificationCodeServiceImpl extends EmailVerificationCodeServi
 
         String email = emailVerificationPropertyRepository.findByVerificationTokenMethod(tokenMethod)
                 .map(properties -> properties.getEmail())
-                .orElseThrow(() -> new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, ls.t("error.server")));
+                .orElseThrow(() -> new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, ls.t("error.unexpected")));
 
         boolean codeMatches = emailVerificationCodeRepository.findAllByEmailOrderByCreatedAtDesc(email)
                 .stream()
@@ -150,7 +150,7 @@ public class EmailVerificationCodeServiceImpl extends EmailVerificationCodeServi
         try {
             verifiedTokenMethod = verificationTokenService.markVerified(rawToken, METHOD_NAME);
         } catch (EntityNotFoundException e) {
-            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, ls.t("error.server"), e);
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, ls.t("error.unexpected"), e);
         }
         if (verifiedTokenMethod == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.verification.token.expired"));
@@ -189,7 +189,7 @@ public class EmailVerificationCodeServiceImpl extends EmailVerificationCodeServi
 
         String tokenEmail = emailVerificationPropertyRepository.findByVerificationTokenMethod(tokenMethod)
                 .map(emailProperties -> emailProperties.getEmail())
-                .orElseThrow(() -> new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, ls.t("error.server")));
+                .orElseThrow(() -> new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, ls.t("error.unexpected")));
         String contextEmail = properties.getEmail();
         if (!Objects.equals(tokenEmail, contextEmail)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.verification.email.mismatch"));
