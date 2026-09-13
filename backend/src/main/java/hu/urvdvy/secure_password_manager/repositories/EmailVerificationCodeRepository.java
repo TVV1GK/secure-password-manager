@@ -11,7 +11,7 @@ import hu.urvdvy.secure_password_manager.entities.EmailVerificationCode;
 
 public interface EmailVerificationCodeRepository extends JpaRepository<EmailVerificationCode, UUID> {
 
-    List<EmailVerificationCode> findAllByEmailOrderByCreatedAtDesc(String email);
+    List<EmailVerificationCode> findAllByEmailAndExpiresAtBeforeOrderByCreatedAtDesc(String email, Instant expiresAtBefore);
 
     @Modifying
     void deleteAllByEmail(String email);

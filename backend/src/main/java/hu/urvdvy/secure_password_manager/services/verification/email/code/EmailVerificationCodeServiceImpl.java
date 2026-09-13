@@ -74,11 +74,12 @@ public class EmailVerificationCodeServiceImpl extends EmailVerificationCodeServi
                 .map(properties -> properties.getEmail())
                 .orElseThrow(() -> new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, ls.t("error.unexpected")));
 
+        Instant now = Instant.now();
         List<EmailVerificationCode> existingCodes = emailVerificationCodeRepository
-                .findAllByEmailOrderByCreatedAtDesc(email);
+                .findAllByEmailAndExpiresAtBeforeOrderByCreatedAtDesc(email, now);
 
         if (!existingCodes.isEmpty()) {
-            long elapsed = Duration.between(existingCodes.getFirst().getCreatedAt(), Instant.now()).toMillis();
+            long elapsed = Duration.between(existingCodes.getFirst().getCreatedAt(), now).toMillis();
             if (elapsed < codeCooldown) {
                 long retryAfterMilliseconds = codeCooldown - elapsed;
                 long retryAfterSeconds = Math.max(1L, (retryAfterMilliseconds + 999L) / 1000L);
@@ -91,7 +92,7 @@ public class EmailVerificationCodeServiceImpl extends EmailVerificationCodeServi
         EmailVerificationCode newCode = EmailVerificationCode.builder()
                 .email(email)
                 .codeHash(secretGeneratorService.hash(code))
-                .expiresAt(Instant.now().plus(codeTtl, ChronoUnit.MILLIS))
+                .expiresAt(now.plus(codeTtl, ChronoUnit.MILLIS))
                 .build();
         EmailVerificationCode savedCode = emailVerificationCodeRepository.save(newCode);
 
@@ -135,10 +136,11 @@ public class EmailVerificationCodeServiceImpl extends EmailVerificationCodeServi
                 .map(properties -> properties.getEmail())
                 .orElseThrow(() -> new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, ls.t("error.unexpected")));
 
-        boolean codeMatches = emailVerificationCodeRepository.findAllByEmailOrderByCreatedAtDesc(email)
+        Instant now = Instant.now();
+        boolean codeMatches = emailVerificationCodeRepository
+                .findAllByEmailAndExpiresAtBeforeOrderByCreatedAtDesc(email, now)
                 .stream()
-                .anyMatch(candidate -> candidate.getExpiresAt().isAfter(Instant.now())
-                        && secretGeneratorService.hashMatches(code, candidate.getCodeHash()));
+                .anyMatch(candidate -> secretGeneratorService.hashMatches(code, candidate.getCodeHash()));
 
         if (!codeMatches) {
             throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.verification.email.code.invalidOrExpired"));
