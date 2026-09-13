@@ -13,9 +13,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.support.ResourceBundleMessageSource;
-import org.springframework.http.HttpStatus;
-
-import hu.urvdvy.secure_password_manager.exceptions.ApiException;
 
 public class SecretGeneratorServiceTest {
 
@@ -134,12 +131,10 @@ public class SecretGeneratorServiceTest {
 
     @Test
     public void hashThrowsApiExceptionWhenTheAlgorithmIsUnavailable() {
-        ApiException exception = assertThrows(ApiException.class,
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
                 () -> secretGeneratorService.hash("abc", "not-a-digest"));
 
-        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, exception.getStatusCode());
-        assertMessageContains(exception, "not-a-digest");
-        assertMessageContains(exception, "algorithm not available");
+        assertMessageContains(exception, "not-a-digest algorithm is not available");
     }
 
     @Test
