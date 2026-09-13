@@ -7,8 +7,8 @@ import jakarta.validation.constraints.Pattern;
 
 public record VerificationCodeRequest(
 
-        @NotBlank(message = "{validation.verificationCode.required}")
-        @Pattern(regexp = "^\\d{6}$", message = "{validation.verificationCode.invalidFormat}")
+        @NotBlank(message = "{validation.verification.email.code.required}")
+        @Pattern(regexp = "^\\d{6}$", message = "{validation.verification.email.code.invalidFormat}")
         String code
 ) {
     public VerificationCodeRequest {
