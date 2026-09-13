@@ -6,8 +6,6 @@ import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
 
 import hu.urvdvy.secure_password_manager.entities.EmailVerificationCode;
 
@@ -16,10 +14,8 @@ public interface EmailVerificationCodeRepository extends JpaRepository<EmailVeri
     List<EmailVerificationCode> findAllByEmailOrderByCreatedAtDesc(String email);
 
     @Modifying
-    @Query("DELETE FROM EmailVerificationCode c WHERE c.email = :email")
-    void deleteAllByEmail(@Param("email") String email);
+    void deleteAllByEmail(String email);
 
     @Modifying
-    @Query("DELETE FROM EmailVerificationCode c WHERE c.expiresAt < :now")
-    void deleteAllByExpiresAtBefore(@Param("now") Instant now);
+    void deleteAllByExpiresAtBefore(Instant now);
 }
