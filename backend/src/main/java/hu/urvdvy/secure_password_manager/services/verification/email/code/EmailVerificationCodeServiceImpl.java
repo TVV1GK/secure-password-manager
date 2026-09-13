@@ -95,7 +95,7 @@ public class EmailVerificationCodeServiceImpl extends EmailVerificationCodeServi
                 .codeHash(secretGeneratorService.hash(code))
                 .expiresAt(now.plus(codeTtl, ChronoUnit.MILLIS))
                 .build();
-        EmailVerificationCode savedCode = emailVerificationCodeRepository.save(newCode);
+        emailVerificationCodeRepository.save(newCode);
 
         try {
             Map<String, Object> templateModel = Map.of(
@@ -107,8 +107,6 @@ public class EmailVerificationCodeServiceImpl extends EmailVerificationCodeServi
                     EMAIL_VERIFICATION_CODE_TEMPLATE_NAME,
                     templateModel);
         } catch (FailedMailingException e) {
-            // TODO: Check whether rollback would do the deletion
-            emailVerificationCodeRepository.delete(savedCode);
             throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR,
                     ls.t("error.verification.email.code.sendingFailed"), e);
         }

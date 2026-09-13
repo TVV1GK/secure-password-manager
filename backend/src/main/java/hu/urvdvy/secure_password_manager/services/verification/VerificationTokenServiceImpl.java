@@ -50,8 +50,6 @@ public class VerificationTokenServiceImpl implements VerificationTokenService {
                 .reduce(false, (a, b) -> a || b);
 
         if (!anyMethodCreated) {
-            // TODO: Check whether rollback would do the deletion
-            verificationTokenRepository.delete(savedToken);
             throw new AllMethodsDisabledException("All provided verification methods are disabled.");
         }
 
