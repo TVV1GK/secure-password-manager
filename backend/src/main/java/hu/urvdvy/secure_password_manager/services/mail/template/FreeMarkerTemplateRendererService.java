@@ -34,9 +34,8 @@ public class FreeMarkerTemplateRendererService implements TemplateRendererServic
     @Override
     public String render(String templatePath, Map<String, Object> model) {
         Objects.requireNonNull(templatePath, "Template path must not be null");
-        Objects.requireNonNull(model, "Model must not be null");
 
-        Map<String, Object> dataModel = new HashMap<>(model);
+        Map<String, Object> dataModel = model == null ? new HashMap<>() : new HashMap<>(model);
         dataModel.put(TRANSLATION_METHOD_NAME, new MessageMethod(ls));
 
         try (StringWriter rendered = new StringWriter()) {
