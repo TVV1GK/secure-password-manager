@@ -17,5 +17,5 @@ public interface VerificationTokenRepository extends JpaRepository<VerificationT
     Optional<VerificationToken> findByTokenHash(String tokenHash);
 
     @Modifying
-    void deleteAllByExpiresAtBefore(Instant now);
+    void deleteAllByExpiresAtBefore(Instant expiresAtBefore);
 }

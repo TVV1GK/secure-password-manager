@@ -20,5 +20,5 @@ public interface EmailVerificationCodeRepository extends JpaRepository<EmailVeri
     void deleteAllByEmail(String email);
 
     @Modifying
-    void deleteAllByExpiresAtBefore(Instant now);
+    void deleteAllByExpiresAtBefore(Instant expiresAtBefore);
 }
