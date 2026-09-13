@@ -4,6 +4,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
+import java.util.Objects;
 
 import org.bouncycastle.bcpg.ArmoredOutputStream;
 import org.bouncycastle.bcpg.HashAlgorithmTags;
@@ -36,6 +37,9 @@ public class PgpSignerService {
     private String signingKeyPassphrase;
 
     public String signAndArmor(String payload, String fileName) throws PGPException, IOException {
+        Objects.requireNonNull(payload, "Payload must not be null");
+        Objects.requireNonNull(fileName, "File name must not be null");
+
         PGPPrivateKey privateKey = signingKey.extractPrivateKey(
                 new JcePBESecretKeyDecryptorBuilder()
                         .setProvider(BouncyCastleProvider.PROVIDER_NAME)
