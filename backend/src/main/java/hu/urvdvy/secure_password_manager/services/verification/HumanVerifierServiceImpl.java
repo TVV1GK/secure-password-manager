@@ -116,6 +116,6 @@ public class HumanVerifierServiceImpl implements HumanVerifierService {
     }
 
     private <P> void validateVerifications(VerificationTokenMethod tokenMethod, VerificationRequest<P> verification) {
-        verification.method().validateAfterVerification(tokenMethod, verification.properties());
+        verification.method().onSuccessfulVerification(tokenMethod, verification.properties());
     }
 }

@@ -2,13 +2,15 @@ package hu.urvdvy.secure_password_manager.services.verification;
 
 import hu.urvdvy.secure_password_manager.entities.VerificationTokenMethod;
 
-public interface HumanVerificationMethod<T> {
+public abstract class HumanVerificationMethod<T> {
 
-    boolean isEnabled();
+    public abstract boolean isEnabled();
 
-    String getMethodName();
+    public abstract String getMethodName();
 
-    void createVerificationEntry(VerificationTokenMethod tokenMethod, T properties);
+    public void onTokenMethodCreation(VerificationTokenMethod tokenMethod, T properties) {
+    }
 
-    void validateAfterVerification(VerificationTokenMethod tokenMethod, T properties);
+    public void onSuccessfulVerification(VerificationTokenMethod tokenMethod, T properties) {
+    }
 }

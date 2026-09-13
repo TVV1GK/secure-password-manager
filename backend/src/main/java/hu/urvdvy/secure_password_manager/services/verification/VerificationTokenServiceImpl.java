@@ -121,7 +121,7 @@ public class VerificationTokenServiceImpl implements VerificationTokenService {
                     .build();
             VerificationTokenMethod savedMethod = verificationTokenMethodRepository.save(method);
 
-            verification.method().createVerificationEntry(savedMethod, verification.properties());
+            verification.method().onTokenMethodCreation(savedMethod, verification.properties());
             return true;
         }
         return false;

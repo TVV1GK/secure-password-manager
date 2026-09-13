@@ -30,7 +30,7 @@ import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
-public class EmailVerificationCodeServiceImpl implements EmailVerificationCodeService {
+public class EmailVerificationCodeServiceImpl extends EmailVerificationCodeService {
 
     private static final String CODE_CHARSET = "0123456789";
     private static final int CODE_LENGTH = 6;
@@ -49,7 +49,7 @@ public class EmailVerificationCodeServiceImpl implements EmailVerificationCodeSe
     @Value("${spm.verification.code-cooldown}")
     private long codeCooldown;
 
-    // EmailVerificationCodeService interface methods
+    // EmailVerificationCodeService methods
 
     @Override
     @Transactional
@@ -157,7 +157,7 @@ public class EmailVerificationCodeServiceImpl implements EmailVerificationCodeSe
         }
     }
 
-    // HumanVerificationMethod interface methods
+    // HumanVerificationMethod methods
 
     @Override
     public String getMethodName() {
@@ -171,7 +171,7 @@ public class EmailVerificationCodeServiceImpl implements EmailVerificationCodeSe
 
     @Override
     @Transactional
-    public void createVerificationEntry(
+    public void onTokenMethodCreation(
             VerificationTokenMethod tokenMethod,
             EmailVerificationCodeProperties properties) {
         checkServiceEnabled();
@@ -182,7 +182,7 @@ public class EmailVerificationCodeServiceImpl implements EmailVerificationCodeSe
 
     @Override
     @Transactional(readOnly = true)
-    public void validateAfterVerification(
+    public void onSuccessfulVerification(
             VerificationTokenMethod tokenMethod,
             EmailVerificationCodeProperties properties) {
         checkServiceEnabled();
