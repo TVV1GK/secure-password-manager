@@ -24,6 +24,6 @@ public class HumanVerificationRequiredException extends ApiException {
     @Override
     public Object toResponseBody(Instant timestamp, Throwable cause) {
         return new HumanVerificationRequiredResponse(
-                timestamp, getStatus().value(), getMessage(), verificationToken, verificationMethods);
+                timestamp, getStatusCode().value(), getMessage(), verificationToken, verificationMethods);
     }
 }

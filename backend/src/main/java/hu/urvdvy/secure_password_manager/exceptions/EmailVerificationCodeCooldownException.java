@@ -20,6 +20,6 @@ public class EmailVerificationCodeCooldownException extends ApiException {
     @Override
     public Object toResponseBody(Instant timestamp, Throwable cause) {
         return new EmailVerificationCodeCooldownResponse(
-                timestamp, getStatus().value(), getMessage(), retryAfterMilliseconds);
+                timestamp, getStatusCode().value(), getMessage(), retryAfterMilliseconds);
     }
 }

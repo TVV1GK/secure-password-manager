@@ -2,32 +2,22 @@ package hu.urvdvy.secure_password_manager.exceptions;
 
 import java.time.Instant;
 
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import hu.urvdvy.secure_password_manager.dtos.exception.ApiExceptionResponse;
-import lombok.Getter;
 
-@Getter
-public class ApiException extends RuntimeException {
-
-    private final HttpStatus status;
+public class ApiException extends ResponseStatusException {
 
     public ApiException(HttpStatus status, String message) {
-        super(message);
-        this.status = status;
+        super(status, message);
     }
 
-    public ApiException(HttpStatus status, String messageCode, Throwable cause) {
-        super(messageCode, cause);
-        this.status = status;
-    }
-
-    public HttpHeaders getHeaders() {
-        return HttpHeaders.EMPTY;
+    public ApiException(HttpStatus status, String message, Throwable cause) {
+        super(status, message, cause);
     }
 
     public Object toResponseBody(Instant timestamp, Throwable cause) {
-        return new ApiExceptionResponse(timestamp, status.value(), getMessage(), cause);
+        return new ApiExceptionResponse(timestamp, getStatusCode().value(), getMessage(), cause);
     }
 }

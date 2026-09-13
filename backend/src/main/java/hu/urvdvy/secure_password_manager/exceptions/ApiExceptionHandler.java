@@ -28,7 +28,7 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<Object> handleApiException(ApiException ex) {
-        return ResponseEntity.status(ex.getStatus())
+        return ResponseEntity.status(ex.getStatusCode().value())
                 .headers(ex.getHeaders())
                 .body(ex.toResponseBody(Instant.now(), isProfileDev() ? ex.getCause() : null));
     }

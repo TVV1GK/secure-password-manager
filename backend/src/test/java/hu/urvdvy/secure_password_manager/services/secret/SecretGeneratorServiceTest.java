@@ -137,7 +137,7 @@ public class SecretGeneratorServiceTest {
         ApiException exception = assertThrows(ApiException.class,
                 () -> secretGeneratorService.hash("abc", "not-a-digest"));
 
-        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, exception.getStatus());
+        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, exception.getStatusCode());
         assertMessageContains(exception, "not-a-digest");
         assertMessageContains(exception, "algorithm not available");
     }
