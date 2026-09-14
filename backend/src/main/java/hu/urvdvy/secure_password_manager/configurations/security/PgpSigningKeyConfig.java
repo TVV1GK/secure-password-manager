@@ -60,11 +60,6 @@ public class PgpSigningKeyConfig {
             return loadSigningKey(keyPath);
         }
 
-        if (environment.matchesProfiles("prod")) {
-            throw new SecurityException(
-                    "No PGP signing key is available. Create a new one and configure spm.pgp.signing-key-file in production.");
-        }
-
         PGPSecretKey generatedKey = generateSigningKey(signingKeyPassphrase, USER_ID);
 
         try {
