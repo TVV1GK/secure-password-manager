@@ -29,13 +29,17 @@ public class SecretGeneratorService {
     }
 
     public String generateEncodedSecret(int byteCount) {
+        return BASE64_URL_ENCODER.encodeToString(generateRandomBytes(byteCount));
+    }
+
+    public byte[] generateRandomBytes(int byteCount) {
         if (byteCount <= 0) {
             throw new IllegalArgumentException("Byte count must be positive but was " + byteCount + ".");
         }
 
         byte[] bytes = new byte[byteCount];
         secureRandom.nextBytes(bytes);
-        return BASE64_URL_ENCODER.encodeToString(bytes);
+        return bytes;
     }
 
     public String generateRandomString(int length, String charset) {
