@@ -29,7 +29,7 @@ services:
     ports:
       - '${TEST_DATABASE_PORT}:5432'
     networks:
-      - db
+      - test-db
       - default
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}']
@@ -66,6 +66,7 @@ services:
       - '${DEBUG_PORT}:5005'
     networks:
       - db
+      - test-db
       - default
     depends_on:
       db:
@@ -81,9 +82,12 @@ services:
       - '${ADMINER_PORT}:8080'
     networks:
       - db
+      - test-db
       - default
     depends_on:
       db:
+        condition: 'service_healthy'
+      test-db:
         condition: 'service_healthy'
 
   mailpit:
@@ -100,6 +104,9 @@ services:
 networks:
   db:
     name: 'spm-db-dev'
+    internal: true
+  test-db:
+    name: 'spm-test-db-dev'
     internal: true
   default:
     name: 'spm-default-dev'
