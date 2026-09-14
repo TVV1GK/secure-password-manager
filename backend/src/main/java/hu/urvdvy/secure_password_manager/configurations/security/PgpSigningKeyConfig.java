@@ -48,12 +48,22 @@ public class PgpSigningKeyConfig {
             @Value("${spm.pgp.signing-key-file:}") String signingKeyFile,
             @Value("${spm.pgp.signing-key-passphrase}") String signingKeyPassphrase)
             throws IOException, PGPException, NoSuchAlgorithmException, NoSuchProviderException, PGPException {
+        return pgpSigningKey(environment, signingKeyFile, DEFAULT_FILE_PATH, signingKeyPassphrase);
+    }
+
+    PGPSecretKey pgpSigningKey(
+            Environment environment,
+            String signingKeyFile,
+            String defaultSigningKeyFile,
+            String signingKeyPassphrase)
+            throws IOException, PGPException, NoSuchAlgorithmException, NoSuchProviderException, PGPException {
         if (java.security.Security.getProvider(BouncyCastleProvider.PROVIDER_NAME) == null) {
             java.security.Security.addProvider(new BouncyCastleProvider());
         }
 
+        Path defaultKeyPath = Path.of(defaultSigningKeyFile);
         Path keyPath = signingKeyFile == null || signingKeyFile.isBlank()
-                ? (Files.exists(Path.of(DEFAULT_FILE_PATH)) ? Path.of(DEFAULT_FILE_PATH) : null)
+                ? (Files.exists(defaultKeyPath) ? defaultKeyPath : null)
                 : Path.of(signingKeyFile);
 
         if (keyPath != null && Files.exists(keyPath)) {
@@ -63,7 +73,7 @@ public class PgpSigningKeyConfig {
         PGPSecretKey generatedKey = generateSigningKey(signingKeyPassphrase, USER_ID);
 
         try {
-            keyPath = keyPath == null ? Path.of(DEFAULT_FILE_PATH) : keyPath;
+            keyPath = keyPath == null ? defaultKeyPath : keyPath;
             Files.createDirectories(keyPath.toAbsolutePath().getParent());
         } catch (IOException e) {
             throw new IOException("Unable to create the directory for the PGP signing key.", e);

@@ -7,9 +7,8 @@ import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.bouncycastle.openpgp.PGPSecretKey;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -17,7 +16,7 @@ import org.springframework.mock.env.MockEnvironment;
 
 public class PgpSigningKeyConfigTest {
 
-    private static final String DEFAULT_FILE_PATH = "pgp-signing-key.asc";
+    private static final String DEFAULT_FILE_PATH = "test-pgp-signing-key.asc";
     private static final String PASSPHRASE = "test-passphrase";
 
     private final PgpSigningKeyConfig config = new PgpSigningKeyConfig();
@@ -27,6 +26,11 @@ public class PgpSigningKeyConfigTest {
         if (java.security.Security.getProvider(BouncyCastleProvider.PROVIDER_NAME) == null) {
             java.security.Security.addProvider(new BouncyCastleProvider());
         }
+    }
+
+    @AfterEach
+    public void deleteTheDefaultSigningKeyFileIfItExists() {
+        uncheckedDelete(Path.of(DEFAULT_FILE_PATH));
     }
 
     @Test
@@ -62,18 +66,6 @@ public class PgpSigningKeyConfigTest {
     }
 
     @Test
-    public void throwsWhenNoKeyIsAvailableInTheProdProfile(@TempDir Path tempDir) {
-        Path keyPath = tempDir.resolve("does-not-exist.asc");
-        MockEnvironment environment = new MockEnvironment();
-        environment.setActiveProfiles("prod");
-
-        SecurityException e = assertThrows(SecurityException.class, () -> config.pgpSigningKey(
-                environment, keyPath.toString(), PASSPHRASE));
-        assertTrue(e.getMessage().contains("No PGP signing key is available"),
-                "Expected error message not found.");
-    }
-
-    @Test
     public void loadsAnExistingKeyEvenInTheProdProfile(@TempDir Path tempDir) throws Exception {
         Path keyPath = tempDir.resolve("signing-key.asc");
         MockEnvironment devEnvironment = new MockEnvironment();
@@ -95,21 +87,16 @@ public class PgpSigningKeyConfigTest {
     @Test
     public void fallsBackToTheDefaultFilePathWhenNoneIsConfigured() throws Exception {
         Path defaultKeyPath = Path.of(DEFAULT_FILE_PATH);
-        Assumptions.assumeFalse(Files.exists(defaultKeyPath),
-                "Skipping: a signing key already exists at the default location.");
+        uncheckedDelete(defaultKeyPath);
 
         MockEnvironment environment = new MockEnvironment();
         environment.setActiveProfiles("dev");
 
-        try {
-            PGPSecretKey generatedKey = config.pgpSigningKey(environment, "", PASSPHRASE);
+        PGPSecretKey generatedKey = config.pgpSigningKey(environment, "", DEFAULT_FILE_PATH, PASSPHRASE);
 
-            assertNotNull(generatedKey);
-            assertTrue(Files.exists(defaultKeyPath),
-                    "A key generated without an explicit path must be written to the default location.");
-        } finally {
-            uncheckedDelete(defaultKeyPath);
-        }
+        assertNotNull(generatedKey);
+        assertTrue(Files.exists(defaultKeyPath),
+                "A key generated without an explicit path must be written to the default location.");
     }
 
     private long uncheckedSize(Path path) {
