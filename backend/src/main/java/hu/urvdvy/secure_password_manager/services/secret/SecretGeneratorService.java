@@ -1,6 +1,7 @@
 package hu.urvdvy.secure_password_manager.services.secret;
 
 import java.nio.charset.StandardCharsets;
+import java.security.InvalidKeyException;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
@@ -8,17 +9,24 @@ import java.util.Base64;
 import java.util.HexFormat;
 import java.util.Objects;
 
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-import lombok.RequiredArgsConstructor;
-
 @Service
-@RequiredArgsConstructor
 public class SecretGeneratorService {
 
     public static final String DEFAULT_HASH_ALGORITHM = "SHA-256";
+    public static final String KEYED_HASH_ALGORITHM = "HmacSHA256";
     private static final Base64.Encoder BASE64_URL_ENCODER = Base64.getUrlEncoder().withoutPadding();
     private final SecureRandom secureRandom = new SecureRandom();
+    private final byte[] secretHashKey;
+
+    public SecretGeneratorService(@Value("${spm.security.secret-hash-key}") String secretHashKey) {
+        this.secretHashKey = secretHashKey.getBytes(StandardCharsets.UTF_8);
+    }
 
     public String generateEncodedSecret(int byteCount) {
         if (byteCount <= 0) {
@@ -46,32 +54,47 @@ public class SecretGeneratorService {
     }
 
     public String hash(String value) {
-        return hash(value, DEFAULT_HASH_ALGORITHM);
-    }
-
-    public String hash(String value, String algorithm) {
         Objects.requireNonNull(value, "Value to hash must not be null.");
-        Objects.requireNonNull(algorithm, "Hash algorithm must not be null.");
 
         try {
-            byte[] digest = MessageDigest.getInstance(algorithm).digest(value.getBytes(StandardCharsets.UTF_8));
+            byte[] digest = MessageDigest.getInstance(DEFAULT_HASH_ALGORITHM)
+                    .digest(value.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(digest);
         } catch (NoSuchAlgorithmException e) {
-            throw new IllegalArgumentException(algorithm +  " algorithm is not available.", e);
+            throw new IllegalStateException(DEFAULT_HASH_ALGORITHM + " algorithm is not available.", e);
+        }
+    }
+
+    public String hashKeyed(String value) {
+        Objects.requireNonNull(value, "Value to hash must not be null.");
+
+        try {
+            Mac mac = Mac.getInstance(KEYED_HASH_ALGORITHM);
+            mac.init(new SecretKeySpec(secretHashKey, KEYED_HASH_ALGORITHM));
+            byte[] digest = mac.doFinal(value.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(digest);
+        } catch (NoSuchAlgorithmException | InvalidKeyException e) {
+            throw new IllegalStateException(KEYED_HASH_ALGORITHM + " algorithm is not available.", e);
         }
     }
 
     public boolean hashMatches(String value, String expectedHash) {
-        return hashMatches(value, expectedHash, DEFAULT_HASH_ALGORITHM);
-    }
-
-    public boolean hashMatches(String value, String expectedHash, String algorithm) {
-        if (expectedHash == null) {
+        if (value == null || expectedHash == null) {
             return false;
         }
 
         return MessageDigest.isEqual(
-                hash(value, algorithm).getBytes(StandardCharsets.UTF_8),
+                hash(value).getBytes(StandardCharsets.UTF_8),
+                expectedHash.getBytes(StandardCharsets.UTF_8));
+    }
+
+    public boolean hashKeyedMatches(String value, String expectedHash) {
+        if (value == null || expectedHash == null) {
+            return false;
+        }
+
+        return MessageDigest.isEqual(
+                hashKeyed(value).getBytes(StandardCharsets.UTF_8),
                 expectedHash.getBytes(StandardCharsets.UTF_8));
     }
 }

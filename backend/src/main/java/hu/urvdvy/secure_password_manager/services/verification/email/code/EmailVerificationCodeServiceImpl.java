@@ -91,7 +91,7 @@ public class EmailVerificationCodeServiceImpl extends EmailVerificationCodeServi
         String code = secretGeneratorService.generateRandomString(CODE_LENGTH, CODE_CHARSET);
         EmailVerificationCode newCode = EmailVerificationCode.builder()
                 .email(email)
-                .codeHash(secretGeneratorService.hash(code))
+                .codeHash(secretGeneratorService.hashKeyed(code))
                 .expiresAt(now.plus(codeTtl, ChronoUnit.MILLIS))
                 .build();
         emailVerificationCodeRepository.save(newCode);
@@ -138,7 +138,7 @@ public class EmailVerificationCodeServiceImpl extends EmailVerificationCodeServi
         boolean codeMatches = emailVerificationCodeRepository
                 .findAllByEmailAndExpiresAtAfterOrderByCreatedAtDesc(email, now)
                 .stream()
-                .anyMatch(candidate -> secretGeneratorService.hashMatches(code, candidate.getCodeHash()));
+                .anyMatch(candidate -> secretGeneratorService.hashKeyedMatches(code, candidate.getCodeHash()));
 
         if (!codeMatches) {
             throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.verification.email.code.invalidOrExpired"));

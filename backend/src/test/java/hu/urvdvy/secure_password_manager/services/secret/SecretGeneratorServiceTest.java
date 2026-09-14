@@ -2,7 +2,6 @@ package hu.urvdvy.secure_password_manager.services.secret;
 
 import java.util.Base64;
 import java.util.HashSet;
-import java.util.Locale;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -12,24 +11,20 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.context.support.ResourceBundleMessageSource;
 
 public class SecretGeneratorServiceTest {
 
-    private static final String SHA256_OF_ABC =
-            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+    private static final String SECRET_HASH_KEY = "a-very-strong-SECRET-HASH-KEY-for-testing";
+    private static final String OTHER_SECRET_HASH_KEY = "another-test-secret-hash-key-long-enough";
+    private static final String SHA256_OF_ABC = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+    private static final String SHA256_OF_123456 = "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92";
+    private static final String KEYED_HASH_OF_123456 = "cbdb691d13f8e689313d32ae894c1d1ebffbe1aa27c9bbf17a2b3b5ce9fcca62";
 
     private SecretGeneratorService secretGeneratorService;
 
     @BeforeEach
     public void setUp() {
-        ResourceBundleMessageSource messageSource = new ResourceBundleMessageSource();
-        messageSource.setBasename("messages/messages");
-        messageSource.setDefaultEncoding("UTF-8");
-        messageSource.setFallbackToSystemLocale(false);
-        messageSource.setDefaultLocale(Locale.ENGLISH);
-
-        secretGeneratorService = new SecretGeneratorService();
+        secretGeneratorService = new SecretGeneratorService(SECRET_HASH_KEY);
     }
 
     @Test
@@ -123,33 +118,10 @@ public class SecretGeneratorServiceTest {
     }
 
     @Test
-    public void hashSupportsAnExplicitAlgorithm() {
-        assertEquals("a9993e364706816aba3e25717850c26c9cd0d89d",
-                secretGeneratorService.hash("abc", "SHA-1"));
-        assertTrue(secretGeneratorService.hash("abc", "SHA-512").matches("[0-9a-f]{128}"));
-    }
-
-    @Test
-    public void hashThrowsApiExceptionWhenTheAlgorithmIsUnavailable() {
-        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
-                () -> secretGeneratorService.hash("abc", "not-a-digest"));
-
-        assertMessageContains(exception, "not-a-digest algorithm is not available");
-    }
-
-    @Test
     public void hashRejectsNullValues() {
         NullPointerException nullValueException = assertThrows(NullPointerException.class,
                 () -> secretGeneratorService.hash(null));
         assertMessageContains(nullValueException, "Value to hash must not be null");
-
-        NullPointerException nullAlgorithmException = assertThrows(NullPointerException.class,
-                () -> secretGeneratorService.hash(null, "SHA-256"));
-        assertMessageContains(nullAlgorithmException, "Value to hash must not be null");
-
-        NullPointerException nullAlgorithmOnlyException = assertThrows(NullPointerException.class,
-                () -> secretGeneratorService.hash("abc", null));
-        assertMessageContains(nullAlgorithmOnlyException, "Hash algorithm must not be null");
     }
 
     @Test
@@ -166,6 +138,77 @@ public class SecretGeneratorServiceTest {
     public void hashMatchesIsFalseWhenThereIsNothingToCompareAgainst() {
         assertFalse(secretGeneratorService.hashMatches("123456", null),
                 "A missing digest must never match.");
+        assertFalse(secretGeneratorService.hashMatches(null, SHA256_OF_ABC),
+                "A missing value must never match a digest.");
+        assertFalse(secretGeneratorService.hashMatches(null, null),
+                "An incomplete comparison must not be mistaken for a successful one.");
+    }
+
+    @Test
+    public void hashKeyedIsTheExpectedHmacSha256Digest() {
+        assertEquals(KEYED_HASH_OF_123456, secretGeneratorService.hashKeyed("123456"),
+                "Stored secrets must be hashed with HMAC-SHA-256 under the configured secret key.");
+    }
+
+    @Test
+    public void hashKeyedIsDeterministicSoStoredDigestsStayLookupable() {
+        assertEquals(secretGeneratorService.hashKeyed("123456"), secretGeneratorService.hashKeyed("123456"),
+                "A deterministic digest is required to look a stored secret up by its digest.");
+        assertNotEquals(secretGeneratorService.hashKeyed("123456"), secretGeneratorService.hashKeyed("123457"),
+                "Different values must not share a keyed digest.");
+    }
+
+    @Test
+    public void hashKeyedDependsOnTheSecretKey() {
+        SecretGeneratorService otherKeyService = new SecretGeneratorService(OTHER_SECRET_HASH_KEY);
+
+        assertNotEquals(secretGeneratorService.hashKeyed("123456"), otherKeyService.hashKeyed("123456"),
+                "The same value must not hash to the same digest under another key, otherwise the digest "
+                        + "could be resolved without the key.");
+    }
+
+    @Test
+    public void hashKeyedIsNotTheUnkeyedDigestOfTheSameValue() {
+        assertNotEquals(SHA256_OF_123456, secretGeneratorService.hashKeyed("123456"),
+                "A short stored secret must not be recoverable from a table of unkeyed digests.");
+        assertTrue(secretGeneratorService.hashKeyed("123456").matches("[0-9a-f]{64}"),
+                "Expected a 256 bit lowercase hex encoded digest but was: "
+                        + secretGeneratorService.hashKeyed("123456"));
+    }
+
+    @Test
+    public void hashKeyedRejectsNullValues() {
+        NullPointerException exception = assertThrows(NullPointerException.class,
+                () -> secretGeneratorService.hashKeyed(null));
+
+        assertMessageContains(exception, "Value to hash must not be null");
+    }
+
+    @Test
+    public void hashKeyedMatchesOnlyAcceptsTheValueBehindTheDigest() {
+        String expectedHash = secretGeneratorService.hashKeyed("123456");
+
+        assertTrue(secretGeneratorService.hashKeyedMatches("123456", expectedHash));
+        assertFalse(secretGeneratorService.hashKeyedMatches("123457", expectedHash));
+        assertFalse(secretGeneratorService.hashKeyedMatches("123456", "not-a-digest"));
+    }
+
+    @Test
+    public void hashKeyedMatchesRejectsADigestMadeWithAnotherSecretKey() {
+        String otherKeyDigest = new SecretGeneratorService(OTHER_SECRET_HASH_KEY).hashKeyed("123456");
+
+        assertFalse(secretGeneratorService.hashKeyedMatches("123456", otherKeyDigest),
+                "A digest produced under another key must never be accepted.");
+    }
+
+    @Test
+    public void hashKeyedMatchesIsFalseWhenThereIsNothingToCompareAgainst() {
+        assertFalse(secretGeneratorService.hashKeyedMatches("123456", null),
+                "A missing digest must never match.");
+        assertFalse(secretGeneratorService.hashKeyedMatches(null, KEYED_HASH_OF_123456),
+                "A missing code must never match.");
+        assertFalse(secretGeneratorService.hashKeyedMatches(null, null),
+                "An incomplete comparison must not be mistaken for a successful one.");
     }
 
     private static void assertMessageContains(RuntimeException exception, String expectedPart) {

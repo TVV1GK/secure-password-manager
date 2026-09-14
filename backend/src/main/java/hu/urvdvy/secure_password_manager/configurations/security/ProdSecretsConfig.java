@@ -14,6 +14,7 @@ public class ProdSecretsConfig {
     private static final List<String> REQUIRED_SECRETS = List.of(
             "spm.pgp.signing-key-passphrase",
             "spm.security.fake-salt-secret-key",
+            "spm.security.secret-hash-key",
             "spring.security.user.password");
 
     public ProdSecretsConfig(Environment environment) {

@@ -17,6 +17,7 @@ public class ProdSecretsConfigTest {
     private static final List<String> REQUIRED_SECRETS = List.of(
             "spm.pgp.signing-key-passphrase",
             "spm.security.fake-salt-secret-key",
+            "spm.security.secret-hash-key",
             "spring.security.user.password");
 
     private static final String SECRET = "a-very-very-long-random-secret";
