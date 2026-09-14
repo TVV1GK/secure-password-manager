@@ -19,11 +19,11 @@ class SecurePasswordManagerApplicationTests {
 	private String signingKeyFile;
 
 	@Test
-	void contextLoads() {
+	public void contextLoads() {
 	}
 
 	@AfterEach
-	void deleteTheSigningKeyGeneratedForTheTestProfile() {
+	public void deleteTheSigningKeyGeneratedForTheTestProfile() {
 		if (signingKeyFile == null || signingKeyFile.isBlank()) {
 			return;
 		}
