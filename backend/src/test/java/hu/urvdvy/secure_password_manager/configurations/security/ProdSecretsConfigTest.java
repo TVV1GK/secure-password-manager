@@ -19,8 +19,7 @@ public class ProdSecretsConfigTest {
             "spm.security.fake-salt-secret-key",
             "spm.security.secret-hash-key",
             "spring.security.user.password");
-
-    private static final String SECRET = "a-very-very-long-random-secret";
+    private static final String SECRET = "a-very-very-long-random-secret-of-the-prod-profile";
 
     @Test
     public void acceptsConfiguredSecretsInTheProdProfile() {
@@ -39,6 +38,21 @@ public class ProdSecretsConfigTest {
                     () -> new ProdSecretsConfig(environment));
             assertTrue(e.getMessage().contains(emptySecret),
                     "The error must name the empty property " + emptySecret + ".");
+        }
+    }
+
+    @Test
+    public void rejectsASecretShorterThan32CharactersInTheProdProfile() {
+        for (String shortSecret : REQUIRED_SECRETS) {
+            MockEnvironment environment = prodEnvironment();
+            environment.setProperty(shortSecret, "a-short-secret");
+
+            SecurityException e = assertThrows(SecurityException.class,
+                    () -> new ProdSecretsConfig(environment));
+            assertTrue(e.getMessage().contains(shortSecret),
+                    "The error must name the short property " + shortSecret + ".");
+            assertTrue(e.getMessage().contains("at least 32 characters"),
+                    "The error must state the minimum length but was: " + e.getMessage());
         }
     }
 
@@ -79,6 +93,7 @@ public class ProdSecretsConfigTest {
         try (AnnotationConfigApplicationContext context = prodContext(Map.of(
                 "spm.pgp.signing-key-passphrase", "",
                 "spm.security.fake-salt-secret-key", SECRET,
+                "spm.security.secret-hash-key", SECRET,
                 "spring.security.user.password", SECRET))) {
 
             Throwable failure = assertThrows(Exception.class, context::refresh);
@@ -93,6 +108,7 @@ public class ProdSecretsConfigTest {
         try (AnnotationConfigApplicationContext context = prodContext(Map.of(
                 "spm.pgp.signing-key-passphrase", SECRET,
                 "spm.security.fake-salt-secret-key", SECRET,
+                "spm.security.secret-hash-key", SECRET,
                 "spring.security.user.password", SECRET))) {
 
             assertDoesNotThrow(context::refresh);
