@@ -30,28 +30,25 @@ import lombok.experimental.FieldNameConstants;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
-@ToString(onlyExplicitlyIncluded = true)
+@ToString
 public class VerificationTokenMethod {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     @Column(name = "id", updatable = false, nullable = false)
     @Setter(AccessLevel.NONE)
-    @ToString.Include
     private UUID id;
 
     @Column(name = "method_name", nullable = false, length = 32)
     @EqualsAndHashCode.Include
-    @ToString.Include
     private String methodName;
 
     @Column(name = "is_verified", nullable = false)
-    @ToString.Include
     @Builder.Default
     private boolean verified = false;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "verification_token_id", nullable = false)
-    @ToString.Include
+    @EqualsAndHashCode.Include
     private VerificationToken verificationToken;
 }

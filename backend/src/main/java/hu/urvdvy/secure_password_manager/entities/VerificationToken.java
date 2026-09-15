@@ -30,29 +30,26 @@ import lombok.ToString;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
-@ToString(onlyExplicitlyIncluded = true)
+@ToString
 public class VerificationToken {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     @Column(name = "id", updatable = false, nullable = false)
     @Setter(AccessLevel.NONE)
-    @ToString.Include
     private UUID id;
 
     @Column(name = "token_hash", nullable = false, unique = true, length = 64)
     @EqualsAndHashCode.Include
-    @ToString.Include
     private String tokenHash;
 
     @Column(name = "access_key", nullable = false, length = 32)
-    @ToString.Include
     private String accessKey;
 
     @Column(name = "expires_at", nullable = false)
-    @ToString.Include
     private Instant expiresAt;
 
     @OneToMany(cascade = CascadeType.ALL, mappedBy = VerificationTokenMethod.Fields.verificationToken, fetch = FetchType.LAZY, orphanRemoval = true)
+    @ToString.Exclude
     private List<VerificationTokenMethod> methods;
 }

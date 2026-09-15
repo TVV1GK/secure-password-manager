@@ -18,6 +18,7 @@ import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.ToString;
 
 @Entity
 @Table(name = "email_verification_codes")
@@ -27,6 +28,7 @@ import lombok.Setter;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
+@ToString
 public class EmailVerificationCode {
 
     @Id
@@ -46,8 +48,9 @@ public class EmailVerificationCode {
     @Column(name = "expires_at", nullable = false)
     private Instant expiresAt;
 
+    @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     @Setter(AccessLevel.NONE)
-    @CreationTimestamp
+    @ToString.Exclude
     private Instant createdAt;
 }

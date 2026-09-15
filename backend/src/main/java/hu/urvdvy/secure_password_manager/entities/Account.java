@@ -51,25 +51,26 @@ public class Account {
     @Column(name = "srp_verifier", nullable = false, length = 512)
     private String srpVerifier;
 
-    @Builder.Default
     @Column(name = "two_factor_enabled", nullable = false)
+    @Builder.Default
     private boolean twoFactorEnabled = false;
 
-    @Column(name = "two_factor_secret", columnDefinition = "TEXT")
-    private String twoFactorSecret;
+    @Column(name = "totp_secret", length = 64)
+    @Builder.Default
+    private String totpSecret = null;
 
+    @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     @Setter(AccessLevel.NONE)
-    @CreationTimestamp
     private Instant createdAt;
 
+    @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
     @Setter(AccessLevel.NONE)
-    @UpdateTimestamp
     private Instant updatedAt;
 
-    @Builder.Default
     @Version
     @Column(name = "version", nullable = false)
+    @Builder.Default
     private Long version = 1L;
 }

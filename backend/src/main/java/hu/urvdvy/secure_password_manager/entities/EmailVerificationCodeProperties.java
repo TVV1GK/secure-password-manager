@@ -27,7 +27,7 @@ import lombok.ToString;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
-@ToString(onlyExplicitlyIncluded = true)
+@ToString
 public class EmailVerificationCodeProperties {
 
     @Id
@@ -35,15 +35,14 @@ public class EmailVerificationCodeProperties {
     @Column(name = "id", updatable = false, nullable = false)
     @Setter(AccessLevel.NONE)
     @EqualsAndHashCode.Include
-    @ToString.Include
     private UUID id;
 
     @Column(name = "email", nullable = false, length = 254)
     @EqualsAndHashCode.Include
-    @ToString.Include
     private String email;
 
     @OneToOne
     @JoinColumn(name = "verification_token_method_id", nullable = false)
+    @ToString.Exclude
     private VerificationTokenMethod verificationTokenMethod;
 }
