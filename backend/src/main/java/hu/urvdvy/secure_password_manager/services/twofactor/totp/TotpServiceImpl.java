@@ -14,7 +14,6 @@ import hu.urvdvy.secure_password_manager.exceptions.ApiException;
 import hu.urvdvy.secure_password_manager.repositories.AccountRepository;
 import hu.urvdvy.secure_password_manager.services.localization.LocalizationService;
 import hu.urvdvy.secure_password_manager.services.twofactor.TwoFactorService;
-import hu.urvdvy.secure_password_manager.services.twofactor.recoverycode.RecoveryCodeService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
@@ -24,7 +23,6 @@ import lombok.RequiredArgsConstructor;
 public class TotpServiceImpl implements TotpService {
 
     private final AccountRepository accountRepository;
-    private final RecoveryCodeService recoveryCodeService;
     private final TwoFactorService twoFactorService;
     private final TotpCodeService totpCodeService;
     private final AuthenticatedAccountResolver authenticatedAccountResolver;
