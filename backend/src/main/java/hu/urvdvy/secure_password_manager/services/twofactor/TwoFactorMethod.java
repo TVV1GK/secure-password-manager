@@ -1,0 +1,14 @@
+package hu.urvdvy.secure_password_manager.services.twofactor;
+
+import hu.urvdvy.secure_password_manager.entities.Account;
+
+public interface TwoFactorMethod {
+
+    TwoFactorType type();
+
+    boolean isEnabled(Account account);
+
+    TwoFactorVerificationResult verify(Account account, String code);
+
+    void disable(Account account);
+}
