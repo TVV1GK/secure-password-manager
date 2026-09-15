@@ -5,7 +5,8 @@ import org.springframework.context.annotation.Configuration;
 
 @Configuration
 @EnableConfigurationProperties({
-        TotpProperties.class
+        TotpProperties.class,
+        TwoFactorAttemptProperties.class
 })
 public class PropertiesConfig {
 }
