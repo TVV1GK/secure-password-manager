@@ -13,11 +13,8 @@ import javax.crypto.spec.SecretKeySpec;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContext;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.web.authentication.preauth.PreAuthenticatedAuthenticationToken;
-import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,14 +24,19 @@ import com.nimbusds.srp6.SRP6Exception;
 import com.nimbusds.srp6.SRP6ServerSession;
 
 import hu.urvdvy.secure_password_manager.configurations.security.AccountPrincipal;
+import hu.urvdvy.secure_password_manager.configurations.security.AuthenticatedSessionLinker;
+import hu.urvdvy.secure_password_manager.configurations.security.PendingTwoFactorAuthenticationFilter;
 import hu.urvdvy.secure_password_manager.dtos.login.LoginCompleteRequest;
 import hu.urvdvy.secure_password_manager.dtos.login.LoginCompleteResponse;
 import hu.urvdvy.secure_password_manager.dtos.login.LoginInitRequest;
 import hu.urvdvy.secure_password_manager.dtos.login.LoginInitResponse;
+import hu.urvdvy.secure_password_manager.dtos.twofactor.TwoFactorSettingsResponse;
 import hu.urvdvy.secure_password_manager.entities.Account;
 import hu.urvdvy.secure_password_manager.exceptions.ApiException;
 import hu.urvdvy.secure_password_manager.repositories.AccountRepository;
 import hu.urvdvy.secure_password_manager.services.localization.LocalizationService;
+import hu.urvdvy.secure_password_manager.services.twofactor.PendingTwoFactorAuthentication;
+import hu.urvdvy.secure_password_manager.services.twofactor.TwoFactorService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
@@ -50,7 +52,8 @@ public class LoginServiceImpl implements LoginService {
 
     private final AccountRepository accountRepository;
     private final SRP6CryptoParams srp6CryptoParams;
-    private final SecurityContextRepository securityContextRepository;
+    private final AuthenticatedSessionLinker authenticatedSessionLinker;
+    private final TwoFactorService twoFactorService;
     private final LocalizationService ls;
     private final SecureRandom secureRandom = new SecureRandom();
 
@@ -132,21 +135,35 @@ public class LoginServiceImpl implements LoginService {
 
         Account account = accountRepository.findById(accountId).orElseThrow(() -> new ApiException(
                 HttpStatus.BAD_REQUEST, ls.t("error.login.invalidCredentials")));
-        authenticate(account, httpRequest, httpResponse);
 
-        return new LoginCompleteResponse(BigIntegerUtils.toHex(serverEvidenceM2));
+        String serverEvidenceHex = BigIntegerUtils.toHex(serverEvidenceM2);
+        AccountPrincipal principal = new AccountPrincipal(account.getId(), account.getEmail());
+
+        TwoFactorSettingsResponse twoFactor = twoFactorService.settings(account);
+
+        if (twoFactor.anyEnabled()) {
+            awaitTwoFactor(principal, serverEvidenceHex, httpRequest, httpResponse, session);
+            return new LoginCompleteResponse(null, true, twoFactor);
+        }
+
+        authenticatedSessionLinker.link(principal, httpRequest, httpResponse);
+
+        return new LoginCompleteResponse(serverEvidenceHex, false, twoFactor);
     }
 
-    private void authenticate(Account account, HttpServletRequest request, HttpServletResponse response) {
-        AccountPrincipal principal = new AccountPrincipal(account.getId(), account.getEmail());
-        Authentication authentication = new PreAuthenticatedAuthenticationToken(principal, null, List.of());
+    private void awaitTwoFactor(
+            AccountPrincipal principal,
+            String serverEvidenceHex,
+            HttpServletRequest httpRequest,
+            HttpServletResponse httpResponse,
+            HttpSession session) {
+        session.setAttribute(
+                PendingTwoFactorAuthentication.SESSION_ATTRIBUTE,
+                new PendingTwoFactorAuthentication(principal, serverEvidenceHex));
 
-        SecurityContext context = SecurityContextHolder.createEmptyContext();
-        context.setAuthentication(authentication);
-        SecurityContextHolder.setContext(context);
-
-        request.changeSessionId();
-        securityContextRepository.saveContext(context, request, response);
+        List<GrantedAuthority> authorities = List.of(
+                new SimpleGrantedAuthority(PendingTwoFactorAuthenticationFilter.TWO_FACTOR_PENDING_AUTHORITY));
+        authenticatedSessionLinker.link(principal, httpRequest, httpResponse, authorities);
     }
 
     private BigInteger deterministicFakeSalt(String email) {

@@ -8,7 +8,10 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.context.SecurityContextRepository;
+
+import hu.urvdvy.secure_password_manager.services.localization.LocalizationService;
 
 @Configuration
 @EnableWebSecurity
@@ -16,7 +19,8 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
-            SecurityContextRepository securityContextRepository) {
+            SecurityContextRepository securityContextRepository,
+            LocalizationService ls) {
         return http
                 .cors(Customizer.withDefaults())
                 .csrf(csrf -> csrf.disable())
@@ -31,6 +35,9 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/verification/**").permitAll()
                         .requestMatchers("/actuator/health").permitAll()
                         .anyRequest().authenticated())
+                .addFilterAfter(
+                        new PendingTwoFactorAuthenticationFilter(ls),
+                        SecurityContextHolderFilter.class)
                 .build();
     }
 

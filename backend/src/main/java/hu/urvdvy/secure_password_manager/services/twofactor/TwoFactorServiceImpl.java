@@ -12,12 +12,16 @@ import hu.urvdvy.secure_password_manager.configurations.security.AuthenticatedAc
 import hu.urvdvy.secure_password_manager.configurations.security.AuthenticatedSessionLinker;
 import hu.urvdvy.secure_password_manager.dtos.twofactor.TwoFactorRecoveryCodesResponse;
 import hu.urvdvy.secure_password_manager.dtos.twofactor.TwoFactorSettingsResponse;
+import hu.urvdvy.secure_password_manager.dtos.twofactor.TwoFactorVerificationResponse;
 import hu.urvdvy.secure_password_manager.entities.Account;
 import hu.urvdvy.secure_password_manager.exceptions.ApiException;
 import hu.urvdvy.secure_password_manager.exceptions.TwoFactorAttemptException;
 import hu.urvdvy.secure_password_manager.repositories.AccountRepository;
 import hu.urvdvy.secure_password_manager.services.localization.LocalizationService;
 import hu.urvdvy.secure_password_manager.services.twofactor.recoverycode.RecoveryCodeService;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 
 @Service
 public class TwoFactorServiceImpl implements TwoFactorService {
@@ -27,6 +31,7 @@ public class TwoFactorServiceImpl implements TwoFactorService {
     private final AccountRepository accountRepository;
     private final RecoveryCodeService recoveryCodeService;
     private final TwoFactorAttemptService twoFactorAttemptService;
+    private final AuthenticatedSessionLinker authenticatedSessionLinker;
     private final AuthenticatedAccountResolver authenticatedAccountResolver;
     private final LocalizationService ls;
 
@@ -43,6 +48,7 @@ public class TwoFactorServiceImpl implements TwoFactorService {
         this.accountRepository = accountRepository;
         this.recoveryCodeService = recoveryCodeService;
         this.twoFactorAttemptService = twoFactorAttemptService;
+        this.authenticatedSessionLinker = authenticatedSessionLinker;
         this.authenticatedAccountResolver = authenticatedAccountResolver;
         this.ls = ls;
     }
@@ -74,6 +80,33 @@ public class TwoFactorServiceImpl implements TwoFactorService {
         return !beforeEnabled && account.isTwoFactorEnabled()
                 ? recoveryCodeService.generate(account)
                 : null;
+    }
+
+    @Override
+    @Transactional
+    public TwoFactorVerificationResponse verifyPendingLogin(
+            String type,
+            String code,
+            HttpServletRequest request,
+            HttpServletResponse response) {
+        TwoFactorType twoFactorType = requireType(type);
+        HttpSession session = request.getSession(false);
+        PendingTwoFactorAuthentication pending = pendingLogin(session);
+
+        if (session == null || pending == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.twoFactor.noPendingLogin"));
+        }
+
+        Account account = accountRepository.findById(pending.principal().id())
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.BAD_REQUEST, ls.t("error.twoFactor.noPendingLogin")));
+
+        verifyCode(account, twoFactorType, code);
+
+        session.removeAttribute(PendingTwoFactorAuthentication.SESSION_ATTRIBUTE);
+        authenticatedSessionLinker.link(pending.principal(), request, response);
+
+        return new TwoFactorVerificationResponse(pending.serverEvidenceM2());
     }
 
     @Override
@@ -154,6 +187,13 @@ public class TwoFactorServiceImpl implements TwoFactorService {
         }
 
         return twoFactorType;
+    }
+
+    private PendingTwoFactorAuthentication pendingLogin(HttpSession session) {
+        return session == null
+                ? null
+                : (PendingTwoFactorAuthentication) session.getAttribute(
+                        PendingTwoFactorAuthentication.SESSION_ATTRIBUTE);
     }
 
     private static Map<TwoFactorType, TwoFactorMethod> buildRegistry(List<TwoFactorMethod> methods) {
