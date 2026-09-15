@@ -69,10 +69,9 @@ public class TotpServiceImpl implements TotpService {
         }
 
         account.setTotpSecret(pending.secret());
-        List<String> recoveryCodes = recoveryCodeService.generate(account);
 
         boolean enabledBefore = account.isTwoFactorEnabled();
-        twoFactorService.syncEnabledState(account);
+        List<String> recoveryCodes = twoFactorService.syncTwoFactorState(account);
 
         if (!account.isTwoFactorEnabled()) {
             throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, ls.t("error.unexpected"));

@@ -68,8 +68,12 @@ public class TwoFactorServiceImpl implements TwoFactorService {
     }
 
     @Override
-    public void syncEnabledState(Account account) {
+    public List<String> syncTwoFactorState(Account account) {
+        boolean beforeEnabled = account.isTwoFactorEnabled();
         account.setTwoFactorEnabled(settings(account).anyEnabled());
+        return !beforeEnabled && account.isTwoFactorEnabled()
+                ? recoveryCodeService.generate(account)
+                : null;
     }
 
     @Override
@@ -97,7 +101,7 @@ public class TwoFactorServiceImpl implements TwoFactorService {
             method.disable(account);
         }
 
-        syncEnabledState(account);
+        syncTwoFactorState(account);
 
         if (account.isTwoFactorEnabled()) {
             throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, ls.t("error.unexpected"));
