@@ -6,7 +6,6 @@ import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
-import org.springframework.data.jpa.repository.Modifying;
 
 import hu.urvdvy.secure_password_manager.entities.VerificationToken;
 import jakarta.persistence.LockModeType;
@@ -16,6 +15,5 @@ public interface VerificationTokenRepository extends JpaRepository<VerificationT
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<VerificationToken> findByTokenHash(String tokenHash);
 
-    @Modifying
     void deleteAllByExpiresAtBefore(Instant expiresAtBefore);
 }

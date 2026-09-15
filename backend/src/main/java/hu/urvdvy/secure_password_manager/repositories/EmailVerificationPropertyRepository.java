@@ -10,5 +10,6 @@ import hu.urvdvy.secure_password_manager.entities.VerificationTokenMethod;
 
 public interface EmailVerificationPropertyRepository extends JpaRepository<EmailVerificationCodeProperties, UUID> {
 
-    Optional<EmailVerificationCodeProperties> findByVerificationTokenMethod(VerificationTokenMethod verificationTokenMethod);
+    Optional<EmailVerificationCodeProperties> findByVerificationTokenMethod(
+            VerificationTokenMethod verificationTokenMethod);
 }
