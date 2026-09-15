@@ -16,7 +16,6 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
-import jakarta.persistence.Version;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -73,10 +72,6 @@ public class Account {
     @Setter(AccessLevel.NONE)
     private Instant updatedAt;
 
-    @Version
-    @Column(name = "version", nullable = false)
-    @Builder.Default
-    private Long version = 1L;
     
     @OneToMany(cascade = CascadeType.ALL, mappedBy = TwoFactorFailedAttempt.Fields.account, fetch = FetchType.LAZY, orphanRemoval = true)
     private List<TwoFactorFailedAttempt> failedTwoFactorAttempts;
