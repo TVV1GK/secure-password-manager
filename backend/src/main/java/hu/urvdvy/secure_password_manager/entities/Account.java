@@ -77,6 +77,9 @@ public class Account {
     @Column(name = "version", nullable = false)
     @Builder.Default
     private Long version = 1L;
+    
+    @OneToMany(cascade = CascadeType.ALL, mappedBy = TwoFactorFailedAttempt.Fields.account, fetch = FetchType.LAZY, orphanRemoval = true)
+    private List<TwoFactorFailedAttempt> failedTwoFactorAttempts;
 
     @OneToMany(cascade = CascadeType.ALL, mappedBy = TwoFactorRecoveryCode.Fields.account, fetch = FetchType.LAZY, orphanRemoval = true)
     private List<TwoFactorRecoveryCode> recoveryCodes;
