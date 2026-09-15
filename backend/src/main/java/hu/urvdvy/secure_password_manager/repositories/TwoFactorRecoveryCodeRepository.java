@@ -14,7 +14,5 @@ public interface TwoFactorRecoveryCodeRepository extends JpaRepository<TwoFactor
 
     long countByAccountAndUsedAtIsNull(Account account);
 
-    boolean existsByAccount(Account account);
-
     void deleteAllByAccount(Account account);
 }

@@ -15,7 +15,5 @@ public interface RecoveryCodeService {
 
     long countRemaining(Account account);
 
-    boolean hasRecoveryCodes(Account account);
-
     void deleteAll(Account account);
 }

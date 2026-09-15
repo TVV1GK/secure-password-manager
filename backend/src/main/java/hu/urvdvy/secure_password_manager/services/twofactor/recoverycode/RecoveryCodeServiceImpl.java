@@ -32,11 +32,11 @@ public class RecoveryCodeServiceImpl implements RecoveryCodeService {
     @Override
     @Transactional
     public List<String> generate(Account account) {
-        if (hasRecoveryCodes(account)) {
+        if (countRemaining(account) > 0) {
             return null;
         }
 
-        return issue(account);
+        return regenerate(account);
     }
 
     @Override
@@ -75,12 +75,6 @@ public class RecoveryCodeServiceImpl implements RecoveryCodeService {
     @Transactional(readOnly = true)
     public long countRemaining(Account account) {
         return twoFactorRecoveryCodeRepository.countByAccountAndUsedAtIsNull(account);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public boolean hasRecoveryCodes(Account account) {
-        return twoFactorRecoveryCodeRepository.existsByAccount(account);
     }
 
     @Override
