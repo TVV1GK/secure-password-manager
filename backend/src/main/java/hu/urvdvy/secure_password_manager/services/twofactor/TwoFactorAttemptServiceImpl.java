@@ -76,7 +76,7 @@ public class TwoFactorAttemptServiceImpl implements TwoFactorAttemptService {
         twoFactorFailedAttemptRepository.deleteAllByAccount(account);
     }
 
-    @Scheduled(fixedDelayString = "${spm.2fa.failed-attempts.cleanup-delay}")
+    @Scheduled(fixedDelayString = "${spm.2fa.cleanup-delay}")
     @Transactional
     public void deleteExpiredFailedAttempts() {
         TwoFactorType[] types = TwoFactorType.values();
