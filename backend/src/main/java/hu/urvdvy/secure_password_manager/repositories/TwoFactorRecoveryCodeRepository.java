@@ -6,11 +6,11 @@ import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import hu.urvdvy.secure_password_manager.entities.Account;
-import hu.urvdvy.secure_password_manager.entities.AccountRecoveryCode;
+import hu.urvdvy.secure_password_manager.entities.TwoFactorRecoveryCode;
 
-public interface AccountRecoveryCodeRepository extends JpaRepository<AccountRecoveryCode, UUID> {
+public interface TwoFactorRecoveryCodeRepository extends JpaRepository<TwoFactorRecoveryCode, UUID> {
 
-    Optional<AccountRecoveryCode> findByAccountAndCodeHash(Account account, String codeHash);
+    Optional<TwoFactorRecoveryCode> findByAccountAndCodeHash(Account account, String codeHash);
 
     long countByAccountAndUsedAtIsNull(Account account);
 

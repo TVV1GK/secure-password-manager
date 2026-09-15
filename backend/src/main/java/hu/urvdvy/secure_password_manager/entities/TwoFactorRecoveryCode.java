@@ -12,7 +12,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import jakarta.persistence.Version;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -24,7 +23,7 @@ import lombok.ToString;
 import lombok.experimental.FieldNameConstants;
 
 @Entity
-@Table(name = "account_recovery_codes")
+@Table(name = "two_factor_recovery_codes")
 @Getter
 @Setter
 @Builder
@@ -33,7 +32,7 @@ import lombok.experimental.FieldNameConstants;
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
 @ToString
-public class AccountRecoveryCode {
+public class TwoFactorRecoveryCode {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -53,10 +52,4 @@ public class AccountRecoveryCode {
     @Column(name = "used_at")
     @Builder.Default
     private Instant usedAt = null;
-
-    @Version
-    @Column(name = "version", nullable = false)
-    @ToString.Exclude
-    @Builder.Default
-    private Long version = 1L;
 }

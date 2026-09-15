@@ -12,8 +12,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import hu.urvdvy.secure_password_manager.entities.Account;
-import hu.urvdvy.secure_password_manager.entities.AccountRecoveryCode;
-import hu.urvdvy.secure_password_manager.repositories.AccountRecoveryCodeRepository;
+import hu.urvdvy.secure_password_manager.entities.TwoFactorRecoveryCode;
+import hu.urvdvy.secure_password_manager.repositories.TwoFactorRecoveryCodeRepository;
 import hu.urvdvy.secure_password_manager.services.secret.SecretGeneratorService;
 import hu.urvdvy.secure_password_manager.services.twofactor.TwoFactorVerificationResult;
 import lombok.RequiredArgsConstructor;
@@ -26,7 +26,7 @@ public class RecoveryCodeServiceImpl implements RecoveryCodeService {
     public static final int RECOVERY_CODE_LENGTH = 8;
     private static final String RECOVERY_CODE_CHARSET = "ABCDEFGHJKLMNPQRSTUVWXYZ0123456789";
 
-    private final AccountRecoveryCodeRepository accountRecoveryCodeRepository;
+    private final TwoFactorRecoveryCodeRepository twoFactorRecoveryCodeRepository;
     private final SecretGeneratorService secretGeneratorService;
 
     @Override
@@ -54,7 +54,7 @@ public class RecoveryCodeServiceImpl implements RecoveryCodeService {
             return TwoFactorVerificationResult.MISMATCH;
         }
 
-        AccountRecoveryCode matchingCode = accountRecoveryCodeRepository
+        TwoFactorRecoveryCode matchingCode = twoFactorRecoveryCodeRepository
                 .findByAccountAndCodeHash(account, secretGeneratorService.hashKeyed(normalizedCode))
                 .orElse(null);
 
@@ -64,7 +64,7 @@ public class RecoveryCodeServiceImpl implements RecoveryCodeService {
             }
 
             matchingCode.setUsedAt(Instant.now());
-            accountRecoveryCodeRepository.save(matchingCode);
+            twoFactorRecoveryCodeRepository.save(matchingCode);
             return TwoFactorVerificationResult.MATCHED;
         }
 
@@ -74,19 +74,19 @@ public class RecoveryCodeServiceImpl implements RecoveryCodeService {
     @Override
     @Transactional(readOnly = true)
     public long countRemaining(Account account) {
-        return accountRecoveryCodeRepository.countByAccountAndUsedAtIsNull(account);
+        return twoFactorRecoveryCodeRepository.countByAccountAndUsedAtIsNull(account);
     }
 
     @Override
     @Transactional(readOnly = true)
     public boolean hasRecoveryCodes(Account account) {
-        return accountRecoveryCodeRepository.existsByAccount(account);
+        return twoFactorRecoveryCodeRepository.existsByAccount(account);
     }
 
     @Override
     @Transactional
     public void deleteAll(Account account) {
-        accountRecoveryCodeRepository.deleteAllByAccount(account);
+        twoFactorRecoveryCodeRepository.deleteAllByAccount(account);
     }
 
     private List<String> issue(Account account) {
@@ -96,13 +96,13 @@ public class RecoveryCodeServiceImpl implements RecoveryCodeService {
                     RECOVERY_CODE_LENGTH, RECOVERY_CODE_CHARSET));
         }
 
-        List<AccountRecoveryCode> recoveryCodes = plaintextCodes.stream()
-                .map(code -> AccountRecoveryCode.builder()
+        List<TwoFactorRecoveryCode> recoveryCodes = plaintextCodes.stream()
+                .map(code -> TwoFactorRecoveryCode.builder()
                         .account(account)
                         .codeHash(secretGeneratorService.hashKeyed(code))
                         .build())
                 .toList();
-        accountRecoveryCodeRepository.saveAll(recoveryCodes);
+        twoFactorRecoveryCodeRepository.saveAll(recoveryCodes);
 
         return new ArrayList<>(plaintextCodes);
     }

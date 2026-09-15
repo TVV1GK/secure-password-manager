@@ -78,6 +78,6 @@ public class Account {
     @Builder.Default
     private Long version = 1L;
 
-    @OneToMany(cascade = CascadeType.ALL, mappedBy = AccountRecoveryCode.Fields.account, fetch = FetchType.LAZY, orphanRemoval = true)
-    private List<AccountRecoveryCode> recoveryCodes;
+    @OneToMany(cascade = CascadeType.ALL, mappedBy = TwoFactorRecoveryCode.Fields.account, fetch = FetchType.LAZY, orphanRemoval = true)
+    private List<TwoFactorRecoveryCode> recoveryCodes;
 }
