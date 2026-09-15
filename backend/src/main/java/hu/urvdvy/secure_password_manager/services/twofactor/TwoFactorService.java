@@ -13,7 +13,7 @@ public interface TwoFactorService {
 
     TwoFactorSettingsResponse settings(Account account);
 
-    List<String> syncTwoFactorState(Account account);
+    List<String> getRecoveryCodes(Account account);
 
     TwoFactorVerificationResponse verifyPendingLogin(
             String type,

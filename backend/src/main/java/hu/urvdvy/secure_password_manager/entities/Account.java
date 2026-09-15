@@ -54,10 +54,6 @@ public class Account {
     @Column(name = "srp_verifier", nullable = false, length = 512)
     private String srpVerifier;
 
-    @Column(name = "two_factor_enabled", nullable = false)
-    @Builder.Default
-    private boolean twoFactorEnabled = false;
-
     @Column(name = "totp_secret", length = 64)
     @Builder.Default
     private String totpSecret = null;
@@ -72,7 +68,6 @@ public class Account {
     @Setter(AccessLevel.NONE)
     private Instant updatedAt;
 
-    
     @OneToMany(cascade = CascadeType.ALL, mappedBy = TwoFactorFailedAttempt.Fields.account, fetch = FetchType.LAZY, orphanRemoval = true)
     private List<TwoFactorFailedAttempt> failedTwoFactorAttempts;
 
