@@ -1,16 +1,20 @@
 package hu.urvdvy.secure_password_manager.entities;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import lombok.AccessLevel;
@@ -73,4 +77,7 @@ public class Account {
     @Column(name = "version", nullable = false)
     @Builder.Default
     private Long version = 1L;
+
+    @OneToMany(cascade = CascadeType.ALL, mappedBy = AccountRecoveryCode.Fields.account, fetch = FetchType.LAZY, orphanRemoval = true)
+    private List<AccountRecoveryCode> recoveryCodes;
 }
