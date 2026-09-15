@@ -39,6 +39,11 @@ public class VerificationTokenMethod {
     @Setter(AccessLevel.NONE)
     private UUID id;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "verification_token_id", nullable = false)
+    @EqualsAndHashCode.Include
+    private VerificationToken verificationToken;
+
     @Column(name = "method_name", nullable = false, length = 32)
     @EqualsAndHashCode.Include
     private String methodName;
@@ -46,9 +51,4 @@ public class VerificationTokenMethod {
     @Column(name = "is_verified", nullable = false)
     @Builder.Default
     private boolean verified = false;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "verification_token_id", nullable = false)
-    @EqualsAndHashCode.Include
-    private VerificationToken verificationToken;
 }
