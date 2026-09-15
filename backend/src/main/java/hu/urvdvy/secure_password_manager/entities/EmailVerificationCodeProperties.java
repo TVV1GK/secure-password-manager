@@ -43,6 +43,5 @@ public class EmailVerificationCodeProperties {
 
     @OneToOne
     @JoinColumn(name = "verification_token_method_id", nullable = false)
-    @ToString.Exclude
     private VerificationTokenMethod verificationTokenMethod;
 }
