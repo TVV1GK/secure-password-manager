@@ -38,7 +38,7 @@ public class TotpController {
             @Valid @RequestBody TwoFactorRequest request,
             HttpServletRequest httpRequest) {
         TwoFactorType type = TwoFactorType.fromValue(request.type());
-        if (type == twoFactorType) {
+        if (type != twoFactorType) {
             throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.twoFactor.wrongType"));
         }
         return ResponseEntity.ok(totpService.confirmEnrollment(request.code(), httpRequest));
