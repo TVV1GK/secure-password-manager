@@ -54,14 +54,7 @@ public class TwoFactorAttemptServiceImpl implements TwoFactorAttemptService {
         twoFactorFailedAttemptRepository.save(failedAttempt);
  
         TwoFactorAttemptState updated = state.withFailure(now);
-        int triesLeft = updated.triesLeft(policy);
-        if (triesLeft <= 0) {
-            throw new TwoFactorAttemptException(
-                    HttpStatus.TOO_MANY_REQUESTS,
-                    ls.t("error.twoFactor.tooManyAttempts"),
-                    0,
-                    updated.cooldownRemaining(policy, now));
-        }
+        rejectWhenLocked(policy, updated, now);
     }
  
     @Override
