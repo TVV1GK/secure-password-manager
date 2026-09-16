@@ -1,5 +1,6 @@
 package hu.urvdvy.secure_password_manager.configurations.security;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -10,6 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.convert.DurationStyle;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.NestedExceptionUtils;
@@ -24,6 +26,8 @@ public class ProdSecretsConfigTest {
     private static final String PGP_SIGNING_KEY_PASSPHRASE = "spm.pgp.signing-key-passphrase";
     private static final String FAKE_SALT_SECRET_KEY = "spm.security.fake-salt-secret-key";
     private static final String SECRET_HASH_KEY = "spm.security.secret-hash-key";
+    private static final String LOGIN_TIMEOUT = "spm.security.login-timeout";
+    private static final String LOGIN_TIMEOUT_VALUE = "15m";
     private static final String PREDEFINED_USER_PASSWORD = "spring.security.user.password";
     private static final List<String> REQUIRED_SECRETS = List.of(
             PGP_SIGNING_KEY_PASSPHRASE,
@@ -184,6 +188,7 @@ public class ProdSecretsConfigTest {
                 environment,
                 new PgpProperties(null, environment.getProperty(PGP_SIGNING_KEY_PASSPHRASE)),
                 new SecurityProperties(
+                        DurationStyle.detectAndParse(LOGIN_TIMEOUT_VALUE),
                         environment.getProperty(FAKE_SALT_SECRET_KEY),
                         environment.getProperty(SECRET_HASH_KEY)));
     }
@@ -191,8 +196,12 @@ public class ProdSecretsConfigTest {
     private AnnotationConfigApplicationContext prodContext(Map<String, Object> secrets) {
         AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext();
         context.getEnvironment().setActiveProfiles("prod");
+
+        Map<String, Object> properties = new HashMap<>(secrets);
+        properties.put(LOGIN_TIMEOUT, LOGIN_TIMEOUT_VALUE);
+
         context.getEnvironment().getPropertySources()
-                .addFirst(new MapPropertySource("test-secrets", secrets));
+                .addFirst(new MapPropertySource("test-secrets", properties));
         context.register(ProdSecretsPropertiesConfig.class, ProdSecretsConfig.class);
         return context;
     }

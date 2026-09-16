@@ -10,6 +10,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -32,6 +33,7 @@ import hu.urvdvy.secure_password_manager.services.twofactor.recoverycode.Recover
 @ExtendWith(MockitoExtension.class)
 public class RecoveryCodeServiceImplTest {
 
+    private static final Duration LOGIN_TIMEOUT = Duration.ofMinutes(15);
     private static final String FAKE_SALT_SECRET_KEY = "a-very-strong-FAKE-SALT-SECRET-KEY-for-testing";
     public static final String SECRET_HASH_KEY = "a-very-strong-SECRET-HASH-KEY-for-testing";
     private static final Pattern RECOVERY_CODE_SHAPE = Pattern.compile("[A-HJ-NP-Z0-9]{8}");
@@ -41,7 +43,7 @@ public class RecoveryCodeServiceImplTest {
     private TwoFactorRecoveryCodeRepository twoFactorRecoveryCodeRepository;
 
     private final SecretGeneratorService secretGeneratorService = new SecretGeneratorService(
-            new SecurityProperties(FAKE_SALT_SECRET_KEY, SECRET_HASH_KEY));
+            new SecurityProperties(LOGIN_TIMEOUT, FAKE_SALT_SECRET_KEY, SECRET_HASH_KEY));
     private final List<TwoFactorRecoveryCode> stored = new ArrayList<>();
 
     private Account account;

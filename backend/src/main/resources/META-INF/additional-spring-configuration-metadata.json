@@ -91,6 +91,11 @@
             "description": "The maximum number of wrong TOTP codes tolerated before TOTP is locked."
         },
         {
+            "name": "spm.security.login-timeout",
+            "type": "java.time.Duration",
+            "description": "The maximum duration of a login session."
+        },
+        {
             "name": "spm.2fa.recovery.attempts.window",
             "type": "java.time.Duration",
             "description": "How long one wrong recovery code keeps counting before it expires."

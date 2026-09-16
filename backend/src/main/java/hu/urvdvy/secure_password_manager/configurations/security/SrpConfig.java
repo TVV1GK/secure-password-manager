@@ -1,18 +1,23 @@
 package hu.urvdvy.secure_password_manager.configurations.security;
 
+import org.bouncycastle.crypto.Digest;
+import org.bouncycastle.crypto.agreement.srp.SRP6StandardGroups;
+import org.bouncycastle.crypto.digests.SHA256Digest;
+import org.bouncycastle.crypto.params.SRP6GroupParameters;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-
-import com.nimbusds.srp6.SRP6CryptoParams;
 
 @Configuration
 public class SrpConfig {
 
-    public static final int N_BITSIZE = 2048;
-    public static final String H = "SHA-256";
+    public static final String HASH_ALGORITHM = "SHA-256";
 
     @Bean
-    public SRP6CryptoParams srp6CryptoParams() {
-        return SRP6CryptoParams.getInstance(N_BITSIZE, H);
+    public SRP6GroupParameters srp6GroupParameters() {
+        return SRP6StandardGroups.rfc5054_2048;
+    }
+
+    public static Digest newDigest() {
+        return new SHA256Digest();
     }
 }

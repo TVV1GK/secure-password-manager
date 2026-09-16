@@ -4,17 +4,17 @@ import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import org.bouncycastle.crypto.params.SRP6GroupParameters;
 import org.bouncycastle.openpgp.PGPException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.nimbusds.srp6.BigIntegerUtils;
-import com.nimbusds.srp6.SRP6CryptoParams;
-
+import hu.urvdvy.secure_password_manager.configurations.security.SrpConfig;
 import hu.urvdvy.secure_password_manager.dtos.registration.RegistrationRequest;
 import hu.urvdvy.secure_password_manager.entities.Account;
 import hu.urvdvy.secure_password_manager.exceptions.ApiException;
+import hu.urvdvy.secure_password_manager.helpers.HexUtil;
 import hu.urvdvy.secure_password_manager.repositories.AccountRepository;
 import hu.urvdvy.secure_password_manager.services.localization.LocalizationService;
 import hu.urvdvy.secure_password_manager.services.pgp.PgpSignerService;
@@ -27,7 +27,7 @@ import tools.jackson.databind.ObjectMapper;
 public class RegistrationServiceImpl implements RegistrationService {
 
     private final AccountRepository accountRepository;
-    private final SRP6CryptoParams srp6CryptoParams;
+    private final SRP6GroupParameters srp6GroupParameters;
     private final PgpSignerService pgpModulusSigner;
     private final ObjectMapper objectMapper;
     private final LocalizationService ls;
@@ -35,10 +35,10 @@ public class RegistrationServiceImpl implements RegistrationService {
     @Override
     public String requestSignedModulus() {
         Map<String, Object> modulusData = new LinkedHashMap<>();
-        modulusData.put("modulus", BigIntegerUtils.toHex(srp6CryptoParams.N));
-        modulusData.put("generator", BigIntegerUtils.toHex(srp6CryptoParams.g));
-        modulusData.put("hashAlgorithm", srp6CryptoParams.H);
-        modulusData.put("bits", srp6CryptoParams.N.bitLength());
+        modulusData.put("modulus", HexUtil.toHex(srp6GroupParameters.getN()));
+        modulusData.put("generator", HexUtil.toHex(srp6GroupParameters.getG()));
+        modulusData.put("hashAlgorithm", SrpConfig.HASH_ALGORITHM);
+        modulusData.put("bits", srp6GroupParameters.getN().bitLength());
 
         try {
             return pgpModulusSigner.signAndArmor(

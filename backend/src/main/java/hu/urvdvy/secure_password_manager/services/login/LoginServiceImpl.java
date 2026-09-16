@@ -5,22 +5,20 @@ import java.nio.charset.StandardCharsets;
 import java.security.InvalidKeyException;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
+import java.time.Instant;
 import java.util.List;
-import java.util.UUID;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
+import org.bouncycastle.crypto.CryptoException;
+import org.bouncycastle.crypto.params.SRP6GroupParameters;
+import org.bouncycastle.util.BigIntegers;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import com.nimbusds.srp6.BigIntegerUtils;
-import com.nimbusds.srp6.SRP6CryptoParams;
-import com.nimbusds.srp6.SRP6Exception;
-import com.nimbusds.srp6.SRP6ServerSession;
 
 import hu.urvdvy.secure_password_manager.configurations.properties.SecurityProperties;
 import hu.urvdvy.secure_password_manager.configurations.security.AccountPrincipal;
@@ -34,6 +32,7 @@ import hu.urvdvy.secure_password_manager.dtos.login.LoginInitResponse;
 import hu.urvdvy.secure_password_manager.dtos.twofactor.TwoFactorSettingsResponse;
 import hu.urvdvy.secure_password_manager.entities.Account;
 import hu.urvdvy.secure_password_manager.exceptions.ApiException;
+import hu.urvdvy.secure_password_manager.helpers.HexUtil;
 import hu.urvdvy.secure_password_manager.repositories.AccountRepository;
 import hu.urvdvy.secure_password_manager.services.localization.LocalizationService;
 import hu.urvdvy.secure_password_manager.services.twofactor.PendingTwoFactorAuthentication;
@@ -47,12 +46,12 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class LoginServiceImpl implements LoginService {
 
-    private static final String SESSION_ATTR_SERVER_SESSION = "srp.login.serverSession";
-    private static final String SESSION_ATTR_ACCOUNT_ID = "srp.login.accountId";
+    private static final String SESSION_ATTR_SERVER_EXCHANGE = "srp.login.serverExchange";
+    private static final String SESSION_ATTR_EMAIL = "srp.login.email";
     private static final String FAKE_SALT_HASH_ALGORITHM = "HmacSHA256";
 
     private final AccountRepository accountRepository;
-    private final SRP6CryptoParams srp6CryptoParams;
+    private final SRP6GroupParameters srp6GroupParameters;
     private final AuthenticatedSessionLinker authenticatedSessionLinker;
     private final AuthenticatedAccountResolver authenticatedAccountResolver;
     private final TwoFactorService twoFactorService;
@@ -68,28 +67,26 @@ public class LoginServiceImpl implements LoginService {
 
         BigInteger salt;
         BigInteger verifier;
-        UUID accountId;
+        Instant expiresAt = Instant.now().plus(securityProperties.loginTimeout());
 
         if (account != null) {
-            salt = BigIntegerUtils.fromHex(account.getSrpSalt());
-            verifier = BigIntegerUtils.fromHex(account.getSrpVerifier());
-            accountId = account.getId();
+            salt = HexUtil.fromHex(account.getSrpSalt());
+            verifier = HexUtil.fromHex(account.getSrpVerifier());
         } else {
             salt = deterministicFakeSalt(email);
             verifier = randomFakeVerifier();
-            accountId = null;
         }
 
-        SRP6ServerSession serverSession = new SRP6ServerSession(srp6CryptoParams);
-        BigInteger publicValueB = serverSession.step1(email, salt, verifier);
+        SrpServerExchange exchange = new SrpServerExchange(
+                srp6GroupParameters, verifier, account != null, expiresAt);
 
         HttpSession session = httpRequest.getSession(true);
-        session.setAttribute(SESSION_ATTR_SERVER_SESSION, serverSession);
-        session.setAttribute(SESSION_ATTR_ACCOUNT_ID, accountId);
+        session.setAttribute(SESSION_ATTR_SERVER_EXCHANGE, exchange);
+        session.setAttribute(SESSION_ATTR_EMAIL, email);
 
         return new LoginInitResponse(
-                BigIntegerUtils.toHex(salt),
-                BigIntegerUtils.toHex(publicValueB));
+                HexUtil.toHex(salt),
+                HexUtil.toHex(exchange.getServerPublicValue()));
     }
 
     @Override
@@ -103,43 +100,44 @@ public class LoginServiceImpl implements LoginService {
             throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.login.noSessionFound"));
         }
 
-        SRP6ServerSession serverSession = (SRP6ServerSession) session.getAttribute(SESSION_ATTR_SERVER_SESSION);
-        UUID accountId = (UUID) session.getAttribute(SESSION_ATTR_ACCOUNT_ID);
+        SrpServerExchange exchange = (SrpServerExchange) session.getAttribute(SESSION_ATTR_SERVER_EXCHANGE);
+        String email = (String) session.getAttribute(SESSION_ATTR_EMAIL);
 
-        session.removeAttribute(SESSION_ATTR_SERVER_SESSION);
-        session.removeAttribute(SESSION_ATTR_ACCOUNT_ID);
-
-        if (serverSession == null || serverSession.hasTimedOut()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.login.sessionTimedOut"));
+        if (exchange == null || email == null) {
+            authenticatedAccountResolver.closeSession();
+            throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.login.noSessionFound"));
         }
 
-        BigInteger clientPublicValueA = BigIntegerUtils.fromHex(request.clientPublicValue());
-        BigInteger clientEvidenceM1 = BigIntegerUtils.fromHex(request.clientEvidenceMessage());
-        if (clientPublicValueA == null || clientEvidenceM1 == null) {
+        BigInteger clientPublicValue = HexUtil.fromHex(request.clientPublicValue());
+        BigInteger clientEvidence = HexUtil.fromHex(request.clientEvidenceMessage());
+        if (clientPublicValue == null || clientEvidence == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.login.invalidCredentials"));
         }
 
         BigInteger serverEvidenceM2;
         try {
-            serverEvidenceM2 = serverSession.step2(clientPublicValueA, clientEvidenceM1);
-        } catch (SRP6Exception e) {
-            String message = serverSession.hasTimedOut()
-                    ? ls.t("error.login.sessionTimedOut")
-                    : ls.t("error.login.invalidCredentials");
+            serverEvidenceM2 = exchange.complete(clientPublicValue, clientEvidence);
+        } catch (CryptoException e) {
+            String message;
+            if (exchange.hasTimedOut()) {
+                authenticatedAccountResolver.closeSession();
+                message = ls.t("error.login.sessionTimedOut");
+            } else {
+                message = ls.t("error.login.invalidCredentials");
+            }
             throw new ApiException(HttpStatus.BAD_REQUEST, message, e);
         }
 
-        if (accountId == null) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.login.invalidCredentials"));
-        }
+        session.removeAttribute(SESSION_ATTR_SERVER_EXCHANGE);
+        session.removeAttribute(SESSION_ATTR_EMAIL);
 
-        Account account = accountRepository.findById(accountId).orElseThrow(() -> {
+        Account account = accountRepository.findByEmail(email).orElseThrow(() -> {
             authenticatedAccountResolver.closeSession();
             return new ApiException(
                     HttpStatus.BAD_REQUEST, ls.t("error.login.invalidCredentials"));
         });
 
-        String serverEvidenceHex = BigIntegerUtils.toHex(serverEvidenceM2);
+        String serverEvidenceHex = HexUtil.toHex(serverEvidenceM2);
         AccountPrincipal principal = new AccountPrincipal(account.getId(), account.getEmail());
 
         TwoFactorSettingsResponse twoFactor = twoFactorService.settings(account);
@@ -183,11 +181,8 @@ public class LoginServiceImpl implements LoginService {
     }
 
     private BigInteger randomFakeVerifier() {
-        BigInteger n = srp6CryptoParams.N;
-        BigInteger candidate;
-        do {
-            candidate = new BigInteger(n.bitLength(), secureRandom);
-        } while (candidate.compareTo(n) >= 0);
-        return candidate;
+        BigInteger n = srp6GroupParameters.getN();
+
+        return BigIntegers.createRandomInRange(BigInteger.ONE, n.subtract(BigInteger.ONE), secureRandom);
     }
 }
