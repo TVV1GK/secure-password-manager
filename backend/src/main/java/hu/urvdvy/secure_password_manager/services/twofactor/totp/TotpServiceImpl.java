@@ -63,7 +63,7 @@ public class TotpServiceImpl implements TotpService {
         }
 
         if (!totpCodeService.verify(pending.secret(), code)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.twoFactor.totp.invalidCode"));
+            throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.twoFactor.invalidCode"));
         }
 
         account.setTotpSecret(pending.secret());

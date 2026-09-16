@@ -33,13 +33,13 @@ public class AuthenticatedAccountResolver {
 
         if (!(principal instanceof AccountPrincipal accountPrincipal)) {
             closeSession();
-            throw new ApiException(HttpStatus.UNAUTHORIZED, ls.t("error.authenticationRequired"));
+            throw new ApiException(HttpStatus.UNAUTHORIZED, ls.t("error.loginRequired"));
         }
 
         return accountRepository.findById(accountPrincipal.id())
                 .orElseThrow(() -> {
                     closeSession();
-                    return new ApiException(HttpStatus.UNAUTHORIZED, ls.t("error.authenticationRequired"));
+                    return new ApiException(HttpStatus.UNAUTHORIZED, ls.t("error.loginRequired"));
                 });
     }
 
