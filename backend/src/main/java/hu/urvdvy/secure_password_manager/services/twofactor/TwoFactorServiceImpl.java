@@ -89,10 +89,17 @@ public class TwoFactorServiceImpl implements TwoFactorService {
             HttpServletRequest request,
             HttpServletResponse response) {
         TwoFactorType twoFactorType = requireType(type);
-        HttpSession session = request.getSession(false);
-        PendingTwoFactorAuthentication pending = pendingLogin(session);
 
-        if (session == null || pending == null) {
+        HttpSession session = request.getSession(false);
+        if (session == null) {
+            authenticatedAccountResolver.closeSession();
+            throw new ApiException(HttpStatus.UNAUTHORIZED, ls.t("error.loginRequired"));
+        }
+
+        PendingTwoFactorAuthentication pending = (PendingTwoFactorAuthentication) session.getAttribute(
+                PendingTwoFactorAuthentication.SESSION_ATTRIBUTE);
+        if (pending == null) {
+            authenticatedAccountResolver.require();
             throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.twoFactor.noPendingLogin"));
         }
 
@@ -100,7 +107,7 @@ public class TwoFactorServiceImpl implements TwoFactorService {
                 .orElseThrow(() -> {
                     authenticatedAccountResolver.closeSession();
                     return new ApiException(
-                        HttpStatus.BAD_REQUEST, ls.t("error.twoFactor.noPendingLogin"));
+                            HttpStatus.UNAUTHORIZED, ls.t("error.loginRequired"));
                 });
 
         verifyCode(account, twoFactorType, code);
@@ -183,13 +190,6 @@ public class TwoFactorServiceImpl implements TwoFactorService {
         }
 
         return twoFactorType;
-    }
-
-    private PendingTwoFactorAuthentication pendingLogin(HttpSession session) {
-        return session == null
-                ? null
-                : (PendingTwoFactorAuthentication) session.getAttribute(
-                        PendingTwoFactorAuthentication.SESSION_ATTRIBUTE);
     }
 
     private static Map<TwoFactorType, TwoFactorMethod> buildRegistry(List<TwoFactorMethod> methods) {
