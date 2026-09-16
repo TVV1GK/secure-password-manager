@@ -17,6 +17,7 @@ import hu.urvdvy.secure_password_manager.repositories.AccountRepository;
 import hu.urvdvy.secure_password_manager.services.localization.LocalizationService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 
 @Component
@@ -41,6 +42,15 @@ public class AuthenticatedAccountResolver {
                     closeSession();
                     return new ApiException(HttpStatus.UNAUTHORIZED, ls.t("error.loginRequired"));
                 });
+    }
+
+    public HttpSession requireSession() {
+        RequestAttributes requestAttributes = RequestContextHolder.getRequestAttributes();
+        if (requestAttributes instanceof ServletRequestAttributes servletRequestAttributes) {
+            HttpServletRequest request = servletRequestAttributes.getRequest();
+            return request.getSession(false);
+        }
+        throw new ApiException(HttpStatus.UNAUTHORIZED, ls.t("error.loginRequired"));
     }
 
     public void closeSession() {

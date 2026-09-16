@@ -14,7 +14,6 @@ import hu.urvdvy.secure_password_manager.exceptions.ApiException;
 import hu.urvdvy.secure_password_manager.repositories.AccountRepository;
 import hu.urvdvy.secure_password_manager.services.localization.LocalizationService;
 import hu.urvdvy.secure_password_manager.services.twofactor.TwoFactorService;
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 
@@ -30,7 +29,8 @@ public class TotpServiceImpl implements TotpService {
 
     @Override
     @Transactional(readOnly = true)
-    public TotpEnrollmentResponse beginEnrollment(HttpServletRequest httpRequest) {
+    public TotpEnrollmentResponse beginEnrollment() {
+        HttpSession session = authenticatedAccountResolver.requireSession();
         Account account = authenticatedAccountResolver.require();
 
         if (account.getTotpSecret() != null) {
@@ -38,8 +38,9 @@ public class TotpServiceImpl implements TotpService {
         }
 
         TotpEnrollment enrollment = totpCodeService.generateEnrollment(account.getEmail());
-        httpRequest.getSession(true).setAttribute(
-                PendingTotpEnrollment.SESSION_ATTRIBUTE, new PendingTotpEnrollment(enrollment.secret()));
+        session.setAttribute(
+            PendingTotpEnrollment.SESSION_ATTRIBUTE,
+            new PendingTotpEnrollment(enrollment.secret()));
 
         return new TotpEnrollmentResponse(
                 enrollment.secret(),
@@ -50,14 +51,16 @@ public class TotpServiceImpl implements TotpService {
 
     @Override
     @Transactional
-    public TwoFactorRecoveryCodesResponse confirmEnrollment(String code, HttpServletRequest httpRequest) {
+    public TwoFactorRecoveryCodesResponse confirmEnrollment(String code) {
+        HttpSession session = authenticatedAccountResolver.requireSession();
         Account account = authenticatedAccountResolver.require();
 
         if (account.getTotpSecret() != null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.twoFactor.totp.alreadyEnabled"));
         }
 
-        PendingTotpEnrollment pending = pendingEnrollment(httpRequest);
+        PendingTotpEnrollment pending = (PendingTotpEnrollment) session
+                .getAttribute(PendingTotpEnrollment.SESSION_ATTRIBUTE);
         if (pending == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.twoFactor.totp.enrollmentNotStarted"));
         }
@@ -71,15 +74,8 @@ public class TotpServiceImpl implements TotpService {
 
         List<String> recoveryCodes = twoFactorService.getRecoveryCodes(account);
 
-        httpRequest.getSession(false).removeAttribute(PendingTotpEnrollment.SESSION_ATTRIBUTE);
+        session.removeAttribute(PendingTotpEnrollment.SESSION_ATTRIBUTE);
 
         return recoveryCodes == null ? null : new TwoFactorRecoveryCodesResponse(recoveryCodes);
-    }
-
-    private PendingTotpEnrollment pendingEnrollment(HttpServletRequest httpRequest) {
-        HttpSession session = httpRequest.getSession(false);
-        return session == null
-                ? null
-                : (PendingTotpEnrollment) session.getAttribute(PendingTotpEnrollment.SESSION_ATTRIBUTE);
     }
 }

@@ -14,7 +14,6 @@ import hu.urvdvy.secure_password_manager.exceptions.ApiException;
 import hu.urvdvy.secure_password_manager.services.localization.LocalizationService;
 import hu.urvdvy.secure_password_manager.services.twofactor.TwoFactorType;
 import hu.urvdvy.secure_password_manager.services.twofactor.totp.TotpService;
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
@@ -29,18 +28,17 @@ public class TotpController {
     private final TwoFactorType twoFactorType = TwoFactorType.TOTP;
 
     @PostMapping
-    public ResponseEntity<TotpEnrollmentResponse> beginEnrollment(HttpServletRequest httpRequest) {
-        return ResponseEntity.ok(totpService.beginEnrollment(httpRequest));
+    public ResponseEntity<TotpEnrollmentResponse> beginEnrollment() {
+        return ResponseEntity.ok(totpService.beginEnrollment());
     }
 
     @PostMapping("/confirm")
     public ResponseEntity<TwoFactorRecoveryCodesResponse> confirmEnrollment(
-            @Valid @RequestBody TwoFactorRequest request,
-            HttpServletRequest httpRequest) {
+            @Valid @RequestBody TwoFactorRequest request) {
         TwoFactorType type = TwoFactorType.fromValue(request.type());
         if (type != twoFactorType) {
             throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.twoFactor.wrongType"));
         }
-        return ResponseEntity.ok(totpService.confirmEnrollment(request.code(), httpRequest));
+        return ResponseEntity.ok(totpService.confirmEnrollment(request.code()));
     }
 }
