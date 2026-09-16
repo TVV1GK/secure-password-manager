@@ -14,7 +14,6 @@ import hu.urvdvy.secure_password_manager.dtos.twofactor.TwoFactorRequest;
 import hu.urvdvy.secure_password_manager.dtos.twofactor.TwoFactorSettingsResponse;
 import hu.urvdvy.secure_password_manager.entities.Account;
 import hu.urvdvy.secure_password_manager.services.twofactor.TwoFactorService;
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
@@ -40,8 +39,7 @@ public class TwoFactorController {
 
     @DeleteMapping
     public ResponseEntity<Void> disableAll(
-            @Valid @RequestBody TwoFactorRequest request,
-            HttpServletRequest httpRequest) {
+            @Valid @RequestBody TwoFactorRequest request) {
         twoFactorService.disableAll(request.type(), request.code());
         return ResponseEntity.noContent().build();
     }
