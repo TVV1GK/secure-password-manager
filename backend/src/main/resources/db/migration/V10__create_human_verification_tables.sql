@@ -32,5 +32,8 @@ CREATE TABLE email_verification_codes (
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE INDEX email_verification_codes_email_expires_at_created_at_idx ON email_verification_codes(email, expires_at, created_at);
-CREATE INDEX email_verification_codes_created_at_idx ON email_verification_codes(created_at);
+CREATE INDEX email_verification_codes_email_expires_at_created_at_idx
+    ON email_verification_codes(email, expires_at, created_at);
+
+CREATE INDEX email_verification_codes_created_at_idx
+    ON email_verification_codes(created_at);

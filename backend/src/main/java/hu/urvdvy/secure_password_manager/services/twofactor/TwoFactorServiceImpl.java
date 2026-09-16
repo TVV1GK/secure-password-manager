@@ -142,7 +142,7 @@ public class TwoFactorServiceImpl implements TwoFactorService {
         for (TwoFactorMethod method : methods) {
             method.disable(account);
         }
-        
+
         accountRepository.save(account);
         twoFactorAttemptService.resetAll(account);
     }

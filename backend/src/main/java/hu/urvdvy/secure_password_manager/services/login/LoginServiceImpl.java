@@ -138,7 +138,7 @@ public class LoginServiceImpl implements LoginService {
         Account account = accountRepository.findById(accountId).orElseThrow(() -> {
             authenticatedAccountResolver.closeSession();
             return new ApiException(
-                HttpStatus.BAD_REQUEST, ls.t("error.login.invalidCredentials"));
+                    HttpStatus.BAD_REQUEST, ls.t("error.login.invalidCredentials"));
         });
 
         String serverEvidenceHex = BigIntegerUtils.toHex(serverEvidenceM2);

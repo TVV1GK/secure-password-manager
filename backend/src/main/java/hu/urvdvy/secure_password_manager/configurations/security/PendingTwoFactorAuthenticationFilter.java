@@ -21,13 +21,13 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import tools.jackson.databind.ObjectMapper;
 
-@RequiredArgsConstructor 
+@RequiredArgsConstructor
 public class PendingTwoFactorAuthenticationFilter extends OncePerRequestFilter {
 
     public static final String TWO_FACTOR_PENDING_AUTHORITY = "ROLE_TWO_FACTOR_PENDING";
     private static final Map<String, Set<String>> ALLOWED_PATHS = Map.of(
-        "/api/v1/auth/login/2fa", Set.of("POST"),
-        "/api/v1/auth/2fa", Set.of("GET"));
+            "/api/v1/auth/login/2fa", Set.of("POST"),
+            "/api/v1/auth/2fa", Set.of("GET"));
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
     private final LocalizationService ls;

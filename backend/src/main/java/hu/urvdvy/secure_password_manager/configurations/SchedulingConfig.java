@@ -7,4 +7,5 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @Configuration
 @EnableScheduling
 @ConditionalOnBooleanProperty(name = "spm.scheduling.enabled")
-public class SchedulingConfig { }
+public class SchedulingConfig {
+}

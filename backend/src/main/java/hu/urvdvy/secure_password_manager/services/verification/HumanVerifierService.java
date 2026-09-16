@@ -7,14 +7,12 @@ import jakarta.servlet.http.HttpServletRequest;
 public interface HumanVerifierService {
 
     <T> void requireVerified(
-        HttpServletRequest request,
-        String accessKey,
-        VerificationRequest<T> verifications
-    );
+            HttpServletRequest request,
+            String accessKey,
+            VerificationRequest<T> verifications);
 
     void requireVerified(
-        HttpServletRequest request,
-        String accessKey,
-        List<? extends VerificationRequest<?>> verifications
-    );
+            HttpServletRequest request,
+            String accessKey,
+            List<? extends VerificationRequest<?>> verifications);
 }

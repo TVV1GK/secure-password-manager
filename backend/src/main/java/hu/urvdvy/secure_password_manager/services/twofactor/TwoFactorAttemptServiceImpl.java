@@ -21,30 +21,30 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 public class TwoFactorAttemptServiceImpl implements TwoFactorAttemptService {
- 
+
     private final TwoFactorFailedAttemptRepository twoFactorFailedAttemptRepository;
     private final TwoFactorAttemptProperties twoFactorAttemptProperties;
     private final LocalizationService ls;
- 
+
     @Override
     @Transactional
     public int triesLeft(Account account, TwoFactorType type) {
         TwoFactorAttemptPolicy policy = policyFor(type);
         Instant now = Instant.now();
         TwoFactorAttemptState state = stateOf(account, type, policy, now);
- 
+
         rejectWhenLocked(policy, state, now);
- 
+
         return state.triesLeft(policy);
     }
- 
+
     @Override
     @Transactional
     public void registerFailure(Account account, TwoFactorType type) {
         TwoFactorAttemptPolicy policy = policyFor(type);
         Instant now = Instant.now();
         TwoFactorAttemptState state = stateOf(account, type, policy, now);
- 
+
         rejectWhenLocked(policy, state, now);
 
         TwoFactorFailedAttempt failedAttempt = TwoFactorFailedAttempt.builder()
@@ -52,17 +52,17 @@ public class TwoFactorAttemptServiceImpl implements TwoFactorAttemptService {
                 .type(type)
                 .build();
         twoFactorFailedAttemptRepository.save(failedAttempt);
- 
+
         TwoFactorAttemptState updated = state.withFailure(now);
         rejectWhenLocked(policy, updated, now);
     }
- 
+
     @Override
     @Transactional
     public void reset(Account account, TwoFactorType type) {
         twoFactorFailedAttemptRepository.deleteByAccountAndType(account, type);
     }
- 
+
     @Override
     @Transactional
     public void resetAll(Account account) {
@@ -79,7 +79,7 @@ public class TwoFactorAttemptServiceImpl implements TwoFactorAttemptService {
             twoFactorFailedAttemptRepository.deleteAllByTypeAndCreatedAtBefore(type, beforeWindow);
         }
     }
- 
+
     private void rejectWhenLocked(TwoFactorAttemptPolicy policy, TwoFactorAttemptState state, Instant now) {
         Duration remaining = state.cooldownRemaining(policy, now);
         if (!remaining.isZero()) {
@@ -110,18 +110,19 @@ public class TwoFactorAttemptServiceImpl implements TwoFactorAttemptService {
                     remaining);
         }
     }
- 
-    private TwoFactorAttemptState stateOf(Account account, TwoFactorType type, TwoFactorAttemptPolicy policy, Instant now) {
+
+    private TwoFactorAttemptState stateOf(Account account, TwoFactorType type, TwoFactorAttemptPolicy policy,
+            Instant now) {
         List<TwoFactorFailedAttempt> attemptsInWindow = twoFactorFailedAttemptRepository
                 .findByAccountAndTypeAndCreatedAtAfterOrderByCreatedAtAsc(account, type, now.minus(policy.window()));
- 
+
         if (attemptsInWindow.isEmpty()) {
             return TwoFactorAttemptState.EMPTY;
         }
- 
+
         return new TwoFactorAttemptState(attemptsInWindow.size(), attemptsInWindow.get(0).getCreatedAt());
     }
- 
+
     private TwoFactorAttemptPolicy policyFor(TwoFactorType type) {
         return switch (type) {
             case TOTP -> twoFactorAttemptProperties.totp().attempts();
