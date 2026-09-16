@@ -24,6 +24,7 @@ import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.preauth.PreAuthenticatedAuthenticationToken;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
@@ -45,11 +46,13 @@ public class AuthenticatedAccountResolverTest {
     @Mock
     private LocalizationService ls;
 
+    private SessionResolver sessionResolver;
     private AuthenticatedAccountResolver resolver;
 
     @BeforeEach
     public void setUp() {
-        resolver = new AuthenticatedAccountResolver(accountRepository, ls);
+        sessionResolver = new SessionResolver(new HttpSessionSecurityContextRepository(), ls);
+        resolver = new AuthenticatedAccountResolver(accountRepository, sessionResolver, ls);
     }
 
     @AfterEach

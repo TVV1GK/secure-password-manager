@@ -10,6 +10,7 @@ import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
+import hu.urvdvy.secure_password_manager.configurations.security.SessionResolver;
 import hu.urvdvy.secure_password_manager.entities.VerificationToken;
 import hu.urvdvy.secure_password_manager.entities.VerificationTokenMethod;
 import hu.urvdvy.secure_password_manager.exceptions.AllMethodsDisabledException;
@@ -17,7 +18,6 @@ import hu.urvdvy.secure_password_manager.exceptions.ApiException;
 import hu.urvdvy.secure_password_manager.exceptions.HumanVerificationRequiredException;
 import hu.urvdvy.secure_password_manager.services.localization.LocalizationService;
 import jakarta.persistence.EntityNotFoundException;
-import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -27,22 +27,21 @@ public class HumanVerifierServiceImpl implements HumanVerifierService {
     public static final String TOKEN_HEADER = "X-SPM-Verification-Token";
 
     private final VerificationTokenService verificationTokenService;
+    private final SessionResolver sessionResolver;
     private final LocalizationService ls;
 
     @Override
     public <T> void requireVerified(
-            HttpServletRequest request,
             String accessKey,
             VerificationRequest<T> verifications) {
-        requireVerified(request, accessKey, List.of(verifications));
+        requireVerified(accessKey, List.of(verifications));
     }
 
     @Override
     public void requireVerified(
-            HttpServletRequest request,
             String accessKey,
             List<? extends VerificationRequest<?>> verifications) {
-        String rawToken = request.getHeader(TOKEN_HEADER);
+        String rawToken = sessionResolver.getRequest().getHeader(TOKEN_HEADER);
 
         if (rawToken == null || rawToken.isBlank()) {
             try {

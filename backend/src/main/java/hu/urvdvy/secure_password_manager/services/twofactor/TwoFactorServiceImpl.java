@@ -9,7 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import hu.urvdvy.secure_password_manager.configurations.security.AuthenticatedAccountResolver;
-import hu.urvdvy.secure_password_manager.configurations.security.AuthenticatedSessionLinker;
+import hu.urvdvy.secure_password_manager.configurations.security.SessionResolver;
 import hu.urvdvy.secure_password_manager.dtos.twofactor.TwoFactorRecoveryCodesResponse;
 import hu.urvdvy.secure_password_manager.dtos.twofactor.TwoFactorSettingsResponse;
 import hu.urvdvy.secure_password_manager.dtos.twofactor.TwoFactorVerificationResponse;
@@ -19,8 +19,6 @@ import hu.urvdvy.secure_password_manager.exceptions.TwoFactorAttemptException;
 import hu.urvdvy.secure_password_manager.repositories.AccountRepository;
 import hu.urvdvy.secure_password_manager.services.localization.LocalizationService;
 import hu.urvdvy.secure_password_manager.services.twofactor.recoverycode.RecoveryCodeService;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
 @Service
@@ -31,7 +29,7 @@ public class TwoFactorServiceImpl implements TwoFactorService {
     private final AccountRepository accountRepository;
     private final RecoveryCodeService recoveryCodeService;
     private final TwoFactorAttemptService twoFactorAttemptService;
-    private final AuthenticatedSessionLinker authenticatedSessionLinker;
+    private final SessionResolver sessionResolver;
     private final AuthenticatedAccountResolver authenticatedAccountResolver;
     private final LocalizationService ls;
 
@@ -40,7 +38,7 @@ public class TwoFactorServiceImpl implements TwoFactorService {
             AccountRepository accountRepository,
             RecoveryCodeService recoveryCodeService,
             TwoFactorAttemptService twoFactorAttemptService,
-            AuthenticatedSessionLinker authenticatedSessionLinker,
+            SessionResolver sessionResolver,
             AuthenticatedAccountResolver authenticatedAccountResolver,
             LocalizationService ls) {
         this.methods = List.copyOf(methods);
@@ -48,7 +46,7 @@ public class TwoFactorServiceImpl implements TwoFactorService {
         this.accountRepository = accountRepository;
         this.recoveryCodeService = recoveryCodeService;
         this.twoFactorAttemptService = twoFactorAttemptService;
-        this.authenticatedSessionLinker = authenticatedSessionLinker;
+        this.sessionResolver = sessionResolver;
         this.authenticatedAccountResolver = authenticatedAccountResolver;
         this.ls = ls;
     }
@@ -83,29 +81,20 @@ public class TwoFactorServiceImpl implements TwoFactorService {
 
     @Override
     @Transactional
-    public TwoFactorVerificationResponse verifyPendingLogin(
-            String type,
-            String code,
-            HttpServletRequest request,
-            HttpServletResponse response) {
+    public TwoFactorVerificationResponse verifyPendingLogin(String type, String code) {
+        HttpSession session = sessionResolver.requireSession();
+
         TwoFactorType twoFactorType = requireType(type);
 
-        HttpSession session = request.getSession(false);
-        if (session == null) {
-            authenticatedAccountResolver.closeSession();
-            throw new ApiException(HttpStatus.UNAUTHORIZED, ls.t("error.loginRequired"));
-        }
-
-        PendingTwoFactorAuthentication pending = (PendingTwoFactorAuthentication) session.getAttribute(
-                PendingTwoFactorAuthentication.SESSION_ATTRIBUTE);
-        if (pending == null) {
+        Object pendingAttr = session.getAttribute(PendingTwoFactorAuthentication.SESSION_ATTRIBUTE);
+        if (!(pendingAttr instanceof PendingTwoFactorAuthentication pending)) {
             authenticatedAccountResolver.require();
             throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.twoFactor.noPendingLogin"));
         }
 
         Account account = accountRepository.findById(pending.principal().id())
                 .orElseThrow(() -> {
-                    authenticatedAccountResolver.closeSession();
+                    sessionResolver.close();
                     return new ApiException(
                             HttpStatus.UNAUTHORIZED, ls.t("error.loginRequired"));
                 });
@@ -113,7 +102,7 @@ public class TwoFactorServiceImpl implements TwoFactorService {
         verifyCode(account, twoFactorType, code);
 
         session.removeAttribute(PendingTwoFactorAuthentication.SESSION_ATTRIBUTE);
-        authenticatedSessionLinker.link(pending.principal(), request, response);
+        sessionResolver.link(pending.principal());
 
         return new TwoFactorVerificationResponse(pending.serverEvidenceM2());
     }
@@ -121,8 +110,8 @@ public class TwoFactorServiceImpl implements TwoFactorService {
     @Override
     @Transactional
     public TwoFactorRecoveryCodesResponse regenerateRecoveryCodes(String type, String code) {
-        TwoFactorType twoFactorType = requireType(type);
         Account account = authenticatedAccountResolver.require();
+        TwoFactorType twoFactorType = requireType(type);
 
         verifyCode(account, twoFactorType, code);
 
@@ -134,8 +123,8 @@ public class TwoFactorServiceImpl implements TwoFactorService {
     @Override
     @Transactional
     public void disableAll(String type, String code) {
-        TwoFactorType twoFactorType = requireType(type);
         Account account = authenticatedAccountResolver.require();
+        TwoFactorType twoFactorType = requireType(type);
 
         verifyCode(account, twoFactorType, code);
 

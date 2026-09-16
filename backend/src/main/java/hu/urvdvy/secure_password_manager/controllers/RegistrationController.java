@@ -15,7 +15,6 @@ import hu.urvdvy.secure_password_manager.services.registration.RegistrationServi
 import hu.urvdvy.secure_password_manager.services.verification.HumanVerifierService;
 import hu.urvdvy.secure_password_manager.services.verification.email.code.EmailVerificationCodeRequest;
 import hu.urvdvy.secure_password_manager.services.verification.email.code.EmailVerificationCodeService;
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
@@ -36,15 +35,13 @@ public class RegistrationController {
     }
 
     @PostMapping
-    public ResponseEntity<Void> register(
-            @Valid @RequestBody RegistrationRequest request,
-            HttpServletRequest httpRequest) {
+    public ResponseEntity<Void> register(@Valid @RequestBody RegistrationRequest request) {
         EmailVerificationCodeRequest emailVerificationCodeRequest = new EmailVerificationCodeRequest(
                 emailVerificationCodeService,
                 EmailVerificationCodeProperties.builder()
                         .email(request.email())
                         .build());
-        humanVerifierService.requireVerified(httpRequest, ACCESS_KEY, emailVerificationCodeRequest);
+        humanVerifierService.requireVerified(ACCESS_KEY, emailVerificationCodeRequest);
 
         registrationService.register(request);
         return ResponseEntity.status(HttpStatus.CREATED).build();

@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import hu.urvdvy.secure_password_manager.configurations.security.AuthenticatedAccountResolver;
+import hu.urvdvy.secure_password_manager.configurations.security.SessionResolver;
 import hu.urvdvy.secure_password_manager.dtos.twofactor.TotpEnrollmentResponse;
 import hu.urvdvy.secure_password_manager.dtos.twofactor.TwoFactorRecoveryCodesResponse;
 import hu.urvdvy.secure_password_manager.entities.Account;
@@ -24,13 +25,14 @@ public class TotpServiceImpl implements TotpService {
     private final AccountRepository accountRepository;
     private final TwoFactorService twoFactorService;
     private final TotpCodeService totpCodeService;
+    private final SessionResolver sessionResolver;
     private final AuthenticatedAccountResolver authenticatedAccountResolver;
     private final LocalizationService ls;
 
     @Override
     @Transactional(readOnly = true)
     public TotpEnrollmentResponse beginEnrollment() {
-        HttpSession session = authenticatedAccountResolver.requireSession();
+        HttpSession session = sessionResolver.requireSession();
         Account account = authenticatedAccountResolver.require();
 
         if (account.getTotpSecret() != null) {
@@ -52,16 +54,15 @@ public class TotpServiceImpl implements TotpService {
     @Override
     @Transactional
     public TwoFactorRecoveryCodesResponse confirmEnrollment(String code) {
-        HttpSession session = authenticatedAccountResolver.requireSession();
+        HttpSession session = sessionResolver.requireSession();
         Account account = authenticatedAccountResolver.require();
 
         if (account.getTotpSecret() != null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.twoFactor.totp.alreadyEnabled"));
         }
 
-        PendingTotpEnrollment pending = (PendingTotpEnrollment) session
-                .getAttribute(PendingTotpEnrollment.SESSION_ATTRIBUTE);
-        if (pending == null) {
+        Object pendingAttr = session.getAttribute(PendingTotpEnrollment.SESSION_ATTRIBUTE);
+        if (!(pendingAttr instanceof PendingTotpEnrollment pending)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.twoFactor.totp.enrollmentNotStarted"));
         }
 

@@ -22,8 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import hu.urvdvy.secure_password_manager.configurations.properties.SecurityProperties;
 import hu.urvdvy.secure_password_manager.configurations.security.AccountPrincipal;
-import hu.urvdvy.secure_password_manager.configurations.security.AuthenticatedAccountResolver;
-import hu.urvdvy.secure_password_manager.configurations.security.AuthenticatedSessionLinker;
+import hu.urvdvy.secure_password_manager.configurations.security.SessionResolver;
 import hu.urvdvy.secure_password_manager.configurations.security.PendingTwoFactorAuthenticationFilter;
 import hu.urvdvy.secure_password_manager.dtos.login.LoginCompleteRequest;
 import hu.urvdvy.secure_password_manager.dtos.login.LoginCompleteResponse;
@@ -37,8 +36,6 @@ import hu.urvdvy.secure_password_manager.repositories.AccountRepository;
 import hu.urvdvy.secure_password_manager.services.localization.LocalizationService;
 import hu.urvdvy.secure_password_manager.services.twofactor.PendingTwoFactorAuthentication;
 import hu.urvdvy.secure_password_manager.services.twofactor.TwoFactorService;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 
@@ -52,8 +49,7 @@ public class LoginServiceImpl implements LoginService {
 
     private final AccountRepository accountRepository;
     private final SRP6GroupParameters srp6GroupParameters;
-    private final AuthenticatedSessionLinker authenticatedSessionLinker;
-    private final AuthenticatedAccountResolver authenticatedAccountResolver;
+    private final SessionResolver sessionResolver;
     private final TwoFactorService twoFactorService;
     private final LocalizationService ls;
     private final SecurityProperties securityProperties;
@@ -61,7 +57,7 @@ public class LoginServiceImpl implements LoginService {
 
     @Override
     @Transactional(readOnly = true)
-    public LoginInitResponse initiateLogin(LoginInitRequest request, HttpServletRequest httpRequest) {
+    public LoginInitResponse initiateLogin(LoginInitRequest request) {
         String email = request.email();
         Account account = accountRepository.findByEmail(email).orElse(null);
 
@@ -80,7 +76,7 @@ public class LoginServiceImpl implements LoginService {
         SrpServerExchange exchange = new SrpServerExchange(
                 srp6GroupParameters, verifier, account != null, expiresAt);
 
-        HttpSession session = httpRequest.getSession(true);
+        HttpSession session = sessionResolver.getRequest().getSession(true);
         session.setAttribute(SESSION_ATTR_SERVER_EXCHANGE, exchange);
         session.setAttribute(SESSION_ATTR_EMAIL, email);
 
@@ -91,20 +87,15 @@ public class LoginServiceImpl implements LoginService {
 
     @Override
     @Transactional
-    public LoginCompleteResponse completeLogin(
-            LoginCompleteRequest request,
-            HttpServletRequest httpRequest,
-            HttpServletResponse httpResponse) {
-        HttpSession session = httpRequest.getSession(false);
-        if (session == null) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.login.noSessionFound"));
-        }
+    public LoginCompleteResponse completeLogin(LoginCompleteRequest request) {
+        HttpSession session = sessionResolver.requireSession(
+                HttpStatus.BAD_REQUEST,
+                ls.t("error.login.noSessionFound"));
 
-        SrpServerExchange exchange = (SrpServerExchange) session.getAttribute(SESSION_ATTR_SERVER_EXCHANGE);
-        String email = (String) session.getAttribute(SESSION_ATTR_EMAIL);
-
-        if (exchange == null || email == null) {
-            authenticatedAccountResolver.closeSession();
+        Object exchangeAttr = (SrpServerExchange) session.getAttribute(SESSION_ATTR_SERVER_EXCHANGE);
+        Object emailAttr = (String) session.getAttribute(SESSION_ATTR_EMAIL);
+        if (!(exchangeAttr instanceof SrpServerExchange exchange) || !(emailAttr instanceof String email)) {
+            sessionResolver.close();
             throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.login.noSessionFound"));
         }
 
@@ -120,7 +111,7 @@ public class LoginServiceImpl implements LoginService {
         } catch (CryptoException e) {
             String message;
             if (exchange.hasTimedOut()) {
-                authenticatedAccountResolver.closeSession();
+                sessionResolver.close();
                 message = ls.t("error.login.sessionTimedOut");
             } else {
                 message = ls.t("error.login.invalidCredentials");
@@ -132,7 +123,7 @@ public class LoginServiceImpl implements LoginService {
         session.removeAttribute(SESSION_ATTR_EMAIL);
 
         Account account = accountRepository.findByEmail(email).orElseThrow(() -> {
-            authenticatedAccountResolver.closeSession();
+            sessionResolver.close();
             return new ApiException(
                     HttpStatus.BAD_REQUEST, ls.t("error.login.invalidCredentials"));
         });
@@ -143,11 +134,11 @@ public class LoginServiceImpl implements LoginService {
         TwoFactorSettingsResponse twoFactor = twoFactorService.settings(account);
 
         if (twoFactor.anyEnabled()) {
-            awaitTwoFactor(principal, serverEvidenceHex, httpRequest, httpResponse, session);
+            awaitTwoFactor(principal, serverEvidenceHex, session);
             return new LoginCompleteResponse(null, true, twoFactor);
         }
 
-        authenticatedSessionLinker.link(principal, httpRequest, httpResponse);
+        sessionResolver.link(principal);
 
         return new LoginCompleteResponse(serverEvidenceHex, false, twoFactor);
     }
@@ -155,8 +146,6 @@ public class LoginServiceImpl implements LoginService {
     private void awaitTwoFactor(
             AccountPrincipal principal,
             String serverEvidenceHex,
-            HttpServletRequest httpRequest,
-            HttpServletResponse httpResponse,
             HttpSession session) {
         session.setAttribute(
                 PendingTwoFactorAuthentication.SESSION_ATTRIBUTE,
@@ -164,7 +153,7 @@ public class LoginServiceImpl implements LoginService {
 
         List<GrantedAuthority> authorities = List.of(
                 new SimpleGrantedAuthority(PendingTwoFactorAuthenticationFilter.TWO_FACTOR_PENDING_AUTHORITY));
-        authenticatedSessionLinker.link(principal, httpRequest, httpResponse, authorities);
+        sessionResolver.link(principal, authorities);
     }
 
     private BigInteger deterministicFakeSalt(String email) {

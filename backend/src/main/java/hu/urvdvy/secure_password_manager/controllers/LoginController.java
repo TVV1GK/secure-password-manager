@@ -14,8 +14,6 @@ import hu.urvdvy.secure_password_manager.dtos.twofactor.TwoFactorRequest;
 import hu.urvdvy.secure_password_manager.dtos.twofactor.TwoFactorVerificationResponse;
 import hu.urvdvy.secure_password_manager.services.login.LoginService;
 import hu.urvdvy.secure_password_manager.services.twofactor.TwoFactorService;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
@@ -29,25 +27,20 @@ public class LoginController {
 
     @PostMapping("/init")
     public ResponseEntity<LoginInitResponse> initiateLogin(
-            @Valid @RequestBody LoginInitRequest request,
-            HttpServletRequest httpRequest) {
-        return ResponseEntity.ok(loginService.initiateLogin(request, httpRequest));
+            @Valid @RequestBody LoginInitRequest request) {
+        return ResponseEntity.ok(loginService.initiateLogin(request));
     }
 
     @PostMapping("/complete")
     public ResponseEntity<LoginCompleteResponse> completeLogin(
-            @Valid @RequestBody LoginCompleteRequest request,
-            HttpServletRequest httpRequest,
-            HttpServletResponse httpResponse) {
-        return ResponseEntity.ok(loginService.completeLogin(request, httpRequest, httpResponse));
+            @Valid @RequestBody LoginCompleteRequest request) {
+        return ResponseEntity.ok(loginService.completeLogin(request));
     }
 
     @PostMapping("/2fa")
     public ResponseEntity<TwoFactorVerificationResponse> verifyPendingLogin(
-            @Valid @RequestBody TwoFactorRequest request,
-            HttpServletRequest httpRequest,
-            HttpServletResponse httpResponse) {
+            @Valid @RequestBody TwoFactorRequest request) {
         return ResponseEntity.ok(twoFactorService.verifyPendingLogin(
-                request.type(), request.code(), httpRequest, httpResponse));
+                request.type(), request.code()));
     }
 }
