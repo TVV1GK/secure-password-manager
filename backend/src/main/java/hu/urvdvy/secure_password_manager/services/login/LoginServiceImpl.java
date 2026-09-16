@@ -24,6 +24,7 @@ import com.nimbusds.srp6.SRP6Exception;
 import com.nimbusds.srp6.SRP6ServerSession;
 
 import hu.urvdvy.secure_password_manager.configurations.security.AccountPrincipal;
+import hu.urvdvy.secure_password_manager.configurations.security.AuthenticatedAccountResolver;
 import hu.urvdvy.secure_password_manager.configurations.security.AuthenticatedSessionLinker;
 import hu.urvdvy.secure_password_manager.configurations.security.PendingTwoFactorAuthenticationFilter;
 import hu.urvdvy.secure_password_manager.dtos.login.LoginCompleteRequest;
@@ -53,6 +54,7 @@ public class LoginServiceImpl implements LoginService {
     private final AccountRepository accountRepository;
     private final SRP6CryptoParams srp6CryptoParams;
     private final AuthenticatedSessionLinker authenticatedSessionLinker;
+    private final AuthenticatedAccountResolver authenticatedAccountResolver;
     private final TwoFactorService twoFactorService;
     private final LocalizationService ls;
     private final SecureRandom secureRandom = new SecureRandom();
@@ -133,8 +135,11 @@ public class LoginServiceImpl implements LoginService {
             throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.login.invalidCredentials"));
         }
 
-        Account account = accountRepository.findById(accountId).orElseThrow(() -> new ApiException(
-                HttpStatus.BAD_REQUEST, ls.t("error.login.invalidCredentials")));
+        Account account = accountRepository.findById(accountId).orElseThrow(() -> {
+            authenticatedAccountResolver.closeSession();
+            return new ApiException(
+                HttpStatus.BAD_REQUEST, ls.t("error.login.invalidCredentials"));
+        });
 
         String serverEvidenceHex = BigIntegerUtils.toHex(serverEvidenceM2);
         AccountPrincipal principal = new AccountPrincipal(account.getId(), account.getEmail());

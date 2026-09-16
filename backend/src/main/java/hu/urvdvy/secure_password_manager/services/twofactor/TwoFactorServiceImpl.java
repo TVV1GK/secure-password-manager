@@ -97,8 +97,11 @@ public class TwoFactorServiceImpl implements TwoFactorService {
         }
 
         Account account = accountRepository.findById(pending.principal().id())
-                .orElseThrow(() -> new ApiException(
-                        HttpStatus.BAD_REQUEST, ls.t("error.twoFactor.noPendingLogin")));
+                .orElseThrow(() -> {
+                    authenticatedAccountResolver.closeSession();
+                    return new ApiException(
+                        HttpStatus.BAD_REQUEST, ls.t("error.twoFactor.noPendingLogin"));
+                });
 
         verifyCode(account, twoFactorType, code);
 
