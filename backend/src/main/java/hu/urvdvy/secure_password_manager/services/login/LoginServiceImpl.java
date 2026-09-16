@@ -11,7 +11,6 @@ import java.util.UUID;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -23,6 +22,7 @@ import com.nimbusds.srp6.SRP6CryptoParams;
 import com.nimbusds.srp6.SRP6Exception;
 import com.nimbusds.srp6.SRP6ServerSession;
 
+import hu.urvdvy.secure_password_manager.configurations.properties.SecurityProperties;
 import hu.urvdvy.secure_password_manager.configurations.security.AccountPrincipal;
 import hu.urvdvy.secure_password_manager.configurations.security.AuthenticatedAccountResolver;
 import hu.urvdvy.secure_password_manager.configurations.security.AuthenticatedSessionLinker;
@@ -57,10 +57,8 @@ public class LoginServiceImpl implements LoginService {
     private final AuthenticatedAccountResolver authenticatedAccountResolver;
     private final TwoFactorService twoFactorService;
     private final LocalizationService ls;
+    private final SecurityProperties securityProperties;
     private final SecureRandom secureRandom = new SecureRandom();
-
-    @Value("${spm.security.fake-salt-secret-key}")
-    private String fakeSaltSecretKey;
 
     @Override
     @Transactional(readOnly = true)
@@ -174,7 +172,9 @@ public class LoginServiceImpl implements LoginService {
     private BigInteger deterministicFakeSalt(String email) {
         try {
             Mac mac = Mac.getInstance(FAKE_SALT_HASH_ALGORITHM);
-            mac.init(new SecretKeySpec(fakeSaltSecretKey.getBytes(StandardCharsets.UTF_8), FAKE_SALT_HASH_ALGORITHM));
+            mac.init(new SecretKeySpec(
+                    securityProperties.fakeSaltSecretKey().getBytes(StandardCharsets.UTF_8),
+                    FAKE_SALT_HASH_ALGORITHM));
             byte[] digest = mac.doFinal(email.getBytes(StandardCharsets.UTF_8));
             return new BigInteger(1, digest);
         } catch (NoSuchAlgorithmException | InvalidKeyException e) {

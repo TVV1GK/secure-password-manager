@@ -28,10 +28,11 @@ import org.bouncycastle.openpgp.operator.jcajce.JcaPGPContentSignerBuilder;
 import org.bouncycastle.openpgp.operator.jcajce.JcaPGPDigestCalculatorProviderBuilder;
 import org.bouncycastle.openpgp.operator.jcajce.JcaPGPKeyPair;
 import org.bouncycastle.openpgp.operator.jcajce.JcePBESecretKeyEncryptorBuilder;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
+
+import hu.urvdvy.secure_password_manager.configurations.properties.PgpProperties;
 
 @Configuration
 public class PgpSigningKeyConfig {
@@ -43,12 +44,13 @@ public class PgpSigningKeyConfig {
     private static final String USER_ID = "secure-password-manager";
 
     @Bean
-    public PGPSecretKey pgpSigningKey(
-            Environment environment,
-            @Value("${spm.pgp.signing-key-file:}") String signingKeyFile,
-            @Value("${spm.pgp.signing-key-passphrase}") String signingKeyPassphrase)
+    public PGPSecretKey pgpSigningKey(Environment environment, PgpProperties pgpProperties)
             throws IOException, PGPException, NoSuchAlgorithmException, NoSuchProviderException, PGPException {
-        return pgpSigningKey(environment, signingKeyFile, DEFAULT_FILE_PATH, signingKeyPassphrase);
+        return pgpSigningKey(
+                environment,
+                pgpProperties.signingKeyFile(),
+                DEFAULT_FILE_PATH,
+                pgpProperties.signingKeyPassphrase());
     }
 
     PGPSecretKey pgpSigningKey(

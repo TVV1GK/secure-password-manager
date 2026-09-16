@@ -3,7 +3,7 @@
         {
             "name": "spm.scheduling.enabled",
             "type": "java.lang.Boolean",
-            "description": "Enable or disable scheduling."
+            "description": "Whether the scheduled housekeeping tasks are enabled."
         },
         {
             "name": "spm.mail.enabled",
@@ -17,23 +17,23 @@
         },
         {
             "name": "spm.verification.token-ttl",
-            "type": "java.lang.Long",
-            "description": "The time-to-live in milliseconds for human verification tokens."
+            "type": "java.time.Duration",
+            "description": "The time-to-live of human verification tokens."
         },
         {
             "name": "spm.verification.code-ttl",
-            "type": "java.lang.Long",
-            "description": "The time-to-live in milliseconds for email verification codes."
+            "type": "java.time.Duration",
+            "description": "The time-to-live of email verification codes."
         },
         {
             "name": "spm.verification.code-cooldown",
-            "type": "java.lang.Long",
-            "description": "The minimum delay in milliseconds between two email verification code requests for the same email."
+            "type": "java.time.Duration",
+            "description": "The minimum delay between two email verification code requests for the same email."
         },
         {
-            "name": "spm.verification.cleanup-delay",
-            "type": "java.lang.Long",
-            "description": "The delay before deleting expired verification tokens and codes."
+            "name": "spm.verification.cleanup-interval",
+            "type": "java.time.Duration",
+            "description": "The interval between deleting expired verification tokens and codes."
         },
         {
             "name": "spm.pgp.signing-key-file",
@@ -56,9 +56,9 @@
             "description": "The secret key used to key low entropy secrets. In production, this must be at least 32 bytes long."
         },
         {
-            "name": "spm.2fa.cleanup-delay",
-            "type": "java.lang.Long",
-            "description": "The delay before deleting expired two-factor authentication failed attempts."
+            "name": "spm.2fa.cleanup-interval",
+            "type": "java.time.Duration",
+            "description": "The interval between deleting expired two-factor authentication failed attempts."
         },
         {
             "name": "spm.2fa.totp.issuer",
@@ -88,7 +88,7 @@
         {
             "name": "spm.2fa.totp.attempts.max-attempts",
             "type": "java.lang.Integer",
-            "description": "How many wrong TOTP codes are tolerated before TOTP is locked."
+            "description": "The maximum number of wrong TOTP codes tolerated before TOTP is locked."
         },
         {
             "name": "spm.2fa.recovery.attempts.window",
@@ -98,7 +98,7 @@
         {
             "name": "spm.2fa.recovery.attempts.max-attempts",
             "type": "java.lang.Integer",
-            "description": "How many wrong recovery codes are tolerated before recovery codes are locked."
+            "description": "The maximum number of wrong recovery codes tolerated before recovery codes are locked."
         }
     ]
 }

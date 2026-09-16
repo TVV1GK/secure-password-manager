@@ -12,8 +12,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import hu.urvdvy.secure_password_manager.configurations.properties.SecurityProperties;
+
 public class SecretGeneratorServiceTest {
 
+    private static final String FAKE_SALT_SECRET_KEY = "a-very-strong-FAKE-SALT-SECRET-KEY-for-testing";
     private static final String SECRET_HASH_KEY = "a-very-strong-SECRET-HASH-KEY-for-testing";
     private static final String OTHER_SECRET_HASH_KEY = "another-test-secret-hash-key-long-enough";
     private static final String SHA256_OF_ABC = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
@@ -22,9 +25,13 @@ public class SecretGeneratorServiceTest {
 
     private SecretGeneratorService secretGeneratorService;
 
+    private static SecretGeneratorService serviceHashingUnder(String secretHashKey) {
+        return new SecretGeneratorService(new SecurityProperties(FAKE_SALT_SECRET_KEY, secretHashKey));
+    }
+
     @BeforeEach
     public void setUp() {
-        secretGeneratorService = new SecretGeneratorService(SECRET_HASH_KEY);
+        secretGeneratorService = serviceHashingUnder(SECRET_HASH_KEY);
     }
 
     @Test
@@ -160,7 +167,7 @@ public class SecretGeneratorServiceTest {
 
     @Test
     public void hashKeyedDependsOnTheSecretKey() {
-        SecretGeneratorService otherKeyService = new SecretGeneratorService(OTHER_SECRET_HASH_KEY);
+        SecretGeneratorService otherKeyService = serviceHashingUnder(OTHER_SECRET_HASH_KEY);
 
         assertNotEquals(secretGeneratorService.hashKeyed("123456"), otherKeyService.hashKeyed("123456"),
                 "The same value must not hash to the same digest under another key, otherwise the digest "
@@ -195,7 +202,7 @@ public class SecretGeneratorServiceTest {
 
     @Test
     public void hashKeyedMatchesRejectsADigestMadeWithAnotherSecretKey() {
-        String otherKeyDigest = new SecretGeneratorService(OTHER_SECRET_HASH_KEY).hashKeyed("123456");
+        String otherKeyDigest = serviceHashingUnder(OTHER_SECRET_HASH_KEY).hashKeyed("123456");
 
         assertFalse(secretGeneratorService.hashKeyedMatches("123456", otherKeyDigest),
                 "A digest produced under another key must never be accepted.");

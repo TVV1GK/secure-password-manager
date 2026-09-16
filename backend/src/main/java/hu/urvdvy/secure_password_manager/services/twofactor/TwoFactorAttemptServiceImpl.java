@@ -5,7 +5,6 @@ import java.time.Instant;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -69,7 +68,7 @@ public class TwoFactorAttemptServiceImpl implements TwoFactorAttemptService {
         twoFactorFailedAttemptRepository.deleteAllByAccount(account);
     }
 
-    @Scheduled(fixedDelayString = "${spm.2fa.cleanup-delay}")
+    @Override
     @Transactional
     public void deleteExpiredFailedAttempts() {
         TwoFactorType[] types = TwoFactorType.values();

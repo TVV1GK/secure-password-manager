@@ -10,4 +10,6 @@ public abstract class EmailVerificationCodeService extends HumanVerificationMeth
     public abstract void requestCode(String rawToken);
 
     public abstract void validateCode(String rawToken, String code);
+
+    public abstract void deleteExpiredCodes();
 }

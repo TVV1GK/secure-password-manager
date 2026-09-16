@@ -1,15 +1,13 @@
 package hu.urvdvy.secure_password_manager.services.verification;
 
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import hu.urvdvy.secure_password_manager.configurations.properties.VerificationProperties;
 import hu.urvdvy.secure_password_manager.entities.VerificationToken;
 import hu.urvdvy.secure_password_manager.entities.VerificationTokenMethod;
 import hu.urvdvy.secure_password_manager.exceptions.AllMethodsDisabledException;
@@ -28,9 +26,7 @@ public class VerificationTokenServiceImpl implements VerificationTokenService {
     private final VerificationTokenRepository verificationTokenRepository;
     private final VerificationTokenMethodRepository verificationTokenMethodRepository;
     private final SecretGeneratorService secretGeneratorService;
-
-    @Value("${spm.verification.token-ttl}")
-    private long tokenTtl;
+    private final VerificationProperties verificationProperties;
 
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -41,7 +37,7 @@ public class VerificationTokenServiceImpl implements VerificationTokenService {
         VerificationToken token = VerificationToken.builder()
                 .tokenHash(secretGeneratorService.hash(rawToken))
                 .accessKey(accessKey)
-                .expiresAt(Instant.now().plus(tokenTtl, ChronoUnit.MILLIS))
+                .expiresAt(Instant.now().plus(verificationProperties.tokenTtl()))
                 .build();
         VerificationToken savedToken = verificationTokenRepository.save(token);
 
@@ -104,11 +100,10 @@ public class VerificationTokenServiceImpl implements VerificationTokenService {
         return verificationTokenMethodRepository.save(tokenMethod);
     }
 
-    @Scheduled(fixedDelayString = "${spm.verification.cleanup-delay}")
+    @Override
     @Transactional
     public void deleteExpiredTokens() {
-        Instant now = Instant.now();
-        verificationTokenRepository.deleteAllByExpiresAtBefore(now);
+        verificationTokenRepository.deleteAllByExpiresAtBefore(Instant.now());
     }
 
     private <P> boolean createTokenMethod(VerificationToken token, VerificationRequest<P> verification) {

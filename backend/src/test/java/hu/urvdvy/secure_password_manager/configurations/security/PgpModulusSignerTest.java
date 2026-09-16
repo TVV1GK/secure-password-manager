@@ -11,6 +11,7 @@ import org.bouncycastle.openpgp.PGPOnePassSignature;
 import org.bouncycastle.openpgp.PGPOnePassSignatureList;
 import org.bouncycastle.openpgp.PGPPublicKey;
 import org.bouncycastle.openpgp.PGPPublicKeyRing;
+import org.bouncycastle.openpgp.PGPSecretKey;
 import org.bouncycastle.openpgp.PGPSignature;
 import org.bouncycastle.openpgp.PGPSignatureList;
 import org.bouncycastle.openpgp.PGPUtil;
@@ -24,8 +25,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
+import hu.urvdvy.secure_password_manager.configurations.properties.PgpProperties;
 import hu.urvdvy.secure_password_manager.services.pgp.PgpSignerService;
 
 public class PgpModulusSignerTest {
@@ -33,6 +34,7 @@ public class PgpModulusSignerTest {
     private static final String USER_ID = "secure-password-manager-test";
     private static final String PASSPHRASE = "correct-horse-battery-staple";
 
+    private PGPSecretKey signingKey;
     private PgpSignerService signer;
 
     @BeforeAll
@@ -44,9 +46,8 @@ public class PgpModulusSignerTest {
 
     @BeforeEach
     public void setUp() throws Exception {
-        signer = new PgpSignerService(
-                PgpSigningKeyConfig.generateSigningKey(PASSPHRASE, USER_ID));
-        ReflectionTestUtils.setField(signer, "signingKeyPassphrase", PASSPHRASE);
+        signingKey = PgpSigningKeyConfig.generateSigningKey(PASSPHRASE, USER_ID);
+        signer = new PgpSignerService(signingKey, new PgpProperties(null, PASSPHRASE));
     }
 
     @Test
@@ -130,9 +131,11 @@ public class PgpModulusSignerTest {
 
     @Test
     public void signAndArmorThrowsApiExceptionWhenThePassphraseIsWrong() {
-        ReflectionTestUtils.setField(signer, "signingKeyPassphrase", "the-wrong-passphrase");
+        PgpSignerService signerWithAWrongPassphrase = new PgpSignerService(
+                signingKey, new PgpProperties(null, "the-wrong-passphrase"));
 
-        PGPException exception = assertThrows(PGPException.class, () -> signer.signAndArmor("payload", "file.txt"));
+        PGPException exception = assertThrows(PGPException.class,
+                () -> signerWithAWrongPassphrase.signAndArmor("payload", "file.txt"));
         assertTrue(exception.getMessage().contains("checksum mismatch"),
                 "Expected message to contain 'checksum mismatch' but was: " + exception.getMessage());
     }

@@ -12,8 +12,9 @@ import java.util.Objects;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+
+import hu.urvdvy.secure_password_manager.configurations.properties.SecurityProperties;
 
 @Service
 public class SecretGeneratorService {
@@ -24,8 +25,8 @@ public class SecretGeneratorService {
     private final SecureRandom secureRandom = new SecureRandom();
     private final byte[] secretHashKey;
 
-    public SecretGeneratorService(@Value("${spm.security.secret-hash-key}") String secretHashKey) {
-        this.secretHashKey = secretHashKey.getBytes(StandardCharsets.UTF_8);
+    public SecretGeneratorService(SecurityProperties securityProperties) {
+        this.secretHashKey = securityProperties.secretHashKey().getBytes(StandardCharsets.UTF_8);
     }
 
     public String generateEncodedSecret(int byteCount) {

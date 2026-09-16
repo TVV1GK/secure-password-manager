@@ -1,25 +1,44 @@
 package hu.urvdvy.secure_password_manager.configurations.security;
 
+import java.util.ArrayList;
 import java.util.List;
 
+import static org.apache.commons.lang3.StringUtils.isBlank;
+import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 import org.springframework.core.env.Environment;
-import org.springframework.util.StringUtils;
+
+import hu.urvdvy.secure_password_manager.configurations.properties.PgpProperties;
+import hu.urvdvy.secure_password_manager.configurations.properties.SecurityProperties;
 
 @Configuration
 @Profile("prod")
 public class ProdSecretsConfig {
 
-    private static final List<String> REQUIRED_SECRETS = List.of(
-            "spm.pgp.signing-key-passphrase",
-            "spm.security.fake-salt-secret-key",
-            "spm.security.secret-hash-key",
+    private static final int MINIMUM_SECRET_LENGTH = 32;
+
+    private static final List<String> REQUIRED_PREDEFINED_SECRETS = List.of(
             "spring.security.user.password");
 
-    public ProdSecretsConfig(Environment environment) {
-        List<String> emptySecrets = REQUIRED_SECRETS.stream()
-                .filter(secret -> !isSet(environment, secret))
+    public ProdSecretsConfig(
+            Environment environment,
+            PgpProperties pgpProperties,
+            SecurityProperties securityProperties) {
+        List<RequiredSecret> requiredSecrets = new ArrayList<>(List.of(
+                RequiredSecret.of(PgpProperties.class, "signing-key-passphrase",
+                        pgpProperties.signingKeyPassphrase()),
+                RequiredSecret.of(SecurityProperties.class, "fake-salt-secret-key",
+                        securityProperties.fakeSaltSecretKey()),
+                RequiredSecret.of(SecurityProperties.class, "secret-hash-key",
+                        securityProperties.secretHashKey())));
+        requiredSecrets.addAll(REQUIRED_PREDEFINED_SECRETS.stream()
+                .map(name -> RequiredSecret.named(name, environment.getProperty(name)))
+                .toList());
+
+        List<String> emptySecrets = requiredSecrets.stream()
+                .filter(secret -> secret.hasBlankValue())
+                .map(secret -> secret.name())
                 .toList();
 
         if (!emptySecrets.isEmpty()) {
@@ -28,22 +47,37 @@ public class ProdSecretsConfig {
                             + String.join(", ", emptySecrets) + ".");
         }
 
-        List<String> shortSecrets = REQUIRED_SECRETS.stream()
-                .filter(secret -> environment.getProperty(secret).length() < 32)
+        List<String> shortSecrets = requiredSecrets.stream()
+                .filter(secret -> secret.isTooShort())
+                .map(secret -> secret.name())
                 .toList();
 
         if (!shortSecrets.isEmpty()) {
             throw new SecurityException(
-                    "The following properties must be set to a value of at least 32 characters in the prod profile: "
-                            + String.join(", ", shortSecrets) + ".");
+                    "The following properties must be set to a value of at least " + MINIMUM_SECRET_LENGTH
+                            + " characters in the prod profile: " + String.join(", ", shortSecrets) + ".");
         }
     }
 
-    private static boolean isSet(Environment environment, String name) {
-        try {
-            return StringUtils.hasText(environment.getProperty(name));
-        } catch (IllegalArgumentException _) {
-            return false;
+    private record RequiredSecret(String name, String value) {
+
+        static RequiredSecret of(Class<?> propertiesType, String accessorName, String value) {
+            ConfigurationProperties properties = propertiesType.getAnnotation(ConfigurationProperties.class);
+            String prefix = properties == null ? "" : properties.prefix();
+
+            return new RequiredSecret((prefix.isEmpty() ? "" : prefix + ".") + accessorName, value);
+        }
+
+        static RequiredSecret named(String name, String value) {
+            return new RequiredSecret(name, value);
+        }
+
+        boolean hasBlankValue() {
+            return isBlank(value);
+        }
+
+        boolean isTooShort() {
+            return value != null && value.length() < MINIMUM_SECRET_LENGTH;
         }
     }
 }

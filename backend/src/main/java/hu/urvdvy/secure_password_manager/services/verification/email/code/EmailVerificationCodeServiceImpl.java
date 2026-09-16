@@ -2,16 +2,14 @@ package hu.urvdvy.secure_password_manager.services.verification.email.code;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import java.util.Map;
 import java.util.Objects;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import hu.urvdvy.secure_password_manager.configurations.properties.VerificationProperties;
 import hu.urvdvy.secure_password_manager.entities.EmailVerificationCode;
 import hu.urvdvy.secure_password_manager.entities.EmailVerificationCodeProperties;
 import hu.urvdvy.secure_password_manager.entities.VerificationTokenMethod;
@@ -41,12 +39,7 @@ public class EmailVerificationCodeServiceImpl extends EmailVerificationCodeServi
     private final MailerService mailerService;
     private final SecretGeneratorService secretGeneratorService;
     private final LocalizationService ls;
-
-    @Value("${spm.verification.code-ttl}")
-    private long codeTtl;
-
-    @Value("${spm.verification.code-cooldown}")
-    private long codeCooldown;
+    private final VerificationProperties verificationProperties;
 
     // EmailVerificationCodeService methods
 
@@ -79,9 +72,10 @@ public class EmailVerificationCodeServiceImpl extends EmailVerificationCodeServi
                 .orElse(null);
 
         if (existingCode != null) {
-            long elapsed = Duration.between(existingCode.getCreatedAt(), now).toMillis();
-            if (elapsed < codeCooldown) {
-                long retryAfterMilliseconds = codeCooldown - elapsed;
+            Duration elapsed = Duration.between(existingCode.getCreatedAt(), now);
+            Duration cooldown = verificationProperties.codeCooldown();
+            if (elapsed.compareTo(cooldown) < 0) {
+                long retryAfterMilliseconds = cooldown.minus(elapsed).toMillis();
                 long retryAfterSeconds = Math.max(1L, (retryAfterMilliseconds + 999L) / 1000L);
                 throw new EmailVerificationCodeCooldownException(
                         ls.t("error.verification.email.code.cooldown", retryAfterSeconds), retryAfterMilliseconds);
@@ -92,14 +86,14 @@ public class EmailVerificationCodeServiceImpl extends EmailVerificationCodeServi
         EmailVerificationCode newCode = EmailVerificationCode.builder()
                 .email(email)
                 .codeHash(secretGeneratorService.hashKeyed(code))
-                .expiresAt(now.plus(codeTtl, ChronoUnit.MILLIS))
+                .expiresAt(now.plus(verificationProperties.codeTtl()))
                 .build();
         emailVerificationCodeRepository.save(newCode);
 
         try {
             Map<String, Object> templateModel = Map.of(
                     "code", code,
-                    "codeTtlInMinutes", Duration.ofMillis(codeTtl).toMinutes());
+                    "codeTtlInMinutes", verificationProperties.codeTtl().toMinutes());
             mailerService.sendTemplate(
                     email,
                     ls.t("email.verification.code.subject"),
@@ -196,12 +190,11 @@ public class EmailVerificationCodeServiceImpl extends EmailVerificationCodeServi
         }
     }
 
-    @Scheduled(fixedDelayString = "${spm.verification.cleanup-delay}")
+    @Override
     @Transactional
     public void deleteExpiredCodes() {
         if (mailerService.isEnabled()) {
-            Instant now = Instant.now();
-            emailVerificationCodeRepository.deleteAllByExpiresAtBefore(now);
+            emailVerificationCodeRepository.deleteAllByExpiresAtBefore(Instant.now());
         }
     }
 

@@ -24,4 +24,6 @@ public interface VerificationTokenService {
     List<VerificationTokenMethod> requireAllNonExpiredTokenMethods(String rawToken) throws EntityNotFoundException;
 
     VerificationTokenMethod markVerified(String rawToken, String methodName) throws EntityNotFoundException;
+
+    void deleteExpiredTokens();
 }

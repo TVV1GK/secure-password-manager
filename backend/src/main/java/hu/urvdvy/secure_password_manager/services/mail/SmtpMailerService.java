@@ -2,12 +2,12 @@ package hu.urvdvy.secure_password_manager.services.mail;
 
 import java.util.Map;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.MailException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 
+import hu.urvdvy.secure_password_manager.configurations.properties.MailProperties;
 import hu.urvdvy.secure_password_manager.exceptions.FailedMailingException;
 import hu.urvdvy.secure_password_manager.services.mail.template.TemplateRendererService;
 import jakarta.mail.MessagingException;
@@ -25,16 +25,11 @@ public class SmtpMailerService implements MailerService {
 
     private final JavaMailSender mailSender;
     private final TemplateRendererService templateRendererService;
-
-    @Value("${spm.mail.enabled}")
-    private boolean isEnabled;
-
-    @Value("${spm.mail.from}")
-    private String fromAddress;
+    private final MailProperties mailProperties;
 
     @Override
     public boolean isEnabled() {
-        return isEnabled;
+        return mailProperties.enabled();
     }
 
     @Override
@@ -51,7 +46,7 @@ public class SmtpMailerService implements MailerService {
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
-            helper.setFrom(fromAddress);
+            helper.setFrom(mailProperties.from());
             helper.setTo(toAddress);
             helper.setSubject(subject);
             helper.setText(plainTextContent, htmlContent);

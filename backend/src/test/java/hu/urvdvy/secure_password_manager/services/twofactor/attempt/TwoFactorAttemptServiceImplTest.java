@@ -40,7 +40,8 @@ public class TwoFactorAttemptServiceImplTest {
     private static final UUID ACCOUNT_ID = UUID.randomUUID();
     private static final TwoFactorAttemptProperties POLICIES = new TwoFactorAttemptProperties(
             new Attempts(new TwoFactorAttemptPolicy(Duration.ofSeconds(30), 5)),
-            new Attempts(new TwoFactorAttemptPolicy(Duration.ofMinutes(10), 5)));
+            new Attempts(new TwoFactorAttemptPolicy(Duration.ofMinutes(10), 5)),
+            Duration.ofDays(1));
 
     @Mock
     private TwoFactorFailedAttemptRepository twoFactorAttemptRepository;

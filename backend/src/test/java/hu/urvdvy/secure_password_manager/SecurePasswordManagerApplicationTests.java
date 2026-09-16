@@ -7,18 +7,20 @@ import java.nio.file.Path;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
+
+import hu.urvdvy.secure_password_manager.configurations.properties.PgpProperties;
 
 @SpringBootTest
 @ActiveProfiles("test")
 @TestPropertySource("classpath:application-test.properties")
 class SecurePasswordManagerApplicationTests {
 
-	@Value("${spm.pgp.signing-key-file:}")
-	private String signingKeyFile;
+    @Autowired
+	private PgpProperties pgpProperties;
 
 	@Test
 	public void contextLoads() {
@@ -26,6 +28,7 @@ class SecurePasswordManagerApplicationTests {
 
 	@AfterEach
 	public void deleteTheSigningKeyGeneratedForTheTestProfile() {
+		String signingKeyFile = pgpProperties.signingKeyFile();
 		if (signingKeyFile == null || signingKeyFile.isBlank()) {
 			return;
 		}

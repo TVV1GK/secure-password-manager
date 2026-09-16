@@ -5,8 +5,12 @@ import org.springframework.context.annotation.Configuration;
 
 @Configuration
 @EnableConfigurationProperties({
+        MailProperties.class,
+        PgpProperties.class,
+        SecurityProperties.class,
         TotpProperties.class,
-        TwoFactorAttemptProperties.class
+        TwoFactorAttemptProperties.class,
+        VerificationProperties.class
 })
 public class PropertiesConfig {
 }

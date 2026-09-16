@@ -22,6 +22,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import hu.urvdvy.secure_password_manager.configurations.properties.SecurityProperties;
 import hu.urvdvy.secure_password_manager.entities.Account;
 import hu.urvdvy.secure_password_manager.entities.TwoFactorRecoveryCode;
 import hu.urvdvy.secure_password_manager.repositories.TwoFactorRecoveryCodeRepository;
@@ -31,6 +32,7 @@ import hu.urvdvy.secure_password_manager.services.twofactor.recoverycode.Recover
 @ExtendWith(MockitoExtension.class)
 public class RecoveryCodeServiceImplTest {
 
+    private static final String FAKE_SALT_SECRET_KEY = "a-very-strong-FAKE-SALT-SECRET-KEY-for-testing";
     public static final String SECRET_HASH_KEY = "a-very-strong-SECRET-HASH-KEY-for-testing";
     private static final Pattern RECOVERY_CODE_SHAPE = Pattern.compile("[A-HJ-NP-Z0-9]{8}");
     private static final Pattern CONTAINS_A_LETTER = Pattern.compile(".*[A-HJ-NP-Z].*");
@@ -38,7 +40,8 @@ public class RecoveryCodeServiceImplTest {
     @Mock
     private TwoFactorRecoveryCodeRepository twoFactorRecoveryCodeRepository;
 
-    private final SecretGeneratorService secretGeneratorService = new SecretGeneratorService(SECRET_HASH_KEY);
+    private final SecretGeneratorService secretGeneratorService = new SecretGeneratorService(
+            new SecurityProperties(FAKE_SALT_SECRET_KEY, SECRET_HASH_KEY));
     private final List<TwoFactorRecoveryCode> stored = new ArrayList<>();
 
     private Account account;

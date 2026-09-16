@@ -22,9 +22,9 @@ import org.bouncycastle.openpgp.PGPSignatureSubpacketGenerator;
 import org.bouncycastle.openpgp.operator.jcajce.JcaKeyFingerprintCalculator;
 import org.bouncycastle.openpgp.operator.jcajce.JcaPGPContentSignerBuilder;
 import org.bouncycastle.openpgp.operator.jcajce.JcePBESecretKeyDecryptorBuilder;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import hu.urvdvy.secure_password_manager.configurations.properties.PgpProperties;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -32,9 +32,7 @@ import lombok.RequiredArgsConstructor;
 public class PgpSignerService {
 
     private final PGPSecretKey signingKey;
-
-    @Value("${spm.pgp.signing-key-passphrase}")
-    private String signingKeyPassphrase;
+    private final PgpProperties pgpProperties;
 
     public String signAndArmor(String payload, String fileName) throws PGPException, IOException {
         Objects.requireNonNull(payload, "Payload must not be null");
@@ -43,7 +41,7 @@ public class PgpSignerService {
         PGPPrivateKey privateKey = signingKey.extractPrivateKey(
                 new JcePBESecretKeyDecryptorBuilder()
                         .setProvider(BouncyCastleProvider.PROVIDER_NAME)
-                        .build(signingKeyPassphrase.toCharArray()));
+                        .build(pgpProperties.signingKeyPassphrase().toCharArray()));
         PGPPublicKey publicKey = signingKey.getPublicKey();
 
         PGPSignatureGenerator signatureGenerator = new PGPSignatureGenerator(

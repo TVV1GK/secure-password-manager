@@ -14,6 +14,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.mock.env.MockEnvironment;
 
+import hu.urvdvy.secure_password_manager.configurations.properties.PgpProperties;
+
 public class PgpSigningKeyConfigTest {
 
     private static final String DEFAULT_FILE_PATH = "test-pgp-signing-key.asc";
@@ -40,7 +42,7 @@ public class PgpSigningKeyConfigTest {
         environment.setActiveProfiles("dev");
 
         PGPSecretKey generatedKey = config.pgpSigningKey(
-                environment, keyPath.toString(), PASSPHRASE);
+                environment, new PgpProperties(keyPath.toString(), PASSPHRASE));
 
         assertNotNull(generatedKey);
         assertTrue(Files.exists(keyPath), "The generated key must be persisted to disk.");
@@ -54,10 +56,10 @@ public class PgpSigningKeyConfigTest {
         environment.setActiveProfiles("dev");
 
         PGPSecretKey firstKey = config.pgpSigningKey(
-                environment, keyPath.toString(), PASSPHRASE);
+                environment, new PgpProperties(keyPath.toString(), PASSPHRASE));
 
         PGPSecretKey reloadedKey = config.pgpSigningKey(
-                environment, keyPath.toString(), PASSPHRASE);
+                environment, new PgpProperties(keyPath.toString(), PASSPHRASE));
 
         assertArrayEquals(
                 firstKey.getPublicKey().getFingerprint(),
@@ -71,13 +73,13 @@ public class PgpSigningKeyConfigTest {
         MockEnvironment devEnvironment = new MockEnvironment();
         devEnvironment.setActiveProfiles("dev");
         PGPSecretKey generatedKey = config.pgpSigningKey(
-                devEnvironment, keyPath.toString(), PASSPHRASE);
+                devEnvironment, new PgpProperties(keyPath.toString(), PASSPHRASE));
 
         MockEnvironment prodEnvironment = new MockEnvironment();
         prodEnvironment.setActiveProfiles("prod");
 
         PGPSecretKey loadedKey = config.pgpSigningKey(
-                prodEnvironment, keyPath.toString(), PASSPHRASE);
+                prodEnvironment, new PgpProperties(keyPath.toString(), PASSPHRASE));
 
         assertArrayEquals(
                 generatedKey.getPublicKey().getFingerprint(),
