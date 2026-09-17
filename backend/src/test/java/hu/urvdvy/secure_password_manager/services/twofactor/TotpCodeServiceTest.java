@@ -27,6 +27,7 @@ public class TotpCodeServiceTest {
     private static final Duration LOGIN_TIMEOUT = Duration.ofMinutes(15);
     private static final String FAKE_SALT_SECRET_KEY = "a-very-strong-FAKE-SALT-SECRET-KEY-for-testing";
     private static final String SECRET_HASH_KEY = "a-very-strong-SECRET-HASH-KEY-for-testing";
+    private static final String SECRET_ENCRYPTION_KEY = "a-very-strong-SECRET-ENCRYPTION-KEY-for-testing";
     private static final String ISSUER = "Secure Password Manager";
     private static final Duration TIME_STEP = Duration.ofSeconds(30);
     private static final int DIGITS = 6;
@@ -35,7 +36,8 @@ public class TotpCodeServiceTest {
         return new TotpCodeService(
                 new TotpProperties(ISSUER),
                 new SecretGeneratorService(
-                        new SecurityProperties(LOGIN_TIMEOUT, FAKE_SALT_SECRET_KEY, SECRET_HASH_KEY)));
+                        new SecurityProperties(LOGIN_TIMEOUT, FAKE_SALT_SECRET_KEY, SECRET_HASH_KEY,
+                                SECRET_ENCRYPTION_KEY)));
     }
 
     private static String hotp(byte[] key, long counter) throws Exception {
@@ -105,14 +107,16 @@ public class TotpCodeServiceTest {
     }
 
     @Test
-    public void aCodeThatOnlyDiffersFromTheValidOneByALeadingZeroIsRejected() throws Exception {
+    public void rejectsACodeThatOnlyCarriesTheSameNumberAsTheValidOne() throws Exception {
         TotpCodeService service = service();
         String validCode = codeAt(Instant.now(), secretOf());
-        String sameNumberWithALeadingZero = "0" + validCode.substring(1);
+        String sameNumberWrittenDifferently = validCode.startsWith("0")
+                ? validCode.substring(1)
+                : "0" + validCode;
 
-        assertFalse(service.verify(secretOf(), sameNumberWithALeadingZero),
-                "Only the exact digits of the code the client derived may verify, " + sameNumberWithALeadingZero
-                        + " is not that code when it differs from " + validCode + ".");
+        assertFalse(service.verify(secretOf(), sameNumberWrittenDifferently),
+                "Only the exact digits of the code the client derived may verify, " + sameNumberWrittenDifferently
+                        + " carries the same number as " + validCode + " but is not that code.");
     }
 
     @Test

@@ -31,7 +31,9 @@ public class ProdSecretsConfig {
                 RequiredSecret.of(SecurityProperties.class, "fake-salt-secret-key",
                         securityProperties.fakeSaltSecretKey()),
                 RequiredSecret.of(SecurityProperties.class, "secret-hash-key",
-                        securityProperties.secretHashKey())));
+                        securityProperties.secretHashKey()),
+                RequiredSecret.of(SecurityProperties.class, "secret-encryption-key",
+                        securityProperties.secretEncryptionKey())));
         requiredSecrets.addAll(REQUIRED_PREDEFINED_SECRETS.stream()
                 .map(name -> RequiredSecret.named(name, environment.getProperty(name)))
                 .toList());

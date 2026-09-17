@@ -10,7 +10,8 @@ public record SecurityProperties(
 
         Duration loginTimeout,
         String fakeSaltSecretKey,
-        String secretHashKey
+        String secretHashKey,
+        String secretEncryptionKey
 ) {
     public SecurityProperties {
         if (loginTimeout == null || loginTimeout.isZero() || loginTimeout.isNegative()) {
@@ -18,6 +19,7 @@ public record SecurityProperties(
         }
         requireSecret(fakeSaltSecretKey, "fake salt secret key");
         requireSecret(secretHashKey, "secret hash key");
+        requireSecret(secretEncryptionKey, "secret encryption key");
     }
 
     private static void requireSecret(String secret, String name) {

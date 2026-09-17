@@ -26,6 +26,7 @@ public class ProdSecretsConfigTest {
     private static final String PGP_SIGNING_KEY_PASSPHRASE = "spm.pgp.signing-key-passphrase";
     private static final String FAKE_SALT_SECRET_KEY = "spm.security.fake-salt-secret-key";
     private static final String SECRET_HASH_KEY = "spm.security.secret-hash-key";
+    private static final String SECRET_ENCRYPTION_KEY = "spm.security.secret-encryption-key";
     private static final String LOGIN_TIMEOUT = "spm.security.login-timeout";
     private static final String LOGIN_TIMEOUT_VALUE = "15m";
     private static final String PREDEFINED_USER_PASSWORD = "spring.security.user.password";
@@ -33,6 +34,7 @@ public class ProdSecretsConfigTest {
             PGP_SIGNING_KEY_PASSPHRASE,
             FAKE_SALT_SECRET_KEY,
             SECRET_HASH_KEY,
+            SECRET_ENCRYPTION_KEY,
             PREDEFINED_USER_PASSWORD);
     private static final String SECRET = "a-very-very-long-random-secret-of-the-prod-profile";
     private static final String SHORT_SECRET = "a-short-secret";
@@ -108,6 +110,7 @@ public class ProdSecretsConfigTest {
         withoutTheUserPassword.setProperty(PGP_SIGNING_KEY_PASSPHRASE, SECRET);
         withoutTheUserPassword.setProperty(FAKE_SALT_SECRET_KEY, SECRET);
         withoutTheUserPassword.setProperty(SECRET_HASH_KEY, SECRET);
+        withoutTheUserPassword.setProperty(SECRET_ENCRYPTION_KEY, SECRET);
 
         SecurityException e = assertThrows(SecurityException.class,
                 () -> prodSecretsConfig(withoutTheUserPassword),
@@ -135,6 +138,7 @@ public class ProdSecretsConfigTest {
                 PGP_SIGNING_KEY_PASSPHRASE, SECRET,
                 FAKE_SALT_SECRET_KEY, "   ",
                 SECRET_HASH_KEY, SECRET,
+                SECRET_ENCRYPTION_KEY, SECRET,
                 PREDEFINED_USER_PASSWORD, SECRET))) {
 
             Throwable failure = assertThrows(Exception.class, context::refresh);
@@ -150,6 +154,7 @@ public class ProdSecretsConfigTest {
                 PGP_SIGNING_KEY_PASSPHRASE, SHORT_SECRET,
                 FAKE_SALT_SECRET_KEY, SECRET,
                 SECRET_HASH_KEY, SECRET,
+                SECRET_ENCRYPTION_KEY, SECRET,
                 PREDEFINED_USER_PASSWORD, SECRET))) {
 
             Throwable failure = assertThrows(Exception.class, context::refresh);
@@ -169,6 +174,7 @@ public class ProdSecretsConfigTest {
                 PGP_SIGNING_KEY_PASSPHRASE, SECRET,
                 FAKE_SALT_SECRET_KEY, SECRET,
                 SECRET_HASH_KEY, SECRET,
+                SECRET_ENCRYPTION_KEY, SECRET,
                 PREDEFINED_USER_PASSWORD, SECRET))) {
 
             assertDoesNotThrow(context::refresh,
@@ -190,7 +196,8 @@ public class ProdSecretsConfigTest {
                 new SecurityProperties(
                         DurationStyle.detectAndParse(LOGIN_TIMEOUT_VALUE),
                         environment.getProperty(FAKE_SALT_SECRET_KEY),
-                        environment.getProperty(SECRET_HASH_KEY)));
+                        environment.getProperty(SECRET_HASH_KEY),
+                        environment.getProperty(SECRET_ENCRYPTION_KEY)));
     }
 
     private AnnotationConfigApplicationContext prodContext(Map<String, Object> secrets) {

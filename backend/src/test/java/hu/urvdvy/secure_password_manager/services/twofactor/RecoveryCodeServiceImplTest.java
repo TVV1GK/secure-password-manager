@@ -36,6 +36,7 @@ public class RecoveryCodeServiceImplTest {
     private static final Duration LOGIN_TIMEOUT = Duration.ofMinutes(15);
     private static final String FAKE_SALT_SECRET_KEY = "a-very-strong-FAKE-SALT-SECRET-KEY-for-testing";
     public static final String SECRET_HASH_KEY = "a-very-strong-SECRET-HASH-KEY-for-testing";
+    private static final String SECRET_ENCRYPTION_KEY = "a-very-strong-SECRET-ENCRYPTION-KEY-for-testing";
     private static final Pattern RECOVERY_CODE_SHAPE = Pattern.compile("[A-HJ-NP-Z0-9]{8}");
     private static final Pattern CONTAINS_A_LETTER = Pattern.compile(".*[A-HJ-NP-Z].*");
 
@@ -43,7 +44,7 @@ public class RecoveryCodeServiceImplTest {
     private TwoFactorRecoveryCodeRepository twoFactorRecoveryCodeRepository;
 
     private final SecretGeneratorService secretGeneratorService = new SecretGeneratorService(
-            new SecurityProperties(LOGIN_TIMEOUT, FAKE_SALT_SECRET_KEY, SECRET_HASH_KEY));
+            new SecurityProperties(LOGIN_TIMEOUT, FAKE_SALT_SECRET_KEY, SECRET_HASH_KEY, SECRET_ENCRYPTION_KEY));
     private final List<TwoFactorRecoveryCode> stored = new ArrayList<>();
 
     private Account account;

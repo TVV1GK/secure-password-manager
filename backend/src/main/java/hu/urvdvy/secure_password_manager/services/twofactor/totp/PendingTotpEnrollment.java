@@ -4,7 +4,7 @@ import java.io.Serializable;
 
 public record PendingTotpEnrollment(
 
-        String secret
+        String encryptedSecret
 ) implements Serializable {
 
     public static final String SESSION_ATTRIBUTE = "spm.twoFactor.totp.pendingEnrollment";

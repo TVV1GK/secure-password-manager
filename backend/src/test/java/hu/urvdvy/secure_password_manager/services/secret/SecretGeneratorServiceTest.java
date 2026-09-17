@@ -20,6 +20,7 @@ public class SecretGeneratorServiceTest {
     private static final Duration LOGIN_TIMEOUT = Duration.ofMinutes(15);
     private static final String FAKE_SALT_SECRET_KEY = "a-very-strong-FAKE-SALT-SECRET-KEY-for-testing";
     private static final String SECRET_HASH_KEY = "a-very-strong-SECRET-HASH-KEY-for-testing";
+    private static final String SECRET_ENCRYPTION_KEY = "a-very-strong-SECRET-ENCRYPTION-KEY-for-testing";
     private static final String OTHER_SECRET_HASH_KEY = "another-test-secret-hash-key-long-enough";
     private static final String SHA256_OF_ABC = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
     private static final String SHA256_OF_123456 = "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92";
@@ -29,7 +30,7 @@ public class SecretGeneratorServiceTest {
 
     private static SecretGeneratorService serviceHashingUnder(String secretHashKey) {
         return new SecretGeneratorService(
-                new SecurityProperties(LOGIN_TIMEOUT, FAKE_SALT_SECRET_KEY, secretHashKey));
+                new SecurityProperties(LOGIN_TIMEOUT, FAKE_SALT_SECRET_KEY, secretHashKey, SECRET_ENCRYPTION_KEY));
     }
 
     @BeforeEach

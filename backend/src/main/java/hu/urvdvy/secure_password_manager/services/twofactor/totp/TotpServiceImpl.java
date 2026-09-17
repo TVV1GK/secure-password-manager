@@ -25,6 +25,7 @@ public class TotpServiceImpl implements TotpService {
     private final AccountRepository accountRepository;
     private final TwoFactorService twoFactorService;
     private final TotpCodeService totpCodeService;
+    private final TotpSecretProtectorService totpSecretProtector;
     private final SessionResolver sessionResolver;
     private final AuthenticatedAccountResolver authenticatedAccountResolver;
     private final LocalizationService ls;
@@ -35,14 +36,14 @@ public class TotpServiceImpl implements TotpService {
         HttpSession session = sessionResolver.requireSession();
         Account account = authenticatedAccountResolver.require();
 
-        if (account.getTotpSecret() != null) {
+        if (account.getEncryptedTotpSecret() != null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.twoFactor.totp.alreadyEnabled"));
         }
 
         TotpEnrollment enrollment = totpCodeService.generateEnrollment(account.getEmail());
         session.setAttribute(
             PendingTotpEnrollment.SESSION_ATTRIBUTE,
-            new PendingTotpEnrollment(enrollment.secret()));
+            new PendingTotpEnrollment(totpSecretProtector.protect(account, enrollment.secret())));
 
         return new TotpEnrollmentResponse(
                 enrollment.secret(),
@@ -57,7 +58,8 @@ public class TotpServiceImpl implements TotpService {
         HttpSession session = sessionResolver.requireSession();
         Account account = authenticatedAccountResolver.require();
 
-        if (account.getTotpSecret() != null) {
+        if (account.getEncryptedTotpSecret() != null) {
+            session.removeAttribute(PendingTotpEnrollment.SESSION_ATTRIBUTE);
             throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.twoFactor.totp.alreadyEnabled"));
         }
 
@@ -66,11 +68,12 @@ public class TotpServiceImpl implements TotpService {
             throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.twoFactor.totp.enrollmentNotStarted"));
         }
 
-        if (!totpCodeService.verify(pending.secret(), code)) {
+        String secret = totpSecretProtector.reveal(account, pending.encryptedSecret());
+        if (secret == null || !totpCodeService.verify(secret, code)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.twoFactor.invalidCode"));
         }
 
-        account.setTotpSecret(pending.secret());
+        account.setEncryptedTotpSecret(pending.encryptedSecret());
         accountRepository.save(account);
 
         List<String> recoveryCodes = twoFactorService.getRecoveryCodes(account);

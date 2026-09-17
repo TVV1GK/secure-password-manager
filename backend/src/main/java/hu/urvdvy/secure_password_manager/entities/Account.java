@@ -54,9 +54,9 @@ public class Account {
     @Column(name = "srp_verifier", nullable = false, length = 512)
     private String srpVerifier;
 
-    @Column(name = "totp_secret", length = 64)
+    @Column(name = "encrypted_totp_secret", length = 128)
     @Builder.Default
-    private String totpSecret = null;
+    private String encryptedTotpSecret = null;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)

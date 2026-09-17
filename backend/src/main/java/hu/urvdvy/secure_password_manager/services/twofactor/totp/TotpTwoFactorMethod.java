@@ -13,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 public class TotpTwoFactorMethod implements TwoFactorMethod {
 
     private final TotpCodeService totpCodeService;
+    private final TotpSecretProtectorService totpSecretProtector;
 
     @Override
     public TwoFactorType type() {
@@ -21,18 +22,23 @@ public class TotpTwoFactorMethod implements TwoFactorMethod {
 
     @Override
     public boolean isEnabled(Account account) {
-        return account.getTotpSecret() != null;
+        return account.getEncryptedTotpSecret() != null;
     }
 
     @Override
     public TwoFactorVerificationResult verify(Account account, String code) {
-        boolean matches = totpCodeService.verify(account.getTotpSecret(), code);
+        String secret = totpSecretProtector.reveal(account, account.getEncryptedTotpSecret());
+        if (secret == null) {
+            return TwoFactorVerificationResult.MISMATCH;
+        }
+
+        boolean matches = totpCodeService.verify(secret, code);
 
         return matches ? TwoFactorVerificationResult.MATCHED : TwoFactorVerificationResult.MISMATCH;
     }
 
     @Override
     public void disable(Account account) {
-        account.setTotpSecret(null);
+        account.setEncryptedTotpSecret(null);
     }
 }
