@@ -38,7 +38,7 @@
         {
             "name": "spm.pgp.signing-key-file",
             "type": "java.lang.String",
-            "description": "Path to the armored OpenPGP secret key ring used to sign the modulus message. When missing in, a new key is generated."
+            "description": "Path to the armored OpenPGP secret key ring used to sign the modulus message. When missing, a new key is generated."
         },
         {
             "name": "spm.pgp.signing-key-passphrase",
@@ -48,12 +48,12 @@
         {
             "name": "spm.security.fake-salt-secret-key",
             "type": "java.lang.String",
-            "description": "The secret key used for fake salt. In production, this must be at least 32 bytes long."
+            "description": "The secret key used for fake salt. In production, this must be at least 32 characters long."
         },
         {
             "name": "spm.security.secret-hash-key",
             "type": "java.lang.String",
-            "description": "The secret key used to key low entropy secrets. In production, this must be at least 32 bytes long."
+            "description": "The secret key used to hash secrets. In production, this must be at least 32 characters long."
         },
         {
             "name": "spm.security.secret-encryption-key",
