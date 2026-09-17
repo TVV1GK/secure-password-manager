@@ -10,7 +10,8 @@ import org.springframework.context.annotation.Configuration;
         SecurityProperties.class,
         TotpProperties.class,
         TwoFactorAttemptProperties.class,
-        VerificationProperties.class
+        VerificationProperties.class,
+        SessionProperties.class
 })
 public class PropertiesConfig {
 }

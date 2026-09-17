@@ -11,7 +11,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.boot.convert.DurationStyle;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.NestedExceptionUtils;
@@ -194,7 +193,6 @@ public class ProdSecretsConfigTest {
                 environment,
                 new PgpProperties(null, environment.getProperty(PGP_SIGNING_KEY_PASSPHRASE)),
                 new SecurityProperties(
-                        DurationStyle.detectAndParse(LOGIN_TIMEOUT_VALUE),
                         environment.getProperty(FAKE_SALT_SECRET_KEY),
                         environment.getProperty(SECRET_HASH_KEY),
                         environment.getProperty(SECRET_ENCRYPTION_KEY)));

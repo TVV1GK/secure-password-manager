@@ -21,6 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import hu.urvdvy.secure_password_manager.configurations.properties.SecurityProperties;
+import hu.urvdvy.secure_password_manager.configurations.properties.SessionProperties;
 import hu.urvdvy.secure_password_manager.configurations.security.AccountPrincipal;
 import hu.urvdvy.secure_password_manager.configurations.security.SessionResolver;
 import hu.urvdvy.secure_password_manager.configurations.security.PendingTwoFactorAuthenticationFilter;
@@ -53,6 +54,7 @@ public class LoginServiceImpl implements LoginService {
     private final TwoFactorService twoFactorService;
     private final LocalizationService ls;
     private final SecurityProperties securityProperties;
+    private final SessionProperties sessionProperties;
     private final SecureRandom secureRandom = new SecureRandom();
 
     @Override
@@ -63,7 +65,7 @@ public class LoginServiceImpl implements LoginService {
 
         BigInteger salt;
         BigInteger verifier;
-        Instant expiresAt = Instant.now().plus(securityProperties.loginTimeout());
+        Instant expiresAt = Instant.now().plus(sessionProperties.loginTimeout());
 
         if (account != null) {
             salt = HexUtil.fromHex(account.getSrpSalt());

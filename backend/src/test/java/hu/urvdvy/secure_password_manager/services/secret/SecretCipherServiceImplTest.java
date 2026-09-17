@@ -1,7 +1,5 @@
 package hu.urvdvy.secure_password_manager.services.secret;
 
-import java.time.Duration;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -13,7 +11,6 @@ import hu.urvdvy.secure_password_manager.configurations.properties.SecurityPrope
 
 public class SecretCipherServiceImplTest {
 
-    private static final Duration LOGIN_TIMEOUT = Duration.ofMinutes(15);
     private static final String FAKE_SALT_SECRET_KEY = "a-very-strong-FAKE-SALT-SECRET-KEY-for-testing";
     private static final String SECRET_HASH_KEY = "a-very-strong-SECRET-HASH-KEY-for-testing";
     private static final String ENCRYPTION_KEY = "a-very-strong-SECRET-ENCRYPTION-KEY-for-testing";
@@ -26,7 +23,7 @@ public class SecretCipherServiceImplTest {
 
     private static SecretCipherService cipherUnder(String encryptionKey) {
         SecurityProperties securityProperties = new SecurityProperties(
-                LOGIN_TIMEOUT, FAKE_SALT_SECRET_KEY, SECRET_HASH_KEY, encryptionKey);
+                FAKE_SALT_SECRET_KEY, SECRET_HASH_KEY, encryptionKey);
 
         return new SecretCipherServiceImpl(securityProperties, new SecretGeneratorService(securityProperties));
     }

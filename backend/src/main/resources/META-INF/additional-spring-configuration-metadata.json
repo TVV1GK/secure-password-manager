@@ -1,6 +1,11 @@
 {
     "properties": [
         {
+            "name": "spm.session.login-timeout",
+            "type": "java.time.Duration",
+            "description": "The maximum duration of a login session."
+        },
+        {
             "name": "spm.scheduling.enabled",
             "type": "java.lang.Boolean",
             "description": "Whether the scheduled housekeeping tasks are enabled."
@@ -94,11 +99,6 @@
             "name": "spm.2fa.totp.attempts.max-attempts",
             "type": "java.lang.Integer",
             "description": "The maximum number of wrong TOTP codes tolerated before TOTP is locked."
-        },
-        {
-            "name": "spm.security.login-timeout",
-            "type": "java.time.Duration",
-            "description": "The maximum duration of a login session."
         },
         {
             "name": "spm.2fa.recovery.attempts.window",
