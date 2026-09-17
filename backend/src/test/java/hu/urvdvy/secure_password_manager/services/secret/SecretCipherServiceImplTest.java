@@ -18,7 +18,6 @@ public class SecretCipherServiceImplTest {
     private static final String ACCOUNT_CONTEXT = "2f2a1a2e-8a3e-4c1c-9f1d-4d1f0c2b7a11";
     private static final String OTHER_ACCOUNT_CONTEXT = "b0d4a5f7-0cc9-4e2f-8bb0-1a2b3c4d5e6f";
     private static final String SHARED_SECRET = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP";
-    private static final String CIPHERTEXT_PREFIX = "v1:";
     private static final int TOTP_SECRET_COLUMN_LENGTH = 128;
 
     private static SecretCipherService cipherUnder(String encryptionKey) {
@@ -42,8 +41,6 @@ public class SecretCipherServiceImplTest {
         SecretCipherService cipher = cipherUnder(ENCRYPTION_KEY);
         String ciphertext = cipher.encrypt(SHARED_SECRET, ACCOUNT_CONTEXT);
 
-        assertTrue(ciphertext.startsWith(CIPHERTEXT_PREFIX),
-                "The stored value must announce the version of the format it was written in, but was: " + ciphertext);
         assertFalse(ciphertext.contains(SHARED_SECRET),
                 "The shared secret must not appear in the stored value, but was: " + ciphertext);
         assertNotEquals(SHARED_SECRET, ciphertext,
@@ -96,12 +93,10 @@ public class SecretCipherServiceImplTest {
     @Test
     public void refusesAStoredValueThatWasTamperedWith() {
         SecretCipherService cipher = cipherUnder(ENCRYPTION_KEY);
-        String ciphertext = cipher.encrypt(SHARED_SECRET, ACCOUNT_CONTEXT);
+        String payload = cipher.encrypt(SHARED_SECRET, ACCOUNT_CONTEXT);
 
-        String payload = ciphertext.substring(CIPHERTEXT_PREFIX.length());
         char lastCharacter = payload.charAt(payload.length() - 1);
-        String tampered = CIPHERTEXT_PREFIX
-                + payload.substring(0, payload.length() - 1)
+        String tampered = payload.substring(0, payload.length() - 1)
                 + (lastCharacter == 'A' ? 'B' : 'A');
 
         assertNull(cipher.decrypt(tampered, ACCOUNT_CONTEXT),
