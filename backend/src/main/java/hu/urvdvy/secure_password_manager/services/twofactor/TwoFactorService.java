@@ -12,11 +12,9 @@ public interface TwoFactorService {
 
     List<String> getRecoveryCodes(Account account);
 
-    void verifyPendingLogin(
-            String type,
-            String code);
+    void verifyPendingLogin(TwoFactorType type, String code);
 
-    TwoFactorRecoveryCodesResponse regenerateRecoveryCodes(String type, String code);
+    TwoFactorRecoveryCodesResponse regenerateRecoveryCodes();
 
-    void disableAll(String type, String code);
+    void disableAll();
 }

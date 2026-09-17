@@ -4,17 +4,14 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import hu.urvdvy.secure_password_manager.configurations.security.AuthenticatedAccountResolver;
 import hu.urvdvy.secure_password_manager.dtos.twofactor.TwoFactorRecoveryCodesResponse;
-import hu.urvdvy.secure_password_manager.dtos.twofactor.TwoFactorRequest;
 import hu.urvdvy.secure_password_manager.dtos.twofactor.TwoFactorSettingsResponse;
 import hu.urvdvy.secure_password_manager.entities.Account;
 import hu.urvdvy.secure_password_manager.services.twofactor.TwoFactorService;
-import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -32,15 +29,13 @@ public class TwoFactorController {
     }
 
     @PatchMapping
-    public ResponseEntity<TwoFactorRecoveryCodesResponse> regenerateRecoveryCodes(
-            @Valid @RequestBody TwoFactorRequest request) {
-        return ResponseEntity.ok(twoFactorService.regenerateRecoveryCodes(request.type(), request.code()));
+    public ResponseEntity<TwoFactorRecoveryCodesResponse> regenerateRecoveryCodes() {
+        return ResponseEntity.ok(twoFactorService.regenerateRecoveryCodes());
     }
 
     @DeleteMapping
-    public ResponseEntity<Void> disableAll(
-            @Valid @RequestBody TwoFactorRequest request) {
-        twoFactorService.disableAll(request.type(), request.code());
+    public ResponseEntity<Void> disableAll() {
+        twoFactorService.disableAll();
         return ResponseEntity.noContent().build();
     }
 }

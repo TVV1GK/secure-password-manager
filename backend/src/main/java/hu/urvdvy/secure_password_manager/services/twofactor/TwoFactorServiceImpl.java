@@ -80,10 +80,8 @@ public class TwoFactorServiceImpl implements TwoFactorService {
 
     @Override
     @Transactional
-    public void verifyPendingLogin(String type, String code) {
+    public void verifyPendingLogin(TwoFactorType type, String code) {
         HttpSession session = sessionResolver.requireSession();
-
-        TwoFactorType twoFactorType = requireType(type);
 
         Object pendingAttr = session.getAttribute(PendingTwoFactorAuthentication.SESSION_ATTRIBUTE);
         if (!(pendingAttr instanceof PendingTwoFactorAuthentication pending)) {
@@ -98,7 +96,7 @@ public class TwoFactorServiceImpl implements TwoFactorService {
                             HttpStatus.UNAUTHORIZED, ls.t("error.loginRequired"));
                 });
 
-        verifyCode(account, twoFactorType, code);
+        verifyCode(account, type, code);
 
         session.removeAttribute(PendingTwoFactorAuthentication.SESSION_ATTRIBUTE);
         sessionResolver.link(pending.principal());
@@ -106,11 +104,8 @@ public class TwoFactorServiceImpl implements TwoFactorService {
 
     @Override
     @Transactional
-    public TwoFactorRecoveryCodesResponse regenerateRecoveryCodes(String type, String code) {
+    public TwoFactorRecoveryCodesResponse regenerateRecoveryCodes() {
         Account account = authenticatedAccountResolver.require();
-        TwoFactorType twoFactorType = requireType(type);
-
-        verifyCode(account, twoFactorType, code);
 
         List<String> recoveryCodes = recoveryCodeService.regenerate(account);
 
@@ -119,11 +114,8 @@ public class TwoFactorServiceImpl implements TwoFactorService {
 
     @Override
     @Transactional
-    public void disableAll(String type, String code) {
+    public void disableAll() {
         Account account = authenticatedAccountResolver.require();
-        TwoFactorType twoFactorType = requireType(type);
-
-        verifyCode(account, twoFactorType, code);
 
         for (TwoFactorMethod method : methods) {
             method.disable(account);

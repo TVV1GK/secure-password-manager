@@ -35,8 +35,7 @@ public class TotpController {
     @PostMapping("/confirm")
     public ResponseEntity<TwoFactorRecoveryCodesResponse> confirmEnrollment(
             @Valid @RequestBody TwoFactorRequest request) {
-        TwoFactorType type = TwoFactorType.fromValue(request.type());
-        if (type != twoFactorType) {
+        if (request.type() != twoFactorType) {
             throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.twoFactor.wrongType"));
         }
         return ResponseEntity.ok(totpService.confirmEnrollment(request.code()));
