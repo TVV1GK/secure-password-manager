@@ -11,7 +11,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import hu.urvdvy.secure_password_manager.configurations.security.SrpConfig;
-import hu.urvdvy.secure_password_manager.dtos.registration.RegistrationRequest;
 import hu.urvdvy.secure_password_manager.entities.Account;
 import hu.urvdvy.secure_password_manager.exceptions.ApiException;
 import hu.urvdvy.secure_password_manager.helpers.HexUtil;
@@ -50,15 +49,15 @@ public class RegistrationServiceImpl implements RegistrationService {
 
     @Override
     @Transactional
-    public Account register(RegistrationRequest request) {
-        if (accountRepository.existsByEmail(request.email())) {
+    public Account register(String email, String salt, String verifier) {
+        if (accountRepository.existsByEmail(email)) {
             throw new ApiException(HttpStatus.CONFLICT, ls.t("error.registration.emailAlreadyRegistered"));
         }
 
         Account account = Account.builder()
-                .email(request.email())
-                .srpSalt(request.salt())
-                .srpVerifier(request.verifier())
+                .email(email)
+                .srpSalt(salt)
+                .srpVerifier(verifier)
                 .build();
         return accountRepository.save(account);
     }

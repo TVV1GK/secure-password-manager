@@ -43,7 +43,7 @@ public class RegistrationController {
                         .build());
         humanVerifierService.requireVerified(ACCESS_KEY, emailVerificationCodeRequest);
 
-        registrationService.register(request);
+        registrationService.register(request.email(), request.salt(), request.verifier());
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 }

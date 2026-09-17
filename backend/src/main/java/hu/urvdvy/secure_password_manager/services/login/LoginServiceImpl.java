@@ -25,9 +25,7 @@ import hu.urvdvy.secure_password_manager.configurations.properties.SessionProper
 import hu.urvdvy.secure_password_manager.configurations.security.AccountPrincipal;
 import hu.urvdvy.secure_password_manager.configurations.security.PendingTwoFactorAuthenticationFilter;
 import hu.urvdvy.secure_password_manager.configurations.security.SessionResolver;
-import hu.urvdvy.secure_password_manager.dtos.login.LoginCompleteRequest;
 import hu.urvdvy.secure_password_manager.dtos.login.LoginCompleteResponse;
-import hu.urvdvy.secure_password_manager.dtos.login.LoginInitRequest;
 import hu.urvdvy.secure_password_manager.dtos.login.LoginInitResponse;
 import hu.urvdvy.secure_password_manager.dtos.twofactor.TwoFactorSettingsResponse;
 import hu.urvdvy.secure_password_manager.entities.Account;
@@ -59,8 +57,7 @@ public class LoginServiceImpl implements LoginService {
 
     @Override
     @Transactional(readOnly = true)
-    public LoginInitResponse initiateLogin(LoginInitRequest request) {
-        String email = request.email();
+    public LoginInitResponse initiateLogin(String email) {
         Account account = accountRepository.findByEmail(email).orElse(null);
 
         BigInteger salt;
@@ -89,7 +86,7 @@ public class LoginServiceImpl implements LoginService {
 
     @Override
     @Transactional
-    public LoginCompleteResponse completeLogin(LoginCompleteRequest request) {
+    public LoginCompleteResponse completeLogin(String clientPublicValueHex, String clientEvidenceHex) {
         HttpSession session = sessionResolver.requireSession(
                 HttpStatus.BAD_REQUEST,
                 ls.t("error.login.noSessionFound"));
@@ -101,8 +98,8 @@ public class LoginServiceImpl implements LoginService {
             throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.login.noSessionFound"));
         }
 
-        BigInteger clientPublicValue = HexUtil.fromHex(request.clientPublicValue());
-        BigInteger clientEvidence = HexUtil.fromHex(request.clientEvidenceMessage());
+        BigInteger clientPublicValue = HexUtil.fromHex(clientPublicValueHex);
+        BigInteger clientEvidence = HexUtil.fromHex(clientEvidenceHex);
         if (clientPublicValue == null || clientEvidence == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.login.invalidCredentials"));
         }

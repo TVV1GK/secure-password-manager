@@ -27,13 +27,14 @@ public class LoginController {
     @PostMapping("/init")
     public ResponseEntity<LoginInitResponse> initiateLogin(
             @Valid @RequestBody LoginInitRequest request) {
-        return ResponseEntity.ok(loginService.initiateLogin(request));
+        return ResponseEntity.ok(loginService.initiateLogin(request.email()));
     }
 
     @PostMapping("/complete")
     public ResponseEntity<LoginCompleteResponse> completeLogin(
             @Valid @RequestBody LoginCompleteRequest request) {
-        return ResponseEntity.ok(loginService.completeLogin(request));
+        return ResponseEntity.ok(
+                loginService.completeLogin(request.clientPublicValue(), request.clientEvidenceMessage()));
     }
 
     @PostMapping("/2fa")
