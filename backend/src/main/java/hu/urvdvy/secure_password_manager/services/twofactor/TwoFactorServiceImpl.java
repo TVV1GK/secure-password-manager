@@ -12,7 +12,6 @@ import hu.urvdvy.secure_password_manager.configurations.security.AuthenticatedAc
 import hu.urvdvy.secure_password_manager.configurations.security.SessionResolver;
 import hu.urvdvy.secure_password_manager.dtos.twofactor.TwoFactorRecoveryCodesResponse;
 import hu.urvdvy.secure_password_manager.dtos.twofactor.TwoFactorSettingsResponse;
-import hu.urvdvy.secure_password_manager.dtos.twofactor.TwoFactorVerificationResponse;
 import hu.urvdvy.secure_password_manager.entities.Account;
 import hu.urvdvy.secure_password_manager.exceptions.ApiException;
 import hu.urvdvy.secure_password_manager.exceptions.TwoFactorAttemptException;
@@ -81,7 +80,7 @@ public class TwoFactorServiceImpl implements TwoFactorService {
 
     @Override
     @Transactional
-    public TwoFactorVerificationResponse verifyPendingLogin(String type, String code) {
+    public void verifyPendingLogin(String type, String code) {
         HttpSession session = sessionResolver.requireSession();
 
         TwoFactorType twoFactorType = requireType(type);
@@ -103,8 +102,6 @@ public class TwoFactorServiceImpl implements TwoFactorService {
 
         session.removeAttribute(PendingTwoFactorAuthentication.SESSION_ATTRIBUTE);
         sessionResolver.link(pending.principal());
-
-        return new TwoFactorVerificationResponse(pending.serverEvidenceM2());
     }
 
     @Override

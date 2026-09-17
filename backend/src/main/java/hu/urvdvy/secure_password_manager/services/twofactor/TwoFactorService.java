@@ -4,7 +4,6 @@ import java.util.List;
 
 import hu.urvdvy.secure_password_manager.dtos.twofactor.TwoFactorRecoveryCodesResponse;
 import hu.urvdvy.secure_password_manager.dtos.twofactor.TwoFactorSettingsResponse;
-import hu.urvdvy.secure_password_manager.dtos.twofactor.TwoFactorVerificationResponse;
 import hu.urvdvy.secure_password_manager.entities.Account;
 
 public interface TwoFactorService {
@@ -13,7 +12,7 @@ public interface TwoFactorService {
 
     List<String> getRecoveryCodes(Account account);
 
-    TwoFactorVerificationResponse verifyPendingLogin(
+    void verifyPendingLogin(
             String type,
             String code);
 

@@ -6,8 +6,7 @@ import hu.urvdvy.secure_password_manager.configurations.security.AccountPrincipa
 
 public record PendingTwoFactorAuthentication(
 
-        AccountPrincipal principal,
-        String serverEvidenceM2
+        AccountPrincipal principal
 ) implements Serializable {
 
     public static final String SESSION_ATTRIBUTE = "spm.login.pendingTwoFactor";

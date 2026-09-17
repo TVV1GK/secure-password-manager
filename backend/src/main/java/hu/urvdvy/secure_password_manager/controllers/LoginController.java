@@ -11,7 +11,6 @@ import hu.urvdvy.secure_password_manager.dtos.login.LoginCompleteResponse;
 import hu.urvdvy.secure_password_manager.dtos.login.LoginInitRequest;
 import hu.urvdvy.secure_password_manager.dtos.login.LoginInitResponse;
 import hu.urvdvy.secure_password_manager.dtos.twofactor.TwoFactorRequest;
-import hu.urvdvy.secure_password_manager.dtos.twofactor.TwoFactorVerificationResponse;
 import hu.urvdvy.secure_password_manager.services.login.LoginService;
 import hu.urvdvy.secure_password_manager.services.twofactor.TwoFactorService;
 import jakarta.validation.Valid;
@@ -38,9 +37,9 @@ public class LoginController {
     }
 
     @PostMapping("/2fa")
-    public ResponseEntity<TwoFactorVerificationResponse> verifyPendingLogin(
+    public ResponseEntity<Void> verifyPendingLogin(
             @Valid @RequestBody TwoFactorRequest request) {
-        return ResponseEntity.ok(twoFactorService.verifyPendingLogin(
-                request.type(), request.code()));
+        twoFactorService.verifyPendingLogin(request.type(), request.code());
+        return ResponseEntity.ok().build();
     }
 }

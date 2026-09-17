@@ -23,8 +23,8 @@ import org.springframework.transaction.annotation.Transactional;
 import hu.urvdvy.secure_password_manager.configurations.properties.SecurityProperties;
 import hu.urvdvy.secure_password_manager.configurations.properties.SessionProperties;
 import hu.urvdvy.secure_password_manager.configurations.security.AccountPrincipal;
-import hu.urvdvy.secure_password_manager.configurations.security.SessionResolver;
 import hu.urvdvy.secure_password_manager.configurations.security.PendingTwoFactorAuthenticationFilter;
+import hu.urvdvy.secure_password_manager.configurations.security.SessionResolver;
 import hu.urvdvy.secure_password_manager.dtos.login.LoginCompleteRequest;
 import hu.urvdvy.secure_password_manager.dtos.login.LoginCompleteResponse;
 import hu.urvdvy.secure_password_manager.dtos.login.LoginInitRequest;
@@ -136,8 +136,8 @@ public class LoginServiceImpl implements LoginService {
         TwoFactorSettingsResponse twoFactor = twoFactorService.settings(account);
 
         if (twoFactor.anyEnabled()) {
-            awaitTwoFactor(principal, serverEvidenceHex, session);
-            return new LoginCompleteResponse(null, true, twoFactor);
+            awaitTwoFactor(principal, session);
+            return new LoginCompleteResponse(serverEvidenceHex, true, twoFactor);
         }
 
         sessionResolver.link(principal);
@@ -147,11 +147,10 @@ public class LoginServiceImpl implements LoginService {
 
     private void awaitTwoFactor(
             AccountPrincipal principal,
-            String serverEvidenceHex,
             HttpSession session) {
         session.setAttribute(
                 PendingTwoFactorAuthentication.SESSION_ATTRIBUTE,
-                new PendingTwoFactorAuthentication(principal, serverEvidenceHex));
+                new PendingTwoFactorAuthentication(principal));
 
         List<GrantedAuthority> authorities = List.of(
                 new SimpleGrantedAuthority(PendingTwoFactorAuthenticationFilter.TWO_FACTOR_PENDING_AUTHORITY));
