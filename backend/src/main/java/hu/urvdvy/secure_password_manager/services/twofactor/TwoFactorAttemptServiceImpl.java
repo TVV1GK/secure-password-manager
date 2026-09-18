@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import hu.urvdvy.secure_password_manager.configurations.properties.TwoFactorAttemptPolicy;
 import hu.urvdvy.secure_password_manager.configurations.properties.TwoFactorAttemptProperties;
+import hu.urvdvy.secure_password_manager.configurations.scheduling.Scheduling;
 import hu.urvdvy.secure_password_manager.entities.Account;
 import hu.urvdvy.secure_password_manager.entities.TwoFactorFailedAttempt;
 import hu.urvdvy.secure_password_manager.exceptions.TwoFactorAttemptException;
@@ -19,7 +20,7 @@ import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
-public class TwoFactorAttemptServiceImpl implements TwoFactorAttemptService {
+public class TwoFactorAttemptServiceImpl implements TwoFactorAttemptService, Scheduling {
 
     private final TwoFactorFailedAttemptRepository twoFactorFailedAttemptRepository;
     private final TwoFactorAttemptProperties twoFactorAttemptProperties;
@@ -70,13 +71,18 @@ public class TwoFactorAttemptServiceImpl implements TwoFactorAttemptService {
 
     @Override
     @Transactional
-    public void deleteExpiredFailedAttempts() {
+    public void scheduledTask() {
         TwoFactorType[] types = TwoFactorType.values();
         for (TwoFactorType type : types) {
             TwoFactorAttemptPolicy policy = policyFor(type);
             Instant beforeWindow = Instant.now().minus(policy.window());
             twoFactorFailedAttemptRepository.deleteAllByTypeAndCreatedAtBefore(type, beforeWindow);
         }
+    }
+
+    @Override
+    public Duration interval() {
+        return twoFactorAttemptProperties.cleanupInterval();
     }
 
     private void rejectWhenLocked(TwoFactorAttemptPolicy policy, TwoFactorAttemptState state, Instant now) {

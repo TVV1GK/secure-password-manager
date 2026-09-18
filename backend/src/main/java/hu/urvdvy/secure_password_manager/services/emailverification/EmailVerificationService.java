@@ -11,6 +11,4 @@ public interface EmailVerificationService {
     EmailVerificationToken requestCode(String rawToken);
 
     EmailVerificationToken verify(String rawToken, String code);
-
-    void deleteExpiredTokensAndCodes();
 }

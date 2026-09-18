@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import hu.urvdvy.secure_password_manager.configurations.properties.EmailVerificationProperties;
+import hu.urvdvy.secure_password_manager.configurations.scheduling.Scheduling;
 import hu.urvdvy.secure_password_manager.configurations.security.SessionResolver;
 import hu.urvdvy.secure_password_manager.entities.EmailVerificationCode;
 import hu.urvdvy.secure_password_manager.entities.EmailVerificationToken;
@@ -27,7 +28,7 @@ import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
-public class EmailVerificationServiceImpl implements EmailVerificationService {
+public class EmailVerificationServiceImpl implements EmailVerificationService, Scheduling {
 
     private static final int TOKEN_BYTES = 32;
     private static final String CODE_CHARSET = "0123456789";
@@ -41,10 +42,6 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
     private final SecretGeneratorService secretGeneratorService;
     private final LocalizationService ls;
     private final EmailVerificationProperties emailVerificationProperties;
-
-    private boolean isEnabled() {
-        return mailerService.isEnabled();
-    }
 
     @Override
     @Transactional(noRollbackFor = { EmailVerificationRequiredException.class })
@@ -114,11 +111,21 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
     }
 
     @Override
+    public boolean isEnabled() {
+        return mailerService.isEnabled();
+    }
+
+    @Override
     @Transactional
-    public void deleteExpiredTokensAndCodes() {
+    public void scheduledTask() {
         Instant now = Instant.now();
         emailVerificationCodeRepository.deleteAllByExpiresAtBefore(now);
         emailVerificationTokenRepository.deleteAllByExpiresAtBefore(now);
+    }
+
+    @Override
+    public Duration interval() {
+        return emailVerificationProperties.cleanupInterval();
     }
 
     private IssuedToken issueToken(HttpSession session, String email, EmailVerificationPurpose purpose) {
