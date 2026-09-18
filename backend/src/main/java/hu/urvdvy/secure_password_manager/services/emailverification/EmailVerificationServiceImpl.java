@@ -116,6 +116,7 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
                 .purpose(purpose)
                 .tokenHash(secretGeneratorService.hash(rawToken))
                 .sessionId(session.getId())
+                .expiresAt(Instant.now().plus(emailVerificationProperties.tokenTtl()))
                 .build();
 
         return new IssuedToken(emailVerificationTokenRepository.save(token), rawToken);
