@@ -17,7 +17,6 @@ import hu.urvdvy.secure_password_manager.exceptions.ApiException;
 import hu.urvdvy.secure_password_manager.exceptions.EmailVerificationCodeCooldownException;
 import hu.urvdvy.secure_password_manager.exceptions.EmailVerificationRequiredException;
 import hu.urvdvy.secure_password_manager.exceptions.FailedMailingException;
-import hu.urvdvy.secure_password_manager.exceptions.NoRollbackApiException;
 import hu.urvdvy.secure_password_manager.repositories.EmailVerificationCodeRepository;
 import hu.urvdvy.secure_password_manager.repositories.EmailVerificationTokenRepository;
 import hu.urvdvy.secure_password_manager.services.localization.LocalizationService;
@@ -44,7 +43,7 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
     private final EmailVerificationProperties emailVerificationProperties;
 
     @Override
-    @Transactional(noRollbackFor = { EmailVerificationRequiredException.class, NoRollbackApiException.class })
+    @Transactional(noRollbackFor = { EmailVerificationRequiredException.class })
     public void require(String email, EmailVerificationPurpose purpose) {
         String rawToken = sessionResolver.getRequest().getHeader(TOKEN_HEADER);
         if (isBlank(rawToken)) {
