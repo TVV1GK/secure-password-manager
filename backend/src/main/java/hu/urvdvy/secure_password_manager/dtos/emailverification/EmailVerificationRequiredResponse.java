@@ -1,4 +1,4 @@
-package hu.urvdvy.secure_password_manager.dtos.verification;
+package hu.urvdvy.secure_password_manager.dtos.emailverification;
 
 import java.time.Instant;
 

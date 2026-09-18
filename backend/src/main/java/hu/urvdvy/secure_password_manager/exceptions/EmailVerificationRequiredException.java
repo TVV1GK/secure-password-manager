@@ -4,7 +4,7 @@ import java.time.Instant;
 
 import org.springframework.http.HttpStatus;
 
-import hu.urvdvy.secure_password_manager.dtos.verification.EmailVerificationRequiredResponse;
+import hu.urvdvy.secure_password_manager.dtos.emailverification.EmailVerificationRequiredResponse;
 
 public class EmailVerificationRequiredException extends ApiException {
 

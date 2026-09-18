@@ -4,7 +4,7 @@ import java.time.Instant;
 
 import org.springframework.http.HttpStatus;
 
-import hu.urvdvy.secure_password_manager.dtos.verification.EmailVerificationCodeCooldownResponse;
+import hu.urvdvy.secure_password_manager.dtos.emailverification.EmailVerificationCodeCooldownResponse;
 
 public class EmailVerificationCodeCooldownException extends ApiException {
 
