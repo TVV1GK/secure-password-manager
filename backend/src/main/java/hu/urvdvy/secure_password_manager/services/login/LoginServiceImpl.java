@@ -56,7 +56,7 @@ public class LoginServiceImpl implements LoginService {
     private final SecureRandom secureRandom = new SecureRandom();
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public LoginInitResponse initiateLogin(String email) {
         Account account = accountRepository.findByEmail(email).orElse(null);
 
