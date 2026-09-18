@@ -42,9 +42,17 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
     private final LocalizationService ls;
     private final EmailVerificationProperties emailVerificationProperties;
 
+    private boolean isEnabled() {
+        return mailerService.isEnabled();
+    }
+
     @Override
     @Transactional(noRollbackFor = { EmailVerificationRequiredException.class })
     public void require(String email, EmailVerificationPurpose purpose) {
+        if (!isEnabled()) {
+            return;
+        }
+
         String rawToken = sessionResolver.getRequest().getHeader(TOKEN_HEADER);
         if (isBlank(rawToken)) {
             IssuedToken issuedToken = issueToken(requireSession(), email, purpose);
@@ -70,6 +78,8 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
     @Override
     @Transactional
     public EmailVerificationToken requestCode(String rawToken) {
+        checkMailerServiceIsEnabled();
+
         EmailVerificationToken token = requireUsableToken(rawToken, requireSession());
 
         if (token.isVerified()) {
@@ -84,6 +94,8 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
     @Override
     @Transactional
     public EmailVerificationToken verify(String rawToken, String code) {
+        checkMailerServiceIsEnabled();
+
         EmailVerificationToken token = requireUsableToken(rawToken, requireSession());
 
         if (token.isVerified()) {
@@ -120,6 +132,12 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
                 .build();
 
         return new IssuedToken(emailVerificationTokenRepository.save(token), rawToken);
+    }
+
+    private void checkMailerServiceIsEnabled() {
+        if (!isEnabled()) {
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, ls.t("error.emailVerification.serviceUnavailable"));
+        }
     }
 
     private void sendCode(EmailVerificationToken token) {
