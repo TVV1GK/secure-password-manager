@@ -75,7 +75,7 @@ public class SessionResolver {
     }
 
     public HttpSession requireSession() {
-        return requireSession(HttpStatus.BAD_REQUEST, ls.t("error.noSessionFound"));
+        return requireSession(HttpStatus.BAD_REQUEST, ls.t("error.sessionNotFound"));
     }
 
     public HttpServletRequest getRequest() {

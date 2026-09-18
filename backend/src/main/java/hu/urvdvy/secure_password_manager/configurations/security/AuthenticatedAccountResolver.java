@@ -33,7 +33,7 @@ public class AuthenticatedAccountResolver {
         return accountRepository.findById(accountPrincipal.id())
                 .orElseThrow(() -> {
                     sessionResolver.close();
-                    return new ApiException(HttpStatus.UNAUTHORIZED, ls.t("error.loginRequired"));
+                    return new ApiException(HttpStatus.UNAUTHORIZED, ls.t("error.accountNotFound"));
                 });
     }
 }

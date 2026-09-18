@@ -87,15 +87,12 @@ public class LoginServiceImpl implements LoginService {
     @Override
     @Transactional
     public LoginCompleteResponse completeLogin(String clientPublicValueHex, String clientEvidenceHex) {
-        HttpSession session = sessionResolver.requireSession(
-                HttpStatus.BAD_REQUEST,
-                ls.t("error.login.noSessionFound"));
+        HttpSession session = sessionResolver.requireSession();
 
         Object exchangeAttr = (SrpServerExchange) session.getAttribute(SESSION_ATTR_SERVER_EXCHANGE);
         Object emailAttr = (String) session.getAttribute(SESSION_ATTR_EMAIL);
         if (!(exchangeAttr instanceof SrpServerExchange exchange) || !(emailAttr instanceof String email)) {
-            sessionResolver.close();
-            throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.login.noSessionFound"));
+            throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.login.notInitiated"));
         }
 
         BigInteger clientPublicValue = HexUtil.fromHex(clientPublicValueHex);
@@ -124,7 +121,7 @@ public class LoginServiceImpl implements LoginService {
         Account account = accountRepository.findByEmail(email).orElseThrow(() -> {
             sessionResolver.close();
             return new ApiException(
-                    HttpStatus.BAD_REQUEST, ls.t("error.login.invalidCredentials"));
+                    HttpStatus.BAD_REQUEST, ls.t("error.accountNotFound"));
         });
 
         String serverEvidenceHex = HexUtil.toHex(serverEvidenceM2);
