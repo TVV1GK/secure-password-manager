@@ -13,7 +13,7 @@ import jakarta.persistence.LockModeType;
 public interface EmailVerificationTokenRepository extends JpaRepository<EmailVerificationToken, UUID> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    Optional<EmailVerificationToken> findByTokenHashAndExpiresAtBefore(String tokenHash, Instant expiresAtBefore);
+    Optional<EmailVerificationToken> findByTokenHashAndExpiresAtAfter(String tokenHash, Instant expiresAtBefore);
 
     void deleteAllByExpiresAtBefore(Instant expiresAtBefore);
 }

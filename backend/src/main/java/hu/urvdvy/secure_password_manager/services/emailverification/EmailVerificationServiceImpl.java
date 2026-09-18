@@ -155,7 +155,7 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
 
     private EmailVerificationToken requireUsableToken(String rawToken, HttpSession session) {
         EmailVerificationToken token = emailVerificationTokenRepository
-                .findByTokenHashAndExpiresAtBefore(secretGeneratorService.hash(rawToken), Instant.now())
+                .findByTokenHashAndExpiresAtAfter(secretGeneratorService.hash(rawToken), Instant.now())
                 .orElseThrow(() -> new ApiException(
                         HttpStatus.BAD_REQUEST, ls.t("error.emailVerification.token.invalidOrExpired")));
 
