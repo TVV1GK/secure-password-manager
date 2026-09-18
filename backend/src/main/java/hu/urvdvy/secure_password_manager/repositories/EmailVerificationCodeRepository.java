@@ -1,7 +1,6 @@
 package hu.urvdvy.secure_password_manager.repositories;
 
 import java.time.Instant;
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -15,8 +14,9 @@ public interface EmailVerificationCodeRepository extends JpaRepository<EmailVeri
             String email,
             Instant expiresAtAfter);
 
-    List<EmailVerificationCode> findAllByEmailAndExpiresAtAfterOrderByCreatedAtDesc(
+    boolean existsByEmailAndCodeHashAndExpiresAtAfter(
             String email,
+            String codeHash,
             Instant expiresAtAfter);
 
     void deleteAllByEmail(String email);

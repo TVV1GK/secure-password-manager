@@ -1,0 +1,178 @@
+package hu.urvdvy.secure_password_manager.services.emailverification;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Map;
+
+import static org.apache.commons.lang3.StringUtils.isBlank;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import hu.urvdvy.secure_password_manager.configurations.properties.EmailVerificationProperties;
+import hu.urvdvy.secure_password_manager.configurations.security.SessionResolver;
+import hu.urvdvy.secure_password_manager.entities.EmailVerificationCode;
+import hu.urvdvy.secure_password_manager.entities.EmailVerificationToken;
+import hu.urvdvy.secure_password_manager.exceptions.ApiException;
+import hu.urvdvy.secure_password_manager.exceptions.EmailVerificationCodeCooldownException;
+import hu.urvdvy.secure_password_manager.exceptions.EmailVerificationRequiredException;
+import hu.urvdvy.secure_password_manager.exceptions.FailedMailingException;
+import hu.urvdvy.secure_password_manager.exceptions.NoRollbackApiException;
+import hu.urvdvy.secure_password_manager.repositories.EmailVerificationCodeRepository;
+import hu.urvdvy.secure_password_manager.repositories.EmailVerificationTokenRepository;
+import hu.urvdvy.secure_password_manager.services.localization.LocalizationService;
+import hu.urvdvy.secure_password_manager.services.mail.MailerService;
+import hu.urvdvy.secure_password_manager.services.secret.SecretGeneratorService;
+import jakarta.servlet.http.HttpSession;
+import lombok.RequiredArgsConstructor;
+
+@Service
+@RequiredArgsConstructor
+public class EmailVerificationServiceImpl implements EmailVerificationService {
+
+    private static final int TOKEN_BYTES = 32;
+    private static final String CODE_CHARSET = "0123456789";
+    private static final int CODE_LENGTH = 6;
+    private static final String EMAIL_VERIFICATION_CODE_TEMPLATE_NAME = "email-verification-code";
+
+    private final EmailVerificationTokenRepository emailVerificationTokenRepository;
+    private final EmailVerificationCodeRepository emailVerificationCodeRepository;
+    private final SessionResolver sessionResolver;
+    private final MailerService mailerService;
+    private final SecretGeneratorService secretGeneratorService;
+    private final LocalizationService ls;
+    private final EmailVerificationProperties emailVerificationProperties;
+
+    @Override
+    @Transactional(noRollbackFor = { EmailVerificationRequiredException.class, NoRollbackApiException.class })
+    public void require(String email, EmailVerificationPurpose purpose) {
+        String rawToken = sessionResolver.getRequest().getHeader(TOKEN_HEADER);
+        if (isBlank(rawToken)) {
+            IssuedToken issuedToken = issueToken(requireSession(), email, purpose);
+            sendCode(issuedToken.token());
+            throw new EmailVerificationRequiredException(
+                    ls.t("error.emailVerification.required"), issuedToken.rawToken(), purpose);
+        }
+
+        EmailVerificationToken token = requireUsableToken(rawToken, requireSession());
+        if (!token.getEmail().equals(email)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.emailVerification.token.differentEmail"));
+        }
+        if (token.getPurpose() != purpose) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.emailVerification.token.differentPurpose"));
+        }
+        if (!token.isVerified()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.emailVerification.notVerified"));
+        }
+
+        emailVerificationTokenRepository.delete(token);
+    }
+
+    @Override
+    @Transactional
+    public EmailVerificationToken requestCode(String rawToken) {
+        EmailVerificationToken token = requireUsableToken(rawToken, requireSession());
+
+        sendCode(token);
+
+        return token;
+    }
+
+    @Override
+    @Transactional
+    public EmailVerificationToken verify(String rawToken, String code) {
+        EmailVerificationToken token = requireUsableToken(rawToken, requireSession());
+
+        boolean codeExists = emailVerificationCodeRepository.existsByEmailAndCodeHashAndExpiresAtAfter(
+                token.getEmail(), secretGeneratorService.hashKeyed(code), Instant.now());
+        if (!codeExists) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.emailVerification.code.invalidOrExpired"));
+        }
+        emailVerificationCodeRepository.deleteAllByEmail(token.getEmail());
+
+        token.setVerified(true);
+        return emailVerificationTokenRepository.save(token);
+    }
+
+    @Override
+    @Transactional
+    public void deleteExpiredTokensAndCodes() {
+        Instant now = Instant.now();
+        emailVerificationCodeRepository.deleteAllByExpiresAtBefore(now);
+        emailVerificationTokenRepository.deleteAllByExpiresAtBefore(now);
+    }
+
+    private IssuedToken issueToken(HttpSession session, String email, EmailVerificationPurpose purpose) {
+        String rawToken = secretGeneratorService.generateEncodedSecret(TOKEN_BYTES);
+        EmailVerificationToken token = EmailVerificationToken.builder()
+                .email(email)
+                .purpose(purpose)
+                .tokenHash(secretGeneratorService.hash(rawToken))
+                .sessionId(session.getId())
+                .build();
+
+        return new IssuedToken(emailVerificationTokenRepository.save(token), rawToken);
+    }
+
+    private void sendCode(EmailVerificationToken token) {
+        Instant now = Instant.now();
+        EmailVerificationCode existingCode = emailVerificationCodeRepository
+                .findFirstByEmailAndExpiresAtAfterOrderByCreatedAtDesc(token.getEmail(), now)
+                .orElse(null);
+
+        if (existingCode != null) {
+            Duration elapsed = Duration.between(existingCode.getCreatedAt(), now);
+            Duration cooldown = emailVerificationProperties.codeCooldown();
+            if (elapsed.compareTo(cooldown) < 0) {
+                long retryAfterMilliseconds = cooldown.minus(elapsed).toMillis();
+                long retryAfterSeconds = Math.max(1L, (retryAfterMilliseconds + 999L) / 1000L);
+                throw new EmailVerificationCodeCooldownException(
+                        ls.t("error.emailVerification.code.cooldown", retryAfterSeconds), retryAfterMilliseconds);
+            }
+        }
+
+        String code = secretGeneratorService.generateRandomString(CODE_LENGTH, CODE_CHARSET);
+        EmailVerificationCode newCode = EmailVerificationCode.builder()
+                .email(token.getEmail())
+                .codeHash(secretGeneratorService.hashKeyed(code))
+                .expiresAt(now.plus(emailVerificationProperties.codeTtl()))
+                .build();
+        emailVerificationCodeRepository.save(newCode);
+
+        try {
+            mailerService.sendTemplate(
+                    token.getEmail(),
+                    ls.t("email.verification.code.subject"),
+                    EMAIL_VERIFICATION_CODE_TEMPLATE_NAME,
+                    Map.of(
+                            "code", code,
+                            "codeTtlInMinutes", emailVerificationProperties.codeTtl().toMinutes()));
+        } catch (FailedMailingException e) {
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR,
+                    ls.t("error.emailVerification.code.sendingFailed"), e);
+        }
+    }
+
+    private EmailVerificationToken requireUsableToken(String rawToken, HttpSession session) {
+        EmailVerificationToken token = emailVerificationTokenRepository
+                .findByTokenHashAndExpiresAtBefore(secretGeneratorService.hash(rawToken), Instant.now())
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.BAD_REQUEST, ls.t("error.emailVerification.token.invalidOrExpired")));
+
+        if (!token.getSessionId().equals(session.getId())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.emailVerification.token.differentSession"));
+        }
+
+        return token;
+    }
+
+    private HttpSession requireSession() {
+        return sessionResolver.requireSession();
+    }
+
+    private record IssuedToken(
+
+            EmailVerificationToken token,
+            String rawToken) {
+    }
+}

@@ -21,24 +21,24 @@
             "description": "The email address to use as the sender of emails."
         },
         {
-            "name": "spm.verification.token-ttl",
+            "name": "spm.email-verification.token-ttl",
             "type": "java.time.Duration",
-            "description": "The time-to-live of human verification tokens."
+            "description": "The time-to-live of email verification tokens."
         },
         {
-            "name": "spm.verification.code-ttl",
+            "name": "spm.email-verification.code-ttl",
             "type": "java.time.Duration",
             "description": "The time-to-live of email verification codes."
         },
         {
-            "name": "spm.verification.code-cooldown",
+            "name": "spm.email-verification.code-cooldown",
             "type": "java.time.Duration",
             "description": "The minimum delay between two email verification code requests for the same email."
         },
         {
-            "name": "spm.verification.cleanup-interval",
+            "name": "spm.email-verification.cleanup-interval",
             "type": "java.time.Duration",
-            "description": "The interval between deleting expired verification tokens and codes."
+            "description": "The interval between deleting expired email verification tokens and codes."
         },
         {
             "name": "spm.pgp.signing-key-file",

@@ -4,19 +4,19 @@ import java.time.Duration;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
-@ConfigurationProperties(prefix = "spm.verification")
-public record VerificationProperties(
+@ConfigurationProperties(prefix = "spm.email-verification")
+public record EmailVerificationProperties(
 
         Duration tokenTtl,
         Duration codeTtl,
         Duration codeCooldown,
         Duration cleanupInterval
 ) {
-    public VerificationProperties {
-        tokenTtl = requirePositive(tokenTtl, "human verification token time-to-live");
+    public EmailVerificationProperties {
+        tokenTtl = requirePositive(tokenTtl, "email verification token time-to-live");
         codeTtl = requirePositive(codeTtl, "email verification code time-to-live");
         codeCooldown = requirePositive(codeCooldown, "email verification code cooldown");
-        cleanupInterval = requirePositive(cleanupInterval, "expired verification cleanup interval");
+        cleanupInterval = requirePositive(cleanupInterval, "email verification cleanup interval");
     }
 
     private static Duration requirePositive(Duration duration, String name) {

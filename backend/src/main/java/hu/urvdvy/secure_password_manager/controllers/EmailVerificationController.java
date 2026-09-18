@@ -8,27 +8,27 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import hu.urvdvy.secure_password_manager.dtos.verification.VerificationCodeRequest;
-import hu.urvdvy.secure_password_manager.services.verification.email.code.EmailVerificationCodeService;
+import hu.urvdvy.secure_password_manager.services.emailverification.EmailVerificationService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/api/v1/verification/email/code/{token}")
+@RequestMapping("/api/v1/auth/email-verification/{token}")
 @RequiredArgsConstructor
-public class EmailVerificationCodeController {
+public class EmailVerificationController {
 
-    private final EmailVerificationCodeService emailVerificationCodeService;
+    private final EmailVerificationService emailVerificationService;
 
-    @PostMapping
+    @PostMapping("/request-code")
     public ResponseEntity<Void> requestCode(@PathVariable String token) {
-        emailVerificationCodeService.requestCode(token);
+        emailVerificationService.requestCode(token);
         return ResponseEntity.ok().build();
     }
 
     @PostMapping("/verify")
-    public ResponseEntity<Void> validateCode(@PathVariable String token,
+    public ResponseEntity<Void> verify(@PathVariable String token,
             @Valid @RequestBody VerificationCodeRequest request) {
-        emailVerificationCodeService.validateCode(token, request.code());
+        emailVerificationService.verify(token, request.code());
         return ResponseEntity.ok().build();
     }
 }

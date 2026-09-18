@@ -7,13 +7,13 @@ import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 
-import hu.urvdvy.secure_password_manager.entities.VerificationToken;
+import hu.urvdvy.secure_password_manager.entities.EmailVerificationToken;
 import jakarta.persistence.LockModeType;
 
-public interface VerificationTokenRepository extends JpaRepository<VerificationToken, UUID> {
+public interface EmailVerificationTokenRepository extends JpaRepository<EmailVerificationToken, UUID> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    Optional<VerificationToken> findByTokenHash(String tokenHash);
+    Optional<EmailVerificationToken> findByTokenHashAndExpiresAtBefore(String tokenHash, Instant expiresAtBefore);
 
     void deleteAllByExpiresAtBefore(Instant expiresAtBefore);
 }

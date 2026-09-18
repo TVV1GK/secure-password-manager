@@ -10,11 +10,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import hu.urvdvy.secure_password_manager.dtos.registration.RegistrationRequest;
-import hu.urvdvy.secure_password_manager.entities.EmailVerificationCodeProperties;
+import hu.urvdvy.secure_password_manager.services.emailverification.EmailVerificationPurpose;
+import hu.urvdvy.secure_password_manager.services.emailverification.EmailVerificationService;
 import hu.urvdvy.secure_password_manager.services.registration.RegistrationService;
-import hu.urvdvy.secure_password_manager.services.verification.HumanVerifierService;
-import hu.urvdvy.secure_password_manager.services.verification.email.code.EmailVerificationCodeRequest;
-import hu.urvdvy.secure_password_manager.services.verification.email.code.EmailVerificationCodeService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
@@ -23,11 +22,8 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class RegistrationController {
 
-    private static final String ACCESS_KEY = "registration";
-
     private final RegistrationService registrationService;
-    private final HumanVerifierService humanVerifierService;
-    private final EmailVerificationCodeService emailVerificationCodeService;
+    private final EmailVerificationService emailVerificationService;
 
     @GetMapping(value = "/modulus", produces = MediaType.TEXT_PLAIN_VALUE)
     public ResponseEntity<String> requestModulus() {
@@ -35,14 +31,11 @@ public class RegistrationController {
     }
 
     @PostMapping
-    public ResponseEntity<Void> register(@Valid @RequestBody RegistrationRequest request) {
-        EmailVerificationCodeRequest emailVerificationCodeRequest = new EmailVerificationCodeRequest(
-                emailVerificationCodeService,
-                EmailVerificationCodeProperties.builder()
-                        .email(request.email())
-                        .build());
-        humanVerifierService.requireVerified(ACCESS_KEY, emailVerificationCodeRequest);
-
+    public ResponseEntity<Void> register(
+            @Valid @RequestBody RegistrationRequest request,
+            HttpServletRequest httpRequest) {
+        httpRequest.getSession(true);
+        emailVerificationService.require(request.email(), EmailVerificationPurpose.REGISTRATION);
         registrationService.register(request.email(), request.salt(), request.verifier());
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
