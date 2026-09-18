@@ -51,7 +51,7 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
             IssuedToken issuedToken = issueToken(requireSession(), email, purpose);
             sendCode(issuedToken.token());
             throw new EmailVerificationRequiredException(
-                    ls.t("error.emailVerification.required"), issuedToken.rawToken(), purpose);
+                    ls.t("error.emailVerification.required"), issuedToken.rawToken());
         }
 
         EmailVerificationToken token = requireUsableToken(rawToken, requireSession());
