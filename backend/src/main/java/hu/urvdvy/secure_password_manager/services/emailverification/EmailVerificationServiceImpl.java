@@ -73,6 +73,10 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
     public EmailVerificationToken requestCode(String rawToken) {
         EmailVerificationToken token = requireUsableToken(rawToken, requireSession());
 
+        if (token.isVerified()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.emailVerification.alreadyVerified"));
+        }
+
         sendCode(token);
 
         return token;
@@ -82,6 +86,10 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
     @Transactional
     public EmailVerificationToken verify(String rawToken, String code) {
         EmailVerificationToken token = requireUsableToken(rawToken, requireSession());
+
+        if (token.isVerified()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.emailVerification.alreadyVerified"));
+        }
 
         boolean codeExists = emailVerificationCodeRepository.existsByEmailAndCodeHashAndExpiresAtAfter(
                 token.getEmail(), secretGeneratorService.hashKeyed(code), Instant.now());
