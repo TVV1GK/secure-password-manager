@@ -40,7 +40,7 @@ public class ApiExceptionHandler {
     }
 
     @ExceptionHandler(DataAccessException.class)
-    public ResponseEntity<Object> handleValidation(DataAccessException ex) {
+    public ResponseEntity<Object> handleDataAccessException(DataAccessException ex) {
         return handleApiException(
                 new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, ls.t("error.unexpected"), ex));
     }
@@ -87,7 +87,6 @@ public class ApiExceptionHandler {
 
         return handleApiException(
                 new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.jsonParsing.malformedJson"), ex));
-
     }
 
     private String resolveFieldPath(MismatchedInputException ex) {
