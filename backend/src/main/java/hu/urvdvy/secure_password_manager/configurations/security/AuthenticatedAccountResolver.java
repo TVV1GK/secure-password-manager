@@ -5,6 +5,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import hu.urvdvy.secure_password_manager.entities.Account;
 import hu.urvdvy.secure_password_manager.exceptions.ApiException;
@@ -20,6 +21,7 @@ public class AuthenticatedAccountResolver {
     private final SessionResolver sessionResolver;
     private final LocalizationService ls;
 
+    @Transactional
     public Account require() {
         SecurityContext context = SecurityContextHolder.getContext();
         Authentication authentication = context == null ? null : context.getAuthentication();
