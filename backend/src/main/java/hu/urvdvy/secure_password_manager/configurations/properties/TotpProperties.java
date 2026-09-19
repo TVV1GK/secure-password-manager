@@ -6,12 +6,16 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties(prefix = "spm.2fa.totp")
 public record TotpProperties(
 
-        String issuer
-) {
+        String issuer,
+        TwoFactorProperties.Attempts attempts) {
     public TotpProperties {
         issuer = trimToNull(issuer);
         if (issuer == null) {
-            throw new IllegalArgumentException("The TOTP issuer must not empty.");
+            throw new IllegalArgumentException("The TOTP issuer must not be empty.");
+        }
+        if (attempts == null) {
+            throw new IllegalArgumentException(
+                    "The attempt policy of the TOTP two-factor authentication method must be configured.");
         }
     }
 }

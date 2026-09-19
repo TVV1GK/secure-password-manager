@@ -87,7 +87,7 @@ public class ApiExceptionHandler {
 
         if (ex.getCause() instanceof JacksonException je) {
             return handleApiException(
-                new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.jsonParsing.malformedJson"), je));
+                    new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.jsonParsing.malformedJson"), je));
         }
 
         return handleApiException(
@@ -113,6 +113,15 @@ public class ApiExceptionHandler {
 
     private String buildTypeMismatchMessage(MismatchedInputException ex) {
         Class<?> targetType = ex.getTargetType();
+
+        if (ex instanceof InvalidEnumLikeValueException iv) {
+            String accepted = iv.getAcceptedValues().stream()
+                    .map(v -> "'" + v + "'")
+                    .collect(Collectors.joining(", "));
+            return ls.t("error.jsonParsing.invalidType") + " "
+                    + ls.t("error.jsonParsing.expectedType") + " String ("
+                    + ls.t("error.jsonParsing.acceptedValues") + " " + accepted + ")";
+        }
 
         if (targetType == null) {
             return ls.t("error.jsonParsing.invalidType");

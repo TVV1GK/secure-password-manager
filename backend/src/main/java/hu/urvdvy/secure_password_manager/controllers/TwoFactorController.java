@@ -34,7 +34,7 @@ public class TwoFactorController {
 
     @DeleteMapping
     public ResponseEntity<Void> disable(@Valid @RequestBody DisableTwoFactorRequest request) {
-        twoFactorService.disable(request.type());
+        twoFactorService.disable(request.method());
         return ResponseEntity.noContent().build();
     }
 }

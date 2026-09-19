@@ -9,7 +9,8 @@ import org.springframework.context.annotation.Configuration;
         PgpProperties.class,
         SecurityProperties.class,
         TotpProperties.class,
-        TwoFactorAttemptProperties.class,
+        TwoFactorProperties.class,
+        RecoveryCodeProperties.class,
         EmailVerificationProperties.class,
         SessionProperties.class
 })

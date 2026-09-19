@@ -8,14 +8,13 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import hu.urvdvy.secure_password_manager.entities.Account;
 import hu.urvdvy.secure_password_manager.entities.TwoFactorFailedAttempt;
-import hu.urvdvy.secure_password_manager.services.twofactor.TwoFactorType;
 
 public interface TwoFactorFailedAttemptRepository extends JpaRepository<TwoFactorFailedAttempt, UUID> {
 
-    List<TwoFactorFailedAttempt> findAllByAccountAndTypeAndCreatedAtAfterOrderByCreatedAtAsc(
-            Account account, TwoFactorType type, Instant createdAtAfter);
+    List<TwoFactorFailedAttempt> findAllByAccountAndMethodAndCreatedAtAfterOrderByCreatedAtAsc(
+            Account account, String method, Instant createdAtAfter);
 
-    void deleteAllByAccountAndType(Account account, TwoFactorType type);
+    void deleteAllByAccountAndMethod(Account account, String method);
 
-    void deleteAllByTypeAndCreatedAtBefore(TwoFactorType type, Instant createdAtBefore);
+    void deleteAllByMethodAndCreatedAtBefore(String method, Instant createdAtBefore);
 }

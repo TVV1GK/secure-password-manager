@@ -9,10 +9,10 @@ import hu.urvdvy.secure_password_manager.dtos.twofactor.TwoFactorAttemptResponse
 
 public class TwoFactorAttemptException extends ApiException {
 
-    private final int triesLeft;
+    private final Integer triesLeft;
     private final Long retryAfterMilliseconds;
 
-    public TwoFactorAttemptException(HttpStatus status, String reason, int triesLeft, Duration retryAfter) {
+    public TwoFactorAttemptException(HttpStatus status, String reason, Integer triesLeft, Duration retryAfter) {
         super(status, reason);
         this.triesLeft = triesLeft;
         this.retryAfterMilliseconds = retryAfter == null ? null : retryAfter.toMillis();

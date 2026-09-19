@@ -1,11 +1,14 @@
 package hu.urvdvy.secure_password_manager.services.twofactor.totp;
 
+import java.util.Optional;
+
 import org.springframework.stereotype.Component;
 
+import hu.urvdvy.secure_password_manager.configurations.properties.TotpProperties;
 import hu.urvdvy.secure_password_manager.entities.Account;
 import hu.urvdvy.secure_password_manager.services.localization.LocalizationService;
+import hu.urvdvy.secure_password_manager.services.twofactor.TwoFactorAttemptPolicy;
 import hu.urvdvy.secure_password_manager.services.twofactor.TwoFactorMethod;
-import hu.urvdvy.secure_password_manager.services.twofactor.TwoFactorType;
 import hu.urvdvy.secure_password_manager.services.twofactor.TwoFactorVerificationResult;
 import lombok.RequiredArgsConstructor;
 
@@ -13,13 +16,16 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class TotpTwoFactorMethod implements TwoFactorMethod {
 
+    public static final String METHOD_NAME = "TOTP";
+
     private final TotpCodeService totpCodeService;
     private final TotpSecretProtectorService totpSecretProtector;
+    private final TotpProperties totpProperties;
     private final LocalizationService ls;
 
     @Override
-    public TwoFactorType type() {
-        return TwoFactorType.TOTP;
+    public String getMethodName() {
+        return METHOD_NAME;
     }
 
     @Override
@@ -57,5 +63,10 @@ public class TotpTwoFactorMethod implements TwoFactorMethod {
     @Override
     public String getCodeMismatchMessage() {
         return ls.t("error.twoFactor.totp.code.mismatch");
+    }
+
+    @Override
+    public TwoFactorAttemptPolicy getAttemptPolicy() {
+        return totpProperties.attempts().toPolicy();
     }
 }

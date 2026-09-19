@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 
 import hu.urvdvy.secure_password_manager.configurations.properties.SecurityProperties;
 import hu.urvdvy.secure_password_manager.configurations.properties.TotpProperties;
+import hu.urvdvy.secure_password_manager.configurations.properties.TwoFactorProperties;
 import hu.urvdvy.secure_password_manager.services.secret.SecretGeneratorService;
 import hu.urvdvy.secure_password_manager.services.twofactor.totp.Base32Preprocessor;
 import hu.urvdvy.secure_password_manager.services.twofactor.totp.TotpCodeService;
@@ -30,10 +31,12 @@ public class TotpCodeServiceTest {
     private static final String ISSUER = "Secure Password Manager";
     private static final Duration TIME_STEP = Duration.ofSeconds(30);
     private static final int DIGITS = 6;
+    private static final TwoFactorProperties.Attempts ATTEMPTS =
+            new TwoFactorProperties.Attempts(Duration.ofSeconds(30), 5);
 
     private static TotpCodeService service() {
         return new TotpCodeService(
-                new TotpProperties(ISSUER),
+                new TotpProperties(ISSUER, ATTEMPTS),
                 new SecretGeneratorService(
                         new SecurityProperties(FAKE_SALT_SECRET_KEY, SECRET_HASH_KEY, SECRET_ENCRYPTION_KEY)));
     }
@@ -200,9 +203,11 @@ public class TotpCodeServiceTest {
     @Test
     @SuppressWarnings("ThrowableResultOfMethodCallIgnored")
     public void theIssuerIsRequired() {
-        assertThrows(IllegalArgumentException.class, () -> new TotpProperties(null),
+        assertThrows(IllegalArgumentException.class, () -> new TotpProperties(null, ATTEMPTS),
                 "A missing issuer must not start the application.");
-        assertThrows(IllegalArgumentException.class, () -> new TotpProperties("   "),
+        assertThrows(IllegalArgumentException.class, () -> new TotpProperties("   ", ATTEMPTS),
                 "A blank issuer must not start the application.");
+        assertThrows(IllegalArgumentException.class, () -> new TotpProperties(ISSUER, null),
+                "A missing attempt policy must not start the application.");
     }
 }

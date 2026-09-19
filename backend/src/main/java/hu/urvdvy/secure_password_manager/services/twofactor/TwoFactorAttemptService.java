@@ -4,9 +4,9 @@ import hu.urvdvy.secure_password_manager.entities.Account;
 
 public interface TwoFactorAttemptService {
 
-    int requireTriesLeft(Account account, TwoFactorType type);
+    TwoFactorAttemptState getStateOf(Account account, String method, TwoFactorAttemptPolicy policy);
 
-    void registerFailure(Account account, TwoFactorType type);
+    TwoFactorAttemptState registerFailure(Account account, String method, TwoFactorAttemptPolicy policy);
 
-    void reset(Account account, TwoFactorType type);
+    void reset(Account account, String method);
 }

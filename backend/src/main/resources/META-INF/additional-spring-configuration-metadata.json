@@ -101,12 +101,12 @@
             "description": "The maximum number of wrong TOTP codes tolerated before TOTP is locked."
         },
         {
-            "name": "spm.2fa.recovery.attempts.window",
+            "name": "spm.2fa.recovery-code.attempts.window",
             "type": "java.time.Duration",
             "description": "How long one wrong recovery code keeps counting before it expires."
         },
         {
-            "name": "spm.2fa.recovery.attempts.max-attempts",
+            "name": "spm.2fa.recovery-code.attempts.max-attempts",
             "type": "java.lang.Integer",
             "description": "The maximum number of wrong recovery codes tolerated before recovery codes are locked."
         }

@@ -11,9 +11,14 @@ import java.time.Instant;
 
 import org.junit.jupiter.api.Test;
 
-import hu.urvdvy.secure_password_manager.configurations.properties.TwoFactorAttemptPolicy;
+import hu.urvdvy.secure_password_manager.services.twofactor.TwoFactorAttemptPolicy;
 import hu.urvdvy.secure_password_manager.services.twofactor.TwoFactorAttemptState;
 
+/**
+ * The record only holds what was read back from the database. Counting failures
+ * and anchoring the cooldown on the first one of the window is the job of the
+ * attempt service, so the states here are built directly.
+ */
 public class TwoFactorAttemptStateTest {
 
     private static final Instant FIRST_FAILURE = Instant.parse("2026-01-01T00:00:00Z");
@@ -24,7 +29,13 @@ public class TwoFactorAttemptStateTest {
     }
 
     private static boolean isLocked(TwoFactorAttemptState state, TwoFactorAttemptPolicy policy, Instant now) {
-        return !state.cooldownRemaining(policy, now).isZero();
+        Duration remaining = state.cooldownRemaining(policy, now);
+
+        return remaining != null && !remaining.isZero();
+    }
+
+    private static TwoFactorAttemptState failures(int count, Instant earliestAttemptAt) {
+        return new TwoFactorAttemptState(count, earliestAttemptAt);
     }
 
     @Test
@@ -39,35 +50,24 @@ public class TwoFactorAttemptStateTest {
 
     @Test
     public void everyFailureCostsExactlyOneTry() {
-        TwoFactorAttemptState state = TwoFactorAttemptState.EMPTY;
-
         for (int failure = 1; failure <= 5; failure++) {
-            state = state.withFailure(FIRST_FAILURE);
+            TwoFactorAttemptState state = failures(failure, FIRST_FAILURE);
+
             assertEquals(5 - failure, state.triesLeft(RECOVERY),
                     "Failure number " + failure + " must leave the rest of the allowance.");
+            assertEquals(FIRST_FAILURE, state.earliestAttemptAt(),
+                    "The first failure stays the anchor of the cooldown until it expires.");
         }
-
-        assertEquals(FIRST_FAILURE, state.earliestAttemptAt(),
-                "The first failure stays the anchor of the cooldown until it expires.");
-    }
-
-    @Test
-    public void theCooldownStaysAnchoredToTheFirstFailureAndNotToTheLatestOne() {
-        TwoFactorAttemptState state = TwoFactorAttemptState.EMPTY.withFailure(FIRST_FAILURE);
-        state = state.withFailure(afterMinutes(4)).withFailure(afterMinutes(6));
-
-        assertEquals(FIRST_FAILURE, state.earliestAttemptAt(),
-                "Only the first failure of the burst anchors the cooldown.");
     }
 
     @Test
     public void aFullCounterLocksTheTypeForTheConfiguredWindow() {
-        TwoFactorAttemptState locked = new TwoFactorAttemptState(5, FIRST_FAILURE);
+        TwoFactorAttemptState locked = failures(5, FIRST_FAILURE);
 
         assertTrue(isLocked(locked, RECOVERY, FIRST_FAILURE), "Five failures inside one window must lock the type.");
         assertEquals(Duration.ofMinutes(10), locked.cooldownRemaining(RECOVERY, FIRST_FAILURE),
                 "A full counter must lock the type until the window it started in expires.");
-        assertEquals(Duration.ofSeconds(30), new TwoFactorAttemptState(5, FIRST_FAILURE).cooldownRemaining(RECOVERY,
+        assertEquals(Duration.ofSeconds(30), locked.cooldownRemaining(RECOVERY,
                 FIRST_FAILURE.plus(Duration.ofMinutes(9)).plusSeconds(30)),
                 "The lock must count down from the first failure.");
         assertFalse(isLocked(locked, RECOVERY, afterMinutes(10)),
@@ -78,36 +78,30 @@ public class TwoFactorAttemptStateTest {
 
     @Test
     public void aCounterBelowTheLimitIsNeverLocked() {
-        TwoFactorAttemptState oneShort = new TwoFactorAttemptState(4, FIRST_FAILURE);
+        TwoFactorAttemptState oneShort = failures(4, FIRST_FAILURE);
 
         assertFalse(isLocked(oneShort, RECOVERY, FIRST_FAILURE),
                 "One try left is not a lock, it is the last chance to submit a correct code.");
-        assertEquals(Duration.ZERO, oneShort.cooldownRemaining(RECOVERY, afterMinutes(1000)),
-                "A counter below the limit has no cooldown to count down.");
+        assertNull(oneShort.cooldownRemaining(RECOVERY, afterMinutes(1000)),
+                "A counter below the limit must report no cooldown at all.");
     }
 
     @Test
-    public void aCounterOfFailuresKeepsCountingUntilTheWindowDropsThem() {
-        TwoFactorAttemptState locked = new TwoFactorAttemptState(5, FIRST_FAILURE);
+    public void aCounterPastTheLimitStillOffersNoTries() {
+        TwoFactorAttemptState pastTheLimit = failures(6, FIRST_FAILURE);
 
-        TwoFactorAttemptState afterTheWindow = locked.withFailure(afterMinutes(10));
-
-        assertEquals(6, afterTheWindow.failedAttempts(),
+        assertEquals(6, pastTheLimit.failedAttempts(),
                 "The record must not age a failure out on its own, the window is applied by the repository.");
-        assertEquals(FIRST_FAILURE, afterTheWindow.earliestAttemptAt(),
-                "The anchor must not move, the cooldown of the original window is what has to be waited out.");
-        assertEquals(0, afterTheWindow.triesLeft(RECOVERY), "A counter past the limit still has no tries to offer.");
-
-        TwoFactorAttemptState afterFiveMinutes = locked.withFailure(afterMinutes(5));
-        assertTrue(isLocked(afterFiveMinutes, RECOVERY, afterMinutes(5)),
+        assertEquals(0, pastTheLimit.triesLeft(RECOVERY), "A counter past the limit still has no tries to offer.");
+        assertTrue(isLocked(pastTheLimit, RECOVERY, afterMinutes(5)),
                 "The window of the recorded failures has not passed yet, so the type is still locked.");
-        assertFalse(isLocked(afterTheWindow, RECOVERY, afterMinutes(10)),
+        assertFalse(isLocked(pastTheLimit, RECOVERY, afterMinutes(10)),
                 "Once the window of the first failure passed the lock is over.");
     }
 
     @Test
-    public void aFreshBurstAfterTheWindowRunsOutStartsFromTheFullAllowance() {
-        TwoFactorAttemptState fresh = TwoFactorAttemptState.EMPTY.withFailure(afterMinutes(10));
+    public void aSingleFailureInAFreshWindowLeavesTheRestOfTheAllowance() {
+        TwoFactorAttemptState fresh = failures(1, afterMinutes(10));
 
         assertEquals(1, fresh.failedAttempts(),
                 "A failure after the window must be counted as the first of a fresh allowance.");
@@ -119,19 +113,18 @@ public class TwoFactorAttemptStateTest {
     }
 
     @Test
-    public void theAnchorStaysPutWhenTheSameWindowKeepsCountingFailures() {
-        TwoFactorAttemptState state = new TwoFactorAttemptState(3, FIRST_FAILURE);
+    public void aLockLastsOnlyUntilTheWindowOfItsOwnAnchorExpires() {
+        TwoFactorAttemptState locked = failures(5, FIRST_FAILURE);
 
-        TwoFactorAttemptState afterNewFailure = state.withFailure(afterMinutes(1));
-
-        assertEquals(4, afterNewFailure.failedAttempts(), "A failure inside the window must add to the count.");
-        assertEquals(FIRST_FAILURE, afterNewFailure.earliestAttemptAt(),
-                "A failure inside the window must not move the anchor.");
+        assertTrue(isLocked(locked, RECOVERY, afterMinutes(9)),
+                "The window of the recorded failures has not passed yet, so the type is still locked.");
+        assertFalse(isLocked(locked, RECOVERY, afterMinutes(10)),
+                "Once the window of the anchored failure passed the lock is over.");
     }
 
     @Test
     public void theAllowanceNeverDropsBelowZero() {
-        assertEquals(0, new TwoFactorAttemptState(9, FIRST_FAILURE).triesLeft(RECOVERY),
+        assertEquals(0, failures(9, FIRST_FAILURE).triesLeft(RECOVERY),
                 "More recorded failures than the limit must report no tries instead of a negative number.");
     }
 

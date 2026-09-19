@@ -4,7 +4,7 @@ import hu.urvdvy.secure_password_manager.entities.Account;
 
 public interface TwoFactorMethod {
 
-    TwoFactorType type();
+    String getMethodName();
 
     boolean isEnabled(Account account);
 
@@ -17,4 +17,8 @@ public interface TwoFactorMethod {
     String getCodeReusedMessage();
 
     String getCodeMismatchMessage();
+
+    default TwoFactorAttemptPolicy getAttemptPolicy() {
+        return null;
+    }
 }

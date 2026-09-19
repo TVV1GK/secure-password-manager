@@ -9,7 +9,9 @@ public record TwoFactorAttemptResponse(
         Instant timestamp,
         int status,
         String error,
-        int triesLeft,
+
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        Integer triesLeft,
 
         @JsonInclude(JsonInclude.Include.NON_NULL)
         Long retryAfterMilliseconds

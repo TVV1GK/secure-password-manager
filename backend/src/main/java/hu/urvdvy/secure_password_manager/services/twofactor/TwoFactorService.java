@@ -14,9 +14,9 @@ public interface TwoFactorService {
 
     List<String> syncRecoveryCodes(Account account, boolean shouldTryGenerate);
 
-    void verifyPendingLogin(TwoFactorType type, String code);
+    void verifyPendingLogin(TwoFactorMethod method, String code);
 
     TwoFactorRecoveryCodesResponse regenerateRecoveryCodes();
 
-    void disable(TwoFactorType type);
+    void disable(TwoFactorMethod method);
 }

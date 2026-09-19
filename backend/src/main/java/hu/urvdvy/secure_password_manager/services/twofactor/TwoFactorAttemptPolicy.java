@@ -1,4 +1,4 @@
-package hu.urvdvy.secure_password_manager.configurations.properties;
+package hu.urvdvy.secure_password_manager.services.twofactor;
 
 import java.time.Duration;
 

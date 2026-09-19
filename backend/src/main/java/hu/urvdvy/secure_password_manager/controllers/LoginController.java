@@ -40,7 +40,7 @@ public class LoginController {
     @PostMapping("/2fa")
     public ResponseEntity<Void> verifyPendingLogin(
             @Valid @RequestBody TwoFactorRequest request) {
-        twoFactorService.verifyPendingLogin(request.type(), request.code());
+        twoFactorService.verifyPendingLogin(request.method(), request.code());
         return ResponseEntity.ok().build();
     }
 }
