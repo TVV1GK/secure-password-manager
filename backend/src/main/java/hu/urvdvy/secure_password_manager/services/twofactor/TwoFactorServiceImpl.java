@@ -161,15 +161,6 @@ public class TwoFactorServiceImpl implements TwoFactorService {
         return method;
     }
 
-    private TwoFactorType requireType(String type) {
-        TwoFactorType twoFactorType = TwoFactorType.fromValue(type);
-        if (twoFactorType == null) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.twoFactor.unknownType"));
-        }
-
-        return twoFactorType;
-    }
-
     private static Map<TwoFactorType, TwoFactorMethod> buildRegistry(List<TwoFactorMethod> methods) {
         Map<TwoFactorType, TwoFactorMethod> registry = new EnumMap<>(TwoFactorType.class);
         for (TwoFactorMethod method : methods) {

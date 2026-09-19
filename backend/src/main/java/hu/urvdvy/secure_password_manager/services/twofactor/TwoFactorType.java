@@ -1,8 +1,5 @@
 package hu.urvdvy.secure_password_manager.services.twofactor;
 
-import java.util.Arrays;
-import java.util.Locale;
-
 public enum TwoFactorType {
 
     TOTP("totp"),
@@ -16,17 +13,5 @@ public enum TwoFactorType {
 
     public String value() {
         return value;
-    }
-
-    public static TwoFactorType fromValue(String value) {
-        if (value == null) {
-            return null;
-        }
-
-        String normalized = value.trim().toLowerCase(Locale.ROOT);
-        return Arrays.stream(values())
-                .filter(type -> type.value.equals(normalized))
-                .findFirst()
-                .orElse(null);
     }
 }
