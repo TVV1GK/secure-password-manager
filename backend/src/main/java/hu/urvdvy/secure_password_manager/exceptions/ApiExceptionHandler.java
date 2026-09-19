@@ -85,8 +85,13 @@ public class ApiExceptionHandler {
                     .body(toValidationExceptionResponse(errors));
         }
 
+        if (ex.getCause() instanceof JacksonException je) {
+            return handleApiException(
+                new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.jsonParsing.malformedJson"), je));
+        }
+
         return handleApiException(
-                new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.jsonParsing.malformedJson"), ex));
+                new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.jsonParsing.missingBody")));
     }
 
     private String resolveFieldPath(MismatchedInputException ex) {
