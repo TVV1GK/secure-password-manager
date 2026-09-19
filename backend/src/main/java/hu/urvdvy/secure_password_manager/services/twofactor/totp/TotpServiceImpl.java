@@ -31,14 +31,11 @@ public class TotpServiceImpl implements TotpService {
     private final LocalizationService ls;
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public TotpEnrollmentResponse beginEnrollment() {
         HttpSession session = sessionResolver.requireSession();
         Account account = authenticatedAccountResolver.require();
-
-        if (account.getEncryptedTotpSecret() != null) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.twoFactor.totp.alreadyEnabled"));
-        }
+        checkTotpAlreadyEnabled(session, account);
 
         TotpEnrollment enrollment = totpCodeService.generateEnrollment(account.getEmail());
         session.setAttribute(
@@ -57,11 +54,7 @@ public class TotpServiceImpl implements TotpService {
     public TwoFactorRecoveryCodesResponse confirmEnrollment(String code) {
         HttpSession session = sessionResolver.requireSession();
         Account account = authenticatedAccountResolver.require();
-
-        if (account.getEncryptedTotpSecret() != null) {
-            session.removeAttribute(PendingTotpEnrollment.SESSION_ATTRIBUTE);
-            throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.twoFactor.totp.alreadyEnabled"));
-        }
+        checkTotpAlreadyEnabled(session, account);
 
         Object pendingAttr = session.getAttribute(PendingTotpEnrollment.SESSION_ATTRIBUTE);
         if (!(pendingAttr instanceof PendingTotpEnrollment pending)) {
@@ -70,16 +63,23 @@ public class TotpServiceImpl implements TotpService {
 
         String secret = totpSecretProtector.reveal(account, pending.encryptedSecret());
         if (secret == null || !totpCodeService.verify(secret, code)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.twoFactor.invalidCode"));
+            throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.twoFactor.totp.code.mismatch"));
         }
 
         account.setEncryptedTotpSecret(pending.encryptedSecret());
         accountRepository.save(account);
 
-        List<String> recoveryCodes = twoFactorService.getRecoveryCodes(account);
+        List<String> recoveryCodes = twoFactorService.syncRecoveryCodes(account, true);
 
         session.removeAttribute(PendingTotpEnrollment.SESSION_ATTRIBUTE);
 
         return recoveryCodes == null ? null : new TwoFactorRecoveryCodesResponse(recoveryCodes);
+    }
+
+    private void checkTotpAlreadyEnabled(HttpSession session, Account account) {
+        if (account.getEncryptedTotpSecret() != null) {
+            session.removeAttribute(PendingTotpEnrollment.SESSION_ATTRIBUTE);
+            throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.twoFactor.totp.alreadyEnabled"));
+        }
     }
 }

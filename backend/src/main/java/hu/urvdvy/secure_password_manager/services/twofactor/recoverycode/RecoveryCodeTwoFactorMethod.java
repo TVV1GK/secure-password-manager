@@ -3,6 +3,7 @@ package hu.urvdvy.secure_password_manager.services.twofactor.recoverycode;
 import org.springframework.stereotype.Component;
 
 import hu.urvdvy.secure_password_manager.entities.Account;
+import hu.urvdvy.secure_password_manager.services.localization.LocalizationService;
 import hu.urvdvy.secure_password_manager.services.twofactor.TwoFactorMethod;
 import hu.urvdvy.secure_password_manager.services.twofactor.TwoFactorType;
 import hu.urvdvy.secure_password_manager.services.twofactor.TwoFactorVerificationResult;
@@ -13,6 +14,7 @@ import lombok.RequiredArgsConstructor;
 public class RecoveryCodeTwoFactorMethod implements TwoFactorMethod {
 
     private final RecoveryCodeService recoveryCodeService;
+    private final LocalizationService ls;
 
     @Override
     public TwoFactorType type() {
@@ -32,5 +34,20 @@ public class RecoveryCodeTwoFactorMethod implements TwoFactorMethod {
     @Override
     public void disable(Account account) {
         recoveryCodeService.deleteAll(account);
+    }
+
+    @Override
+    public String getDisabledMessage() {
+        return ls.t("error.twoFactor.recoveryCode.noCodeRemaining");
+    }
+
+    @Override
+    public String getCodeReusedMessage() {
+        return ls.t("error.twoFactor.recoveryCode.code.alreadyUsed");
+    }
+
+    @Override
+    public String getCodeMismatchMessage() {
+        return ls.t("error.twoFactor.recoveryCode.code.noMatch");
     }
 }

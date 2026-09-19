@@ -8,9 +8,11 @@ import hu.urvdvy.secure_password_manager.entities.Account;
 
 public interface TwoFactorService {
 
+    TwoFactorSettingsResponse currentSettings();
+
     TwoFactorSettingsResponse settings(Account account);
 
-    List<String> getRecoveryCodes(Account account);
+    List<String> syncRecoveryCodes(Account account, boolean shouldTryGenerate);
 
     void verifyPendingLogin(TwoFactorType type, String code);
 

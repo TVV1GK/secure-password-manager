@@ -12,10 +12,10 @@ import hu.urvdvy.secure_password_manager.services.twofactor.TwoFactorType;
 
 public interface TwoFactorFailedAttemptRepository extends JpaRepository<TwoFactorFailedAttempt, UUID> {
 
-    List<TwoFactorFailedAttempt> findByAccountAndTypeAndCreatedAtAfterOrderByCreatedAtAsc(
+    List<TwoFactorFailedAttempt> findAllByAccountAndTypeAndCreatedAtAfterOrderByCreatedAtAsc(
             Account account, TwoFactorType type, Instant createdAtAfter);
 
-    void deleteByAccountAndType(Account account, TwoFactorType type);
+    void deleteAllByAccountAndType(Account account, TwoFactorType type);
 
     void deleteAllByAccount(Account account);
 

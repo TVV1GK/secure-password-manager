@@ -11,4 +11,10 @@ public interface TwoFactorMethod {
     TwoFactorVerificationResult verify(Account account, String code);
 
     void disable(Account account);
+
+    String getDisabledMessage();
+
+    String getCodeReusedMessage();
+
+    String getCodeMismatchMessage();
 }

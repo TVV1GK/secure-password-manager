@@ -51,30 +51,36 @@ public class TwoFactorServiceImpl implements TwoFactorService {
     }
 
     @Override
-    @Transactional(readOnly = true)
-    public TwoFactorSettingsResponse settings(Account account) {
-        Map<TwoFactorType, Boolean> enabled = new EnumMap<>(TwoFactorType.class);
-        for (TwoFactorMethod method : methods) {
-            enabled.put(method.type(), method.isEnabled(account));
-        }
+    @Transactional
+    public TwoFactorSettingsResponse currentSettings() {
+        Account account = authenticatedAccountResolver.require();
+        return settings(account);
+    }
 
-        if (enabled.size() == 1 && enabled.containsKey(TwoFactorType.RECOVERY_CODE)) {
-            TwoFactorMethod method = methodsByType.get(TwoFactorType.RECOVERY_CODE);
-            method.disable(account);
-            enabled.put(TwoFactorType.RECOVERY_CODE, false);
-        }
+    @Override
+    @Transactional
+    public TwoFactorSettingsResponse settings(Account account) {
+        List<TwoFactorType> enabledTypes = getEnabledTypes(account);
 
         return new TwoFactorSettingsResponse(
-                enabled.getOrDefault(TwoFactorType.TOTP, false),
-                enabled.getOrDefault(TwoFactorType.RECOVERY_CODE, false),
+                enabledTypes.contains(TwoFactorType.TOTP),
+                enabledTypes.contains(TwoFactorType.RECOVERY_CODE),
                 recoveryCodeService.countRemaining(account));
     }
 
     @Override
     @Transactional
-    public List<String> getRecoveryCodes(Account account) {
-        return settings(account).anyEnabled()
-                ? recoveryCodeService.generate(account)
+    public List<String> syncRecoveryCodes(Account account, boolean shouldTryRegenerate) {
+        List<TwoFactorType> enabledTypes = getEnabledTypes(account);
+        if ((enabledTypes.size() == 1 && enabledTypes.contains(TwoFactorType.RECOVERY_CODE))
+                || enabledTypes.isEmpty()) {
+            TwoFactorMethod method = methodsByType.get(TwoFactorType.RECOVERY_CODE);
+            method.disable(account);
+            enabledTypes = List.of();
+        }
+
+        return shouldTryRegenerate && !enabledTypes.isEmpty()
+                ? recoveryCodeService.regenerate(account)
                 : null;
     }
 
@@ -93,7 +99,7 @@ public class TwoFactorServiceImpl implements TwoFactorService {
                 .orElseThrow(() -> {
                     sessionResolver.close();
                     return new ApiException(
-                            HttpStatus.UNAUTHORIZED, ls.t("error.loginRequired"));
+                            HttpStatus.UNAUTHORIZED, ls.t("error.accountNotFound"));
                 });
 
         verifyCode(account, type, code);
@@ -106,6 +112,7 @@ public class TwoFactorServiceImpl implements TwoFactorService {
     @Transactional
     public TwoFactorRecoveryCodesResponse regenerateRecoveryCodes() {
         Account account = authenticatedAccountResolver.require();
+        checkTwoFactorEnabled(account);
 
         List<String> recoveryCodes = recoveryCodeService.regenerate(account);
 
@@ -116,6 +123,7 @@ public class TwoFactorServiceImpl implements TwoFactorService {
     @Transactional
     public void disableAll() {
         Account account = authenticatedAccountResolver.require();
+        checkTwoFactorEnabled(account);
 
         for (TwoFactorMethod method : methods) {
             method.disable(account);
@@ -125,27 +133,32 @@ public class TwoFactorServiceImpl implements TwoFactorService {
         twoFactorAttemptService.resetAll(account);
     }
 
-    private void verifyCode(Account account, TwoFactorType type, String code) {
-        TwoFactorMethod method = methodFor(type);
-
-        if (!method.isEnabled(account)) {
+    private void checkTwoFactorEnabled(Account account) {
+        if (!settings(account).anyEnabled()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.twoFactor.notEnabled"));
         }
+    }
 
-        int triesLeft = twoFactorAttemptService.triesLeft(account, type);
+    private void verifyCode(Account account, TwoFactorType type, String code) {
+        TwoFactorMethod method = methodFor(type);
+        if (!method.isEnabled(account)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, method.getDisabledMessage());
+        }
+
+        int triesLeft = twoFactorAttemptService.requireTriesLeft(account, type);
 
         switch (method.verify(account, code)) {
             case MATCHED -> twoFactorAttemptService.reset(account, type);
             case REUSED -> throw new TwoFactorAttemptException(
                     HttpStatus.BAD_REQUEST,
-                    ls.t("error.twoFactor.invalidCode"),
+                    method.getCodeReusedMessage(),
                     triesLeft,
                     null);
             case MISMATCH -> {
                 twoFactorAttemptService.registerFailure(account, type);
                 throw new TwoFactorAttemptException(
                         HttpStatus.BAD_REQUEST,
-                        ls.t("error.twoFactor.invalidCode"),
+                        method.getCodeMismatchMessage(),
                         triesLeft - 1,
                         null);
             }
@@ -155,10 +168,17 @@ public class TwoFactorServiceImpl implements TwoFactorService {
     private TwoFactorMethod methodFor(TwoFactorType type) {
         TwoFactorMethod method = methodsByType.get(type);
         if (method == null) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.twoFactor.unknownType"));
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, ls.t("error.unexpected"));
         }
 
         return method;
+    }
+
+    private List<TwoFactorType> getEnabledTypes(Account account) {
+        return methods.stream()
+                .filter(method -> method.isEnabled(account))
+                .map(method -> method.type())
+                .toList();
     }
 
     private static Map<TwoFactorType, TwoFactorMethod> buildRegistry(List<TwoFactorMethod> methods) {

@@ -1,25 +1,24 @@
 package hu.urvdvy.secure_password_manager.services.twofactor;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.lenient;
-import static org.mockito.Mockito.verify;
-
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import static org.mockito.ArgumentMatchers.any;
 import org.mockito.Mock;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.verify;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import hu.urvdvy.secure_password_manager.configurations.properties.SecurityProperties;
@@ -121,34 +120,6 @@ public class RecoveryCodeServiceImplTest {
             assertFalse(codes.contains(storedCode.getCodeHash()),
                     "The plaintext code must never be stored, not even in another column.");
         }
-    }
-
-    @Test
-    public void generatesABatchOnlyWhenTheAccountHasNoUnusedCodesLeft() {
-        givenStoredCodes(List.of());
-
-        List<String> codes = service.generate(account);
-
-        assertNotNull(codes, "An account without recovery codes must receive a batch.");
-        assertEquals(10, codes.size(), "The first generation issues a full batch.");
-
-        List<String> refused = service.generate(account);
-
-        assertNull(refused, "An account that still has unused recovery codes must not be issued a second batch.");
-        assertEquals(10, stored.size(), "The refused call must not have replaced the existing codes.");
-    }
-
-    @Test
-    public void generatesAFreshBatchWhenOnlySpentCodesAreLeft() {
-        givenStoredCodes(List.of("ABCDEFGH"));
-        assertEquals(TwoFactorVerificationResult.MATCHED, service.redeem(account, "ABCDEFGH"),
-                "The issued code must be redeemable.");
-
-        List<String> codes = service.generate(account);
-
-        assertNotNull(codes, "A renewal must be possible once the last code was spent.");
-        assertEquals(10, codes.size(), "A spent batch must be replaced by a full fresh one.");
-        assertEquals(10, stored.size(), "The spent batch must not survive alongside the new one.");
     }
 
     @Test

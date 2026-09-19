@@ -6,6 +6,7 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import hu.urvdvy.secure_password_manager.configurations.properties.TwoFactorAttemptPolicy;
@@ -28,24 +29,24 @@ public class TwoFactorAttemptServiceImpl implements TwoFactorAttemptService, Sch
 
     @Override
     @Transactional
-    public int triesLeft(Account account, TwoFactorType type) {
+    public int requireTriesLeft(Account account, TwoFactorType type) {
         TwoFactorAttemptPolicy policy = policyFor(type);
         Instant now = Instant.now();
         TwoFactorAttemptState state = stateOf(account, type, policy, now);
 
-        rejectWhenLocked(policy, state, now);
+        rejectWhenLocked(policy, state, now, true);
 
         return state.triesLeft(policy);
     }
 
     @Override
-    @Transactional
+    @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = NoRollbackTwoFactorAttemptException.class)
     public void registerFailure(Account account, TwoFactorType type) {
         TwoFactorAttemptPolicy policy = policyFor(type);
         Instant now = Instant.now();
         TwoFactorAttemptState state = stateOf(account, type, policy, now);
 
-        rejectWhenLocked(policy, state, now);
+        rejectWhenLocked(policy, state, now, true);
 
         TwoFactorFailedAttempt failedAttempt = TwoFactorFailedAttempt.builder()
                 .account(account)
@@ -54,13 +55,13 @@ public class TwoFactorAttemptServiceImpl implements TwoFactorAttemptService, Sch
         twoFactorFailedAttemptRepository.save(failedAttempt);
 
         TwoFactorAttemptState updated = state.withFailure(now);
-        rejectWhenLocked(policy, updated, now);
+        rejectWhenLocked(policy, updated, now, false);
     }
 
     @Override
     @Transactional
     public void reset(Account account, TwoFactorType type) {
-        twoFactorFailedAttemptRepository.deleteByAccountAndType(account, type);
+        twoFactorFailedAttemptRepository.deleteAllByAccountAndType(account, type);
     }
 
     @Override
@@ -85,7 +86,8 @@ public class TwoFactorAttemptServiceImpl implements TwoFactorAttemptService, Sch
         return twoFactorAttemptProperties.cleanupInterval();
     }
 
-    private void rejectWhenLocked(TwoFactorAttemptPolicy policy, TwoFactorAttemptState state, Instant now) {
+    private void rejectWhenLocked(TwoFactorAttemptPolicy policy, TwoFactorAttemptState state, Instant now,
+            boolean shouldRollback) {
         Duration remaining = state.cooldownRemaining(policy, now);
         if (!remaining.isZero()) {
             int remainingSeconds = remaining.toSecondsPart();
@@ -100,7 +102,7 @@ public class TwoFactorAttemptServiceImpl implements TwoFactorAttemptService, Sch
             if (remainingMinutes > 0) {
                 sb.append(remainingHours > 0 ? " " : "");
                 String minutesText = remainingMinutes == 1 ? ls.t("time.minute") : ls.t("time.minutes");
-                sb.append(remainingMinutes).append(" ").append(minutesText).append(", ");
+                sb.append(remainingMinutes).append(" ").append(minutesText);
             }
             if (remainingHours == 0 && remainingSeconds > 0) {
                 sb.append(remainingMinutes > 0 ? " " : "");
@@ -108,18 +110,26 @@ public class TwoFactorAttemptServiceImpl implements TwoFactorAttemptService, Sch
                 sb.append(remainingSeconds).append(" ").append(secondsText);
             }
 
-            throw new TwoFactorAttemptException(
-                    HttpStatus.TOO_MANY_REQUESTS,
-                    ls.t("error.twoFactor.cooldown", sb.toString()),
-                    0,
-                    remaining);
+            if (shouldRollback) {
+                throw new TwoFactorAttemptException(
+                        HttpStatus.TOO_MANY_REQUESTS,
+                        ls.t("error.twoFactor.cooldown", sb.toString()),
+                        0,
+                        remaining);
+            } else {
+                throw new NoRollbackTwoFactorAttemptException(
+                        HttpStatus.TOO_MANY_REQUESTS,
+                        ls.t("error.twoFactor.cooldown", sb.toString()),
+                        0,
+                        remaining);
+            }
         }
     }
 
     private TwoFactorAttemptState stateOf(Account account, TwoFactorType type, TwoFactorAttemptPolicy policy,
             Instant now) {
         List<TwoFactorFailedAttempt> attemptsInWindow = twoFactorFailedAttemptRepository
-                .findByAccountAndTypeAndCreatedAtAfterOrderByCreatedAtAsc(account, type, now.minus(policy.window()));
+                .findAllByAccountAndTypeAndCreatedAtAfterOrderByCreatedAtAsc(account, type, now.minus(policy.window()));
 
         if (attemptsInWindow.isEmpty()) {
             return TwoFactorAttemptState.EMPTY;
@@ -133,5 +143,12 @@ public class TwoFactorAttemptServiceImpl implements TwoFactorAttemptService, Sch
             case TOTP -> twoFactorAttemptProperties.totp().attempts();
             case RECOVERY_CODE -> twoFactorAttemptProperties.recovery().attempts();
         };
+    }
+
+    private class NoRollbackTwoFactorAttemptException extends TwoFactorAttemptException {
+        public NoRollbackTwoFactorAttemptException(
+                HttpStatus status, String reason, int triesLeft, Duration retryAfter) {
+            super(status, reason, triesLeft, retryAfter);
+        }
     }
 }

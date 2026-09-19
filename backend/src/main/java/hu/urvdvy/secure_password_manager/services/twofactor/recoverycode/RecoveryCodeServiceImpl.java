@@ -31,16 +31,6 @@ public class RecoveryCodeServiceImpl implements RecoveryCodeService {
 
     @Override
     @Transactional
-    public List<String> generate(Account account) {
-        if (countRemaining(account) > 0) {
-            return null;
-        }
-
-        return regenerate(account);
-    }
-
-    @Override
-    @Transactional
     public List<String> regenerate(Account account) {
         deleteAll(account);
         return issue(account);

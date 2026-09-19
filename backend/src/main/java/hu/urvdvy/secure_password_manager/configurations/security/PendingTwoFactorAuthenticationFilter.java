@@ -72,7 +72,7 @@ public class PendingTwoFactorAuthenticationFilter extends OncePerRequestFilter {
         ApiExceptionResponse body = new ApiExceptionResponse(
                 Instant.now(),
                 HttpStatus.FORBIDDEN.value(),
-                ls.t("error.twoFactor.verificationRequired"),
+                ls.t("error.twoFactor.authenticationRequired"),
                 null);
 
         return OBJECT_MAPPER.writeValueAsString(body);

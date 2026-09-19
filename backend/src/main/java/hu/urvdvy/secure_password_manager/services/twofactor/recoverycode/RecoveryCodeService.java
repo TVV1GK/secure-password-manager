@@ -7,8 +7,6 @@ import hu.urvdvy.secure_password_manager.services.twofactor.TwoFactorVerificatio
 
 public interface RecoveryCodeService {
 
-    List<String> generate(Account account);
-
     List<String> regenerate(Account account);
 
     TwoFactorVerificationResult redeem(Account account, String code);

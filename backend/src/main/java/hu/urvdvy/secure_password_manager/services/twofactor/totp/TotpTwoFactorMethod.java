@@ -3,6 +3,7 @@ package hu.urvdvy.secure_password_manager.services.twofactor.totp;
 import org.springframework.stereotype.Component;
 
 import hu.urvdvy.secure_password_manager.entities.Account;
+import hu.urvdvy.secure_password_manager.services.localization.LocalizationService;
 import hu.urvdvy.secure_password_manager.services.twofactor.TwoFactorMethod;
 import hu.urvdvy.secure_password_manager.services.twofactor.TwoFactorType;
 import hu.urvdvy.secure_password_manager.services.twofactor.TwoFactorVerificationResult;
@@ -14,6 +15,7 @@ public class TotpTwoFactorMethod implements TwoFactorMethod {
 
     private final TotpCodeService totpCodeService;
     private final TotpSecretProtectorService totpSecretProtector;
+    private final LocalizationService ls;
 
     @Override
     public TwoFactorType type() {
@@ -40,5 +42,20 @@ public class TotpTwoFactorMethod implements TwoFactorMethod {
     @Override
     public void disable(Account account) {
         account.setEncryptedTotpSecret(null);
+    }
+
+    @Override
+    public String getDisabledMessage() {
+        return ls.t("error.twoFactor.totp.notEnabled");
+    }
+
+    @Override
+    public String getCodeReusedMessage() {
+        return null;
+    }
+
+    @Override
+    public String getCodeMismatchMessage() {
+        return ls.t("error.twoFactor.totp.code.mismatch");
     }
 }

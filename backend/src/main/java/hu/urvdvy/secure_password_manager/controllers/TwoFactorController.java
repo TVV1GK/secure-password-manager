@@ -7,10 +7,8 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import hu.urvdvy.secure_password_manager.configurations.security.AuthenticatedAccountResolver;
 import hu.urvdvy.secure_password_manager.dtos.twofactor.TwoFactorRecoveryCodesResponse;
 import hu.urvdvy.secure_password_manager.dtos.twofactor.TwoFactorSettingsResponse;
-import hu.urvdvy.secure_password_manager.entities.Account;
 import hu.urvdvy.secure_password_manager.services.twofactor.TwoFactorService;
 import lombok.RequiredArgsConstructor;
 
@@ -19,13 +17,11 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class TwoFactorController {
 
-    private final AuthenticatedAccountResolver authenticatedAccountResolver;
     private final TwoFactorService twoFactorService;
 
     @GetMapping
     public ResponseEntity<TwoFactorSettingsResponse> settings() {
-        Account account = authenticatedAccountResolver.require();
-        return ResponseEntity.ok(twoFactorService.settings(account));
+        return ResponseEntity.ok(twoFactorService.currentSettings());
     }
 
     @PatchMapping

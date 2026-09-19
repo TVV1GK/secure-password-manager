@@ -4,7 +4,7 @@ import hu.urvdvy.secure_password_manager.entities.Account;
 
 public interface TwoFactorAttemptService {
 
-    int triesLeft(Account account, TwoFactorType type);
+    int requireTriesLeft(Account account, TwoFactorType type);
 
     void registerFailure(Account account, TwoFactorType type);
 

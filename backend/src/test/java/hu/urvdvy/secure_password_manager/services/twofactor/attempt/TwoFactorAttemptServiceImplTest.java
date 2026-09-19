@@ -74,7 +74,7 @@ public class TwoFactorAttemptServiceImplTest {
 
         lenient().when(ls.t(anyString())).thenReturn("Too many failed attempts.");
         lenient().doReturn("Too many failed attempts.").when(ls).t(anyString(), any());
-        lenient().when(twoFactorAttemptRepository.findByAccountAndTypeAndCreatedAtAfterOrderByCreatedAtAsc(
+        lenient().when(twoFactorAttemptRepository.findAllByAccountAndTypeAndCreatedAtAfterOrderByCreatedAtAsc(
                 any(), any(), any())).thenAnswer(invocation -> {
                     Account queriedAccount = invocation.getArgument(0);
                     TwoFactorType type = invocation.getArgument(1);
@@ -101,7 +101,7 @@ public class TwoFactorAttemptServiceImplTest {
             rows.removeIf(row -> row.attempt().getAccount().equals(deletedAccount)
                     && row.attempt().getType() == deletedType);
             return null;
-        }).when(twoFactorAttemptRepository).deleteByAccountAndType(any(), any());
+        }).when(twoFactorAttemptRepository).deleteAllByAccountAndType(any(), any());
         lenient().doAnswer(invocation -> {
             Account deletedAccount = invocation.getArgument(0);
             rows.removeIf(row -> row.attempt().getAccount().equals(deletedAccount));
@@ -124,23 +124,23 @@ public class TwoFactorAttemptServiceImplTest {
 
     @Test
     public void anAccountThatNeverFailedHasEveryTryLeft() {
-        assertEquals(5, service.triesLeft(account, TwoFactorType.TOTP),
+        assertEquals(5, service.requireTriesLeft(account, TwoFactorType.TOTP),
                 "An account without recorded failures must get its full allowance.");
     }
 
     @Test
     public void everyWrongCodeCostsOneTry() {
         service.registerFailure(account, TwoFactorType.TOTP);
-        assertEquals(4, service.triesLeft(account, TwoFactorType.TOTP), "The first wrong code leaves four tries.");
+        assertEquals(4, service.requireTriesLeft(account, TwoFactorType.TOTP), "The first wrong code leaves four tries.");
 
         service.registerFailure(account, TwoFactorType.TOTP);
-        assertEquals(3, service.triesLeft(account, TwoFactorType.TOTP), "The second wrong code leaves three tries.");
+        assertEquals(3, service.requireTriesLeft(account, TwoFactorType.TOTP), "The second wrong code leaves three tries.");
 
         service.registerFailure(account, TwoFactorType.TOTP);
-        assertEquals(2, service.triesLeft(account, TwoFactorType.TOTP), "The third wrong code leaves two tries.");
+        assertEquals(2, service.requireTriesLeft(account, TwoFactorType.TOTP), "The third wrong code leaves two tries.");
 
         service.registerFailure(account, TwoFactorType.TOTP);
-        assertEquals(1, service.triesLeft(account, TwoFactorType.TOTP), "The fourth wrong code leaves one try.");
+        assertEquals(1, service.requireTriesLeft(account, TwoFactorType.TOTP), "The fourth wrong code leaves one try.");
     }
 
     @Test
@@ -169,7 +169,7 @@ public class TwoFactorAttemptServiceImplTest {
 
         TwoFactorAttemptException thrown = assertThrows(
                 TwoFactorAttemptException.class,
-                () -> service.triesLeft(account, TwoFactorType.TOTP),
+                () -> service.requireTriesLeft(account, TwoFactorType.TOTP),
                 "A locked type must be rejected before a code is even submitted.");
 
         assertEquals(HttpStatus.TOO_MANY_REQUESTS, thrown.getStatusCode(),
@@ -183,7 +183,7 @@ public class TwoFactorAttemptServiceImplTest {
         registerAllowedFailures(TwoFactorType.TOTP);
         exhaustTheAllowance(TwoFactorType.TOTP);
 
-        assertEquals(5, service.triesLeft(account, TwoFactorType.RECOVERY_CODE),
+        assertEquals(5, service.requireTriesLeft(account, TwoFactorType.RECOVERY_CODE),
                 "Exhausting TOTP must not take recovery codes away.");
     }
 
@@ -195,7 +195,7 @@ public class TwoFactorAttemptServiceImplTest {
 
         Account otherAccount = Account.builder().id(UUID.randomUUID()).email("someone-else@example.com").build();
 
-        assertEquals(5, service.triesLeft(otherAccount, TwoFactorType.TOTP),
+        assertEquals(5, service.requireTriesLeft(otherAccount, TwoFactorType.TOTP),
                 "The attempt counter lives on the account, so another account must keep its full allowance.");
     }
 
@@ -206,8 +206,8 @@ public class TwoFactorAttemptServiceImplTest {
 
         service.reset(account, TwoFactorType.TOTP);
 
-        assertEquals(5, service.triesLeft(account, TwoFactorType.TOTP), "A correct code must clear the counter.");
-        assertEquals(4, service.triesLeft(account, TwoFactorType.RECOVERY_CODE),
+        assertEquals(5, service.requireTriesLeft(account, TwoFactorType.TOTP), "A correct code must clear the counter.");
+        assertEquals(4, service.requireTriesLeft(account, TwoFactorType.RECOVERY_CODE),
                 "Clearing one type must leave the other type's counter alone.");
     }
 
@@ -218,17 +218,17 @@ public class TwoFactorAttemptServiceImplTest {
 
         service.resetAll(account);
 
-        assertEquals(5, service.triesLeft(account, TwoFactorType.TOTP), "Every type must start over.");
-        assertEquals(5, service.triesLeft(account, TwoFactorType.RECOVERY_CODE), "Every type must start over.");
+        assertEquals(5, service.requireTriesLeft(account, TwoFactorType.TOTP), "Every type must start over.");
+        assertEquals(5, service.requireTriesLeft(account, TwoFactorType.RECOVERY_CODE), "Every type must start over.");
     }
 
     @Test
     public void aFailureThatAgedOutOfTheWindowStopsCounting() {
         service.registerFailure(account, TwoFactorType.TOTP);
-        when(twoFactorAttemptRepository.findByAccountAndTypeAndCreatedAtAfterOrderByCreatedAtAsc(
+        when(twoFactorAttemptRepository.findAllByAccountAndTypeAndCreatedAtAfterOrderByCreatedAtAsc(
                 any(), any(), any())).thenReturn(List.of());
 
-        assertEquals(5, service.triesLeft(account, TwoFactorType.TOTP),
+        assertEquals(5, service.requireTriesLeft(account, TwoFactorType.TOTP),
                 "A failure that slid out of the window must hand its try back.");
     }
 
@@ -240,7 +240,7 @@ public class TwoFactorAttemptServiceImplTest {
 
         TwoFactorAttemptException thrown = assertThrows(
                 TwoFactorAttemptException.class,
-                () -> service.triesLeft(account, TwoFactorType.RECOVERY_CODE),
+                () -> service.requireTriesLeft(account, TwoFactorType.RECOVERY_CODE),
                 "Five wrong recovery codes inside ten minutes must lock that type.");
 
         long cooldown = responseBody(thrown).retryAfterMilliseconds();
