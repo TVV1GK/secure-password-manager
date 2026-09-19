@@ -9,6 +9,4 @@ public interface TwoFactorAttemptService {
     void registerFailure(Account account, TwoFactorType type);
 
     void reset(Account account, TwoFactorType type);
-
-    void resetAll(Account account);
 }

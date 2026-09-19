@@ -121,16 +121,16 @@ public class TwoFactorServiceImpl implements TwoFactorService {
 
     @Override
     @Transactional
-    public void disableAll() {
+    public void disable(TwoFactorType type) {
         Account account = authenticatedAccountResolver.require();
-        checkTwoFactorEnabled(account);
+        TwoFactorMethod method = methodFor(type);
+        checkTwoFactorMethodEnabled(account, method);
 
-        for (TwoFactorMethod method : methods) {
-            method.disable(account);
-        }
+        method.disable(account);
+        syncRecoveryCodes(account, false);
 
+        twoFactorAttemptService.reset(account, type);
         accountRepository.save(account);
-        twoFactorAttemptService.resetAll(account);
     }
 
     private void checkTwoFactorEnabled(Account account) {
@@ -139,11 +139,15 @@ public class TwoFactorServiceImpl implements TwoFactorService {
         }
     }
 
-    private void verifyCode(Account account, TwoFactorType type, String code) {
-        TwoFactorMethod method = methodFor(type);
+    private void checkTwoFactorMethodEnabled(Account account, TwoFactorMethod method) {
         if (!method.isEnabled(account)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, method.getDisabledMessage());
         }
+    }
+
+    private void verifyCode(Account account, TwoFactorType type, String code) {
+        TwoFactorMethod method = methodFor(type);
+        checkTwoFactorMethodEnabled(account, method);
 
         int triesLeft = twoFactorAttemptService.requireTriesLeft(account, type);
 

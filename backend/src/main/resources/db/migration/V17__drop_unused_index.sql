@@ -1,0 +1,1 @@
+DROP INDEX IF EXISTS two_factor_failed_attempts_account_id_idx;

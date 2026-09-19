@@ -66,12 +66,6 @@ public class TwoFactorAttemptServiceImpl implements TwoFactorAttemptService, Sch
 
     @Override
     @Transactional
-    public void resetAll(Account account) {
-        twoFactorFailedAttemptRepository.deleteAllByAccount(account);
-    }
-
-    @Override
-    @Transactional
     public void scheduledTask() {
         TwoFactorType[] types = TwoFactorType.values();
         for (TwoFactorType type : types) {

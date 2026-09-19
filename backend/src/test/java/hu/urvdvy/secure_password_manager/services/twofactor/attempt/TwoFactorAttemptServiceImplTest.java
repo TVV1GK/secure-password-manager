@@ -102,11 +102,6 @@ public class TwoFactorAttemptServiceImplTest {
                     && row.attempt().getType() == deletedType);
             return null;
         }).when(twoFactorAttemptRepository).deleteAllByAccountAndType(any(), any());
-        lenient().doAnswer(invocation -> {
-            Account deletedAccount = invocation.getArgument(0);
-            rows.removeIf(row -> row.attempt().getAccount().equals(deletedAccount));
-            return null;
-        }).when(twoFactorAttemptRepository).deleteAllByAccount(any());
     }
 
     private void registerAllowedFailures(TwoFactorType type) {
@@ -212,14 +207,17 @@ public class TwoFactorAttemptServiceImplTest {
     }
 
     @Test
-    public void disablingTheSecondFactorsClearsEveryCounter() {
+    public void disablingEveryTypeInTurnLeavesNoCounterBehind() {
         service.registerFailure(account, TwoFactorType.TOTP);
         service.registerFailure(account, TwoFactorType.RECOVERY_CODE);
 
-        service.resetAll(account);
+        service.reset(account, TwoFactorType.TOTP);
+        service.reset(account, TwoFactorType.RECOVERY_CODE);
 
-        assertEquals(5, service.requireTriesLeft(account, TwoFactorType.TOTP), "Every type must start over.");
-        assertEquals(5, service.requireTriesLeft(account, TwoFactorType.RECOVERY_CODE), "Every type must start over.");
+        assertEquals(5, service.requireTriesLeft(account, TwoFactorType.TOTP),
+                "An account that disabled every type must start over on each of them.");
+        assertEquals(5, service.requireTriesLeft(account, TwoFactorType.RECOVERY_CODE),
+                "An account that disabled every type must start over on each of them.");
     }
 
     @Test

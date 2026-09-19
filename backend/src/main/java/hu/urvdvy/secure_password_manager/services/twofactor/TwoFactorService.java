@@ -18,5 +18,5 @@ public interface TwoFactorService {
 
     TwoFactorRecoveryCodesResponse regenerateRecoveryCodes();
 
-    void disableAll();
+    void disable(TwoFactorType type);
 }

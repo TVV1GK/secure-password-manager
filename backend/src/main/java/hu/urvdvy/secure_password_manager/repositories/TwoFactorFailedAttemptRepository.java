@@ -17,7 +17,5 @@ public interface TwoFactorFailedAttemptRepository extends JpaRepository<TwoFacto
 
     void deleteAllByAccountAndType(Account account, TwoFactorType type);
 
-    void deleteAllByAccount(Account account);
-
     void deleteAllByTypeAndCreatedAtBefore(TwoFactorType type, Instant createdAtBefore);
 }

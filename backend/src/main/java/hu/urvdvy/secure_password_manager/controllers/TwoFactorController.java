@@ -4,12 +4,15 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import hu.urvdvy.secure_password_manager.dtos.twofactor.DisableTwoFactorRequest;
 import hu.urvdvy.secure_password_manager.dtos.twofactor.TwoFactorRecoveryCodesResponse;
 import hu.urvdvy.secure_password_manager.dtos.twofactor.TwoFactorSettingsResponse;
 import hu.urvdvy.secure_password_manager.services.twofactor.TwoFactorService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -30,8 +33,8 @@ public class TwoFactorController {
     }
 
     @DeleteMapping
-    public ResponseEntity<Void> disableAll() {
-        twoFactorService.disableAll();
+    public ResponseEntity<Void> disable(@Valid @RequestBody DisableTwoFactorRequest request) {
+        twoFactorService.disable(request.type());
         return ResponseEntity.noContent().build();
     }
 }
