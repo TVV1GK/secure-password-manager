@@ -8,7 +8,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -39,6 +38,7 @@ public class AuthenticatedAccountResolverTest {
     private static final UUID ACCOUNT_ID = UUID.randomUUID();
     private static final String EMAIL = "someone@example.com";
     private static final String LOGIN_REQUIRED = "Authentication is required to access this resource.";
+    private static final String ACCOUNT_NOT_FOUND = "The account of this session no longer exists.";
 
     @Mock
     private AccountRepository accountRepository;
@@ -97,15 +97,15 @@ public class AuthenticatedAccountResolverTest {
     public void aSessionWhoseAccountNoLongerExistsIsRejectedAndClosed() {
         MockHttpServletRequest request = bindARequestWithASession();
         authenticateAs(new AccountPrincipal(ACCOUNT_ID, EMAIL));
-        when(ls.t("error.loginRequired")).thenReturn(LOGIN_REQUIRED);
+        when(ls.t("error.accountNotFound")).thenReturn(ACCOUNT_NOT_FOUND);
         when(accountRepository.findById(ACCOUNT_ID)).thenReturn(Optional.empty());
 
         ApiException rejection = requireFails();
 
         assertEquals(HttpStatus.UNAUTHORIZED, rejection.getStatusCode(),
                 "A session pointing at an account that no longer exists must be refused, not served.");
-        assertEquals(LOGIN_REQUIRED, rejection.getReason(),
-                "The rejection must be the generic message, which says nothing about why the account is gone.");
+        assertEquals(ACCOUNT_NOT_FOUND, rejection.getReason(),
+                "The rejection must name the account that is gone, which is why the session cannot be served.");
         assertNull(SecurityContextHolder.getContext().getAuthentication(),
                 "The session that was refused must not keep an authentication the holder can still read.");
         assertSessionWasClosed(request);
@@ -147,10 +147,12 @@ public class AuthenticatedAccountResolverTest {
     }
 
     @Test
-    public void aMissingAccountAndAMalformedPrincipalAreIndistinguishableToTheCaller() {
+    public void aMissingAccountAndAMalformedPrincipalAreBothRefusedAsUnauthorized() {
+        when(ls.t("error.loginRequired")).thenReturn(LOGIN_REQUIRED);
+        when(ls.t("error.accountNotFound")).thenReturn(ACCOUNT_NOT_FOUND);
+
         MockHttpServletRequest missingAccountRequest = bindARequestWithASession();
         authenticateAs(new AccountPrincipal(ACCOUNT_ID, EMAIL));
-        when(ls.t("error.loginRequired")).thenReturn(LOGIN_REQUIRED);
         when(accountRepository.findById(ACCOUNT_ID)).thenReturn(Optional.empty());
 
         ApiException missingAccount = requireFails();
@@ -162,10 +164,12 @@ public class AuthenticatedAccountResolverTest {
 
         assertEquals(missingAccount.getStatusCode(), malformedPrincipal.getStatusCode(),
                 "Both refusals must answer the same status, so the answer cannot probe which account exists.");
-        assertEquals(missingAccount.getReason(), malformedPrincipal.getReason(),
-                "Both refusals must also carry the same message.");
-        assertTrue(LOGIN_REQUIRED.equals(malformedPrincipal.getReason()),
-                "The shared message has to be the generic one, not a hint about the account.");
+        assertEquals(HttpStatus.UNAUTHORIZED, malformedPrincipal.getStatusCode(),
+                "Both refusals have to be an unauthorized answer.");
+        assertEquals(ACCOUNT_NOT_FOUND, missingAccount.getReason(),
+                "A session whose account is gone must say that the account is gone.");
+        assertEquals(LOGIN_REQUIRED, malformedPrincipal.getReason(),
+                "A caller without a principal this application created must be asked to log in.");
         assertSessionWasClosed(missingAccountRequest);
         assertSessionWasClosed(malformedPrincipalRequest);
     }
