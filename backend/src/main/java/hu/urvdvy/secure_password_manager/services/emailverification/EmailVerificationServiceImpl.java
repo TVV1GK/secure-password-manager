@@ -2,6 +2,7 @@ package hu.urvdvy.secure_password_manager.services.emailverification;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 
 import static org.apache.commons.lang3.StringUtils.isBlank;
@@ -111,6 +112,20 @@ public class EmailVerificationServiceImpl implements EmailVerificationService, S
     }
 
     @Override
+    @Transactional
+    public List<EmailVerificationToken> updateAllBySessionId(String oldSessionId, String newSessionId) {
+        List<EmailVerificationToken> tokens = emailVerificationTokenRepository.findAllBySessionId(oldSessionId);
+        tokens.forEach(token -> token.setSessionId(newSessionId));
+        return emailVerificationTokenRepository.saveAll(tokens);
+    }
+
+    @Override
+    @Transactional
+    public void deleteAllBySessionId(String sessionId) {
+        emailVerificationTokenRepository.deleteAllBySessionId(sessionId);
+    }
+
+    @Override
     public boolean isEnabled() {
         return mailerService.isEnabled();
     }
@@ -171,7 +186,7 @@ public class EmailVerificationServiceImpl implements EmailVerificationService, S
                 .build();
         emailVerificationCodeRepository.save(newCode);
         String codeTtlHumanReadable = ls.convertDurationToHumanReadable(
-            emailVerificationProperties.codeTtl(), LocalizationService.RoundDurationUnit.MINUTE);
+                emailVerificationProperties.codeTtl(), LocalizationService.RoundDurationUnit.MINUTE);
 
         try {
             mailerService.sendTemplate(

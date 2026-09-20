@@ -16,6 +16,7 @@ import hu.urvdvy.secure_password_manager.entities.Account;
 import hu.urvdvy.secure_password_manager.exceptions.ApiException;
 import hu.urvdvy.secure_password_manager.exceptions.TwoFactorAttemptException;
 import hu.urvdvy.secure_password_manager.repositories.AccountRepository;
+import hu.urvdvy.secure_password_manager.services.emailverification.EmailVerificationService;
 import hu.urvdvy.secure_password_manager.services.localization.LocalizationService;
 import hu.urvdvy.secure_password_manager.services.twofactor.recoverycode.RecoveryCodeService;
 import hu.urvdvy.secure_password_manager.services.twofactor.recoverycode.RecoveryCodeTwoFactorMethod;
@@ -31,6 +32,7 @@ public class TwoFactorServiceImpl implements TwoFactorService {
     private final AccountRepository accountRepository;
     private final RecoveryCodeService recoveryCodeService;
     private final TwoFactorAttemptService twoFactorAttemptService;
+    private final EmailVerificationService emailVerificationService;
     private final SessionResolver sessionResolver;
     private final AuthenticatedAccountResolver authenticatedAccountResolver;
     private final LocalizationService ls;
@@ -87,6 +89,8 @@ public class TwoFactorServiceImpl implements TwoFactorService {
                 });
 
         verifyCode(account, method, code);
+
+        emailVerificationService.deleteAllBySessionId(session.getId());
 
         session.removeAttribute(PendingTwoFactorAuthentication.SESSION_ATTRIBUTE);
         sessionResolver.link(pending.principal());

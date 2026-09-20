@@ -32,6 +32,7 @@ import hu.urvdvy.secure_password_manager.entities.Account;
 import hu.urvdvy.secure_password_manager.exceptions.ApiException;
 import hu.urvdvy.secure_password_manager.helpers.HexUtil;
 import hu.urvdvy.secure_password_manager.repositories.AccountRepository;
+import hu.urvdvy.secure_password_manager.services.emailverification.EmailVerificationService;
 import hu.urvdvy.secure_password_manager.services.localization.LocalizationService;
 import hu.urvdvy.secure_password_manager.services.twofactor.PendingTwoFactorAuthentication;
 import hu.urvdvy.secure_password_manager.services.twofactor.TwoFactorService;
@@ -50,6 +51,7 @@ public class LoginServiceImpl implements LoginService {
     private final SRP6GroupParameters srp6GroupParameters;
     private final SessionResolver sessionResolver;
     private final TwoFactorService twoFactorService;
+    private final EmailVerificationService emailVerificationService;
     private final LocalizationService ls;
     private final SecurityProperties securityProperties;
     private final SessionProperties sessionProperties;
@@ -130,9 +132,17 @@ public class LoginServiceImpl implements LoginService {
         TwoFactorSettingsResponse twoFactor = twoFactorService.settings(account);
 
         if (twoFactor.anyEnabled()) {
+            String oldSessionId = session.getId();
+
             awaitTwoFactor(principal, session);
+
+            String newSessionId = sessionResolver.requireSession().getId();
+            emailVerificationService.updateAllBySessionId(oldSessionId, newSessionId);
+
             return new LoginCompleteResponse(serverEvidenceHex, true, twoFactor);
         }
+
+        emailVerificationService.deleteAllBySessionId(session.getId());
 
         sessionResolver.link(principal);
 

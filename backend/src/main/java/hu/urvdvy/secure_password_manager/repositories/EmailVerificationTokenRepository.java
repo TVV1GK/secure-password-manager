@@ -1,6 +1,7 @@
 package hu.urvdvy.secure_password_manager.repositories;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -14,6 +15,10 @@ public interface EmailVerificationTokenRepository extends JpaRepository<EmailVer
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<EmailVerificationToken> findByTokenHashAndExpiresAtAfter(String tokenHash, Instant expiresAtBefore);
+
+    List<EmailVerificationToken> findAllBySessionId(String sessionId);
+
+    void deleteAllBySessionId(String sessionId);
 
     void deleteAllByExpiresAtBefore(Instant expiresAtBefore);
 }
