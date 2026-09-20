@@ -7,6 +7,6 @@ public record EmailVerificationCodeCooldownResponse(
         Instant timestamp,
         int status,
         String error,
-        long retryAfterMilliseconds
+        Long retryAfterMilliseconds
 ) {
 }

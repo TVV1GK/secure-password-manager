@@ -157,10 +157,9 @@ public class EmailVerificationServiceImpl implements EmailVerificationService, S
             Duration elapsed = Duration.between(existingCode.getCreatedAt(), now);
             Duration cooldown = emailVerificationProperties.codeCooldown();
             if (elapsed.compareTo(cooldown) < 0) {
-                long retryAfterMilliseconds = cooldown.minus(elapsed).toMillis();
-                long retryAfterSeconds = Math.max(1L, (retryAfterMilliseconds + 999L) / 1000L);
+                Duration retryAfter = cooldown.minus(elapsed);
                 throw new EmailVerificationCodeCooldownException(
-                        ls.t("error.emailVerification.code.cooldown", retryAfterSeconds), retryAfterMilliseconds);
+                        ls.t("error.emailVerification.code.cooldown", retryAfter), retryAfter);
             }
         }
 
@@ -171,6 +170,8 @@ public class EmailVerificationServiceImpl implements EmailVerificationService, S
                 .expiresAt(now.plus(emailVerificationProperties.codeTtl()))
                 .build();
         emailVerificationCodeRepository.save(newCode);
+        String codeTtlHumanReadable = ls.convertDurationToHumanReadable(
+            emailVerificationProperties.codeTtl(), LocalizationService.RoundDurationUnit.MINUTE);
 
         try {
             mailerService.sendTemplate(
@@ -179,7 +180,7 @@ public class EmailVerificationServiceImpl implements EmailVerificationService, S
                     EMAIL_VERIFICATION_CODE_TEMPLATE_NAME,
                     Map.of(
                             "code", code,
-                            "codeTtlInMinutes", emailVerificationProperties.codeTtl().toMinutes()));
+                            "codeTtlInMinutes", codeTtlHumanReadable));
         } catch (FailedMailingException e) {
             throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR,
                     ls.t("error.emailVerification.code.sendingFailed"), e);
