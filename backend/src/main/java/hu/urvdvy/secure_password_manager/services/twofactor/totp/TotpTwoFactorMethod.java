@@ -1,7 +1,5 @@
 package hu.urvdvy.secure_password_manager.services.twofactor.totp;
 
-import java.util.Optional;
-
 import org.springframework.stereotype.Component;
 
 import hu.urvdvy.secure_password_manager.configurations.properties.TotpProperties;
