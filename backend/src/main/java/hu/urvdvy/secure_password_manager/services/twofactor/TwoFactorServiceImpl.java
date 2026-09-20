@@ -83,7 +83,7 @@ public class TwoFactorServiceImpl implements TwoFactorService {
 
         Account account = accountRepository.findById(pending.principal().id())
                 .orElseThrow(() -> {
-                    sessionResolver.close();
+                    session.removeAttribute(PendingTwoFactorAuthentication.SESSION_ATTRIBUTE);
                     return new ApiException(
                             HttpStatus.UNAUTHORIZED, ls.t("error.accountNotFound"));
                 });

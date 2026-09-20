@@ -109,7 +109,8 @@ public class LoginServiceImpl implements LoginService {
         } catch (CryptoException e) {
             String message;
             if (exchange.hasTimedOut()) {
-                sessionResolver.close();
+                session.removeAttribute(SESSION_ATTR_SERVER_EXCHANGE);
+                session.removeAttribute(SESSION_ATTR_EMAIL);
                 message = ls.t("error.login.sessionTimedOut");
             } else {
                 message = ls.t("error.login.invalidCredentials");
@@ -121,7 +122,6 @@ public class LoginServiceImpl implements LoginService {
         session.removeAttribute(SESSION_ATTR_EMAIL);
 
         Account account = accountRepository.findByEmail(email).orElseThrow(() -> {
-            sessionResolver.close();
             return new ApiException(
                     HttpStatus.BAD_REQUEST, ls.t("error.accountNotFound"));
         });
