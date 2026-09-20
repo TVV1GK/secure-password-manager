@@ -82,6 +82,8 @@ public class SrpServerExchangeTest {
                 "The public value the client already received must not change when the exchange is rebuilt.");
         assertEquals(exchange.getVerifier(), restored.getVerifier(),
                 "The verifier the exchange challenges with must survive the session.");
+        assertEquals(IDENTITY, restored.getIdentity(),
+                "The identity must survive the session, the login looks the account up by it after the exchange.");
         assertTrue(restored.isKnownIdentity(),
                 "The exchange must still know that the identity it was started for exists.");
 
@@ -115,7 +117,7 @@ public class SrpServerExchangeTest {
     public void refusesToCompleteAnExchangeThatWaitedLongerThanItsWindow() throws Exception {
         byte[] salt = newSalt();
         SrpServerExchange exchange = new SrpServerExchange(
-                GROUP, verifierFor(salt, PASSWORD), true, Instant.now().minus(Duration.ofSeconds(1)));
+                IDENTITY, GROUP, verifierFor(salt, PASSWORD), true, Instant.now().minus(Duration.ofSeconds(1)));
         ClientHalf client = prove(salt, PASSWORD, exchange.getServerPublicValue());
 
         assertThrows(CryptoException.class, () -> exchange.complete(client.publicValue(), client.evidence()),
@@ -144,11 +146,11 @@ public class SrpServerExchangeTest {
 
     private static SrpServerExchange exchangeFor(byte[] salt, byte[] password, boolean knownIdentity) {
         return new SrpServerExchange(
-                GROUP, verifierFor(salt, password), knownIdentity, Instant.now().plus(LOGIN_TIMEOUT));
+                IDENTITY, GROUP, verifierFor(salt, password), knownIdentity, Instant.now().plus(LOGIN_TIMEOUT));
     }
 
     private static SrpServerExchange exchangeExpiringAt(Instant expiresAt) {
-        return new SrpServerExchange(GROUP, verifierFor(newSalt(), PASSWORD), true, expiresAt);
+        return new SrpServerExchange(IDENTITY, GROUP, verifierFor(newSalt(), PASSWORD), true, expiresAt);
     }
 
     private static ClientHalf prove(byte[] salt, byte[] password, BigInteger serverPublicValue) throws CryptoException {

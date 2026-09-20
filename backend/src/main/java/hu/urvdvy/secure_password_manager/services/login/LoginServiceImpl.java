@@ -6,7 +6,6 @@ import java.security.InvalidKeyException;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.Instant;
-import java.util.List;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -15,15 +14,13 @@ import org.bouncycastle.crypto.CryptoException;
 import org.bouncycastle.crypto.params.SRP6GroupParameters;
 import org.bouncycastle.util.BigIntegers;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import hu.urvdvy.secure_password_manager.configurations.properties.SecurityProperties;
 import hu.urvdvy.secure_password_manager.configurations.properties.SessionProperties;
 import hu.urvdvy.secure_password_manager.configurations.security.AccountPrincipal;
-import hu.urvdvy.secure_password_manager.configurations.security.PendingTwoFactorAuthenticationFilter;
+import hu.urvdvy.secure_password_manager.configurations.security.PendingTwoFactorAuthenticationToken;
 import hu.urvdvy.secure_password_manager.configurations.security.SessionResolver;
 import hu.urvdvy.secure_password_manager.dtos.login.LoginCompleteResponse;
 import hu.urvdvy.secure_password_manager.dtos.login.LoginInitResponse;
@@ -34,7 +31,6 @@ import hu.urvdvy.secure_password_manager.helpers.HexUtil;
 import hu.urvdvy.secure_password_manager.repositories.AccountRepository;
 import hu.urvdvy.secure_password_manager.services.emailverification.EmailVerificationService;
 import hu.urvdvy.secure_password_manager.services.localization.LocalizationService;
-import hu.urvdvy.secure_password_manager.services.twofactor.PendingTwoFactorAuthentication;
 import hu.urvdvy.secure_password_manager.services.twofactor.TwoFactorService;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
@@ -43,8 +39,6 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class LoginServiceImpl implements LoginService {
 
-    private static final String SESSION_ATTR_SERVER_EXCHANGE = "srp.login.serverExchange";
-    private static final String SESSION_ATTR_EMAIL = "srp.login.email";
     private static final String FAKE_SALT_HASH_ALGORITHM = "HmacSHA256";
 
     private final AccountRepository accountRepository;
@@ -75,11 +69,10 @@ public class LoginServiceImpl implements LoginService {
         }
 
         SrpServerExchange exchange = new SrpServerExchange(
-                srp6GroupParameters, verifier, account != null, expiresAt);
+                email, srp6GroupParameters, verifier, account != null, expiresAt);
 
-        HttpSession session = sessionResolver.getRequest().getSession(true);
-        session.setAttribute(SESSION_ATTR_SERVER_EXCHANGE, exchange);
-        session.setAttribute(SESSION_ATTR_EMAIL, email);
+        HttpSession session = sessionResolver.getSession();
+        session.setAttribute(SrpServerExchange.SESSION_ATTRIBUTE, exchange);
 
         return new LoginInitResponse(
                 HexUtil.toHex(salt),
@@ -89,11 +82,10 @@ public class LoginServiceImpl implements LoginService {
     @Override
     @Transactional
     public LoginCompleteResponse completeLogin(String clientPublicValueHex, String clientEvidenceHex) {
-        HttpSession session = sessionResolver.requireSession();
+        HttpSession session = sessionResolver.getSession();
 
-        Object exchangeAttr = (SrpServerExchange) session.getAttribute(SESSION_ATTR_SERVER_EXCHANGE);
-        Object emailAttr = (String) session.getAttribute(SESSION_ATTR_EMAIL);
-        if (!(exchangeAttr instanceof SrpServerExchange exchange) || !(emailAttr instanceof String email)) {
+        Object exchangeAttr = (SrpServerExchange) session.getAttribute(SrpServerExchange.SESSION_ATTRIBUTE);
+        if (!(exchangeAttr instanceof SrpServerExchange exchange)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.login.notInitiated"));
         }
 
@@ -109,8 +101,7 @@ public class LoginServiceImpl implements LoginService {
         } catch (CryptoException e) {
             String message;
             if (exchange.hasTimedOut()) {
-                session.removeAttribute(SESSION_ATTR_SERVER_EXCHANGE);
-                session.removeAttribute(SESSION_ATTR_EMAIL);
+                session.removeAttribute(SrpServerExchange.SESSION_ATTRIBUTE);
                 message = ls.t("error.login.sessionTimedOut");
             } else {
                 message = ls.t("error.login.invalidCredentials");
@@ -118,10 +109,9 @@ public class LoginServiceImpl implements LoginService {
             throw new ApiException(HttpStatus.BAD_REQUEST, message, e);
         }
 
-        session.removeAttribute(SESSION_ATTR_SERVER_EXCHANGE);
-        session.removeAttribute(SESSION_ATTR_EMAIL);
+        session.removeAttribute(SrpServerExchange.SESSION_ATTRIBUTE);
 
-        Account account = accountRepository.findByEmail(email).orElseThrow(() -> {
+        Account account = accountRepository.findByEmail(exchange.getIdentity()).orElseThrow(() -> {
             return new ApiException(
                     HttpStatus.BAD_REQUEST, ls.t("error.accountNotFound"));
         });
@@ -134,9 +124,9 @@ public class LoginServiceImpl implements LoginService {
         if (twoFactor.anyEnabled()) {
             String oldSessionId = session.getId();
 
-            awaitTwoFactor(principal, session);
+            sessionResolver.link(new PendingTwoFactorAuthenticationToken(principal, exchange.getExpiresAt()));
 
-            String newSessionId = sessionResolver.requireSession().getId();
+            String newSessionId = session.getId();
             emailVerificationService.updateAllBySessionId(oldSessionId, newSessionId);
 
             return new LoginCompleteResponse(serverEvidenceHex, true, twoFactor);
@@ -147,18 +137,6 @@ public class LoginServiceImpl implements LoginService {
         sessionResolver.link(principal);
 
         return new LoginCompleteResponse(serverEvidenceHex, false, twoFactor);
-    }
-
-    private void awaitTwoFactor(
-            AccountPrincipal principal,
-            HttpSession session) {
-        session.setAttribute(
-                PendingTwoFactorAuthentication.SESSION_ATTRIBUTE,
-                new PendingTwoFactorAuthentication(principal));
-
-        List<GrantedAuthority> authorities = List.of(
-                new SimpleGrantedAuthority(PendingTwoFactorAuthenticationFilter.TWO_FACTOR_PENDING_AUTHORITY));
-        sessionResolver.link(principal, authorities);
     }
 
     private BigInteger deterministicFakeSalt(String email) {

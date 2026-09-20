@@ -39,6 +39,7 @@ public class AuthenticatedAccountResolverTest {
     private static final String EMAIL = "someone@example.com";
     private static final String LOGIN_REQUIRED = "Authentication is required to access this resource.";
     private static final String ACCOUNT_NOT_FOUND = "The account of this session no longer exists.";
+    private static final String UNEXPECTED = "An unexpected error occurred.";
 
     @Mock
     private AccountRepository accountRepository;
@@ -135,15 +136,20 @@ public class AuthenticatedAccountResolverTest {
     }
 
     @Test
-    public void aCallOutsideARequestStillRefusesInsteadOfFailingOnTheMissingRequest() {
+    @SuppressWarnings("ThrowableResultIgnored")
+    public void aCallOutsideARequestIsAnInternalError() {
         RequestContextHolder.resetRequestAttributes();
         authenticateAs(new AccountPrincipal(ACCOUNT_ID, EMAIL));
         when(accountRepository.findById(any(UUID.class))).thenReturn(Optional.empty());
+        when(ls.t("error.unexpected")).thenReturn(UNEXPECTED);
 
-        assertEquals(HttpStatus.UNAUTHORIZED, requireFails().getStatusCode(),
-                "With no request there is no session to invalidate, but the refusal must be the same one.");
-        assertNull(SecurityContextHolder.getContext().getAuthentication(),
-                "The context still has to be cleared, even when no request can be closed.");
+        ApiException rejection = requireFails();
+
+        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, rejection.getStatusCode(),
+                "Resolving an account needs the request that carries the session, so a call without one is a "
+                        + "programming error instead of a refused login.");
+        assertEquals(UNEXPECTED, rejection.getReason(),
+                "The answer must be the generic internal error, not a hint about the missing request.");
     }
 
     @Test

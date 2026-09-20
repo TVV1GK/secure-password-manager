@@ -24,11 +24,15 @@ public final class SrpServerExchange implements Serializable {
     private static final long serialVersionUID = 1L;
 
     @Getter(AccessLevel.NONE)
+    public static final String SESSION_ATTRIBUTE = "srp.login.srpServerExchange";
+
+    @Getter(AccessLevel.NONE)
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
     @Getter(AccessLevel.NONE)
     private final BigInteger serverPrivateValue;
 
+    private final String identity;
     private final BigInteger modulus;
     private final BigInteger generator;
     private final BigInteger verifier;
@@ -36,15 +40,18 @@ public final class SrpServerExchange implements Serializable {
     private final Instant expiresAt;
 
     public SrpServerExchange(
+            String identity,
             SRP6GroupParameters group,
             BigInteger verifier,
             boolean knownIdentity,
             Instant expiresAt) {
+        Objects.requireNonNull(identity, "The identity must be provided.");
         Objects.requireNonNull(group, "The SRP-6a group must be agreed in advance.");
         Objects.requireNonNull(verifier, "The SRP-6a exchange must carry the verifier of the account.");
 
         this.serverPrivateValue = SRP6Util.generatePrivateValue(
                 SrpConfig.newDigest(), group.getN(), group.getG(), SECURE_RANDOM);
+        this.identity = identity;
         this.modulus = group.getN();
         this.generator = group.getG();
         this.verifier = verifier;

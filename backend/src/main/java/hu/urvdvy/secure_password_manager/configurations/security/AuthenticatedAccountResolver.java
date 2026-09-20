@@ -28,13 +28,13 @@ public class AuthenticatedAccountResolver {
         Object principal = authentication == null ? null : authentication.getPrincipal();
 
         if (!(principal instanceof AccountPrincipal accountPrincipal)) {
-            sessionResolver.close();
+            sessionResolver.logout();
             throw new ApiException(HttpStatus.UNAUTHORIZED, ls.t("error.loginRequired"));
         }
 
         return accountRepository.findById(accountPrincipal.id())
                 .orElseThrow(() -> {
-                    sessionResolver.close();
+                    sessionResolver.logout();
                     return new ApiException(HttpStatus.UNAUTHORIZED, ls.t("error.accountNotFound"));
                 });
     }

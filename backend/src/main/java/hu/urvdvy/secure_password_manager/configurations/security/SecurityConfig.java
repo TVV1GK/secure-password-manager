@@ -2,14 +2,21 @@ package hu.urvdvy.secure_password_manager.configurations.security;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.authorization.AuthenticatedAuthorizationManager;
+import org.springframework.security.authorization.AuthorityAuthorizationManager;
+import org.springframework.security.authorization.AuthorizationManager;
+import org.springframework.security.authorization.AuthorizationManagers;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 
 import hu.urvdvy.secure_password_manager.services.localization.LocalizationService;
 
@@ -17,9 +24,31 @@ import hu.urvdvy.secure_password_manager.services.localization.LocalizationServi
 @EnableWebSecurity
 public class SecurityConfig {
 
+    private static final PathPatternRequestMatcher ACTUATOR_HEALTH = PathPatternRequestMatcher
+            .pathPattern(HttpMethod.GET, "/actuator/health");
+
+    private static final PathPatternRequestMatcher REGISTRATION_MODULUS = PathPatternRequestMatcher
+            .pathPattern(HttpMethod.GET, "/api/v1/auth/register/modulus");
+    private static final PathPatternRequestMatcher REGISTRATION_ENDPOINTS = PathPatternRequestMatcher
+            .pathPattern("/api/v1/auth/register/**");
+
+    private static final PathPatternRequestMatcher LOGIN_SECOND_FACTOR_SUBMISSION = PathPatternRequestMatcher
+            .pathPattern(HttpMethod.POST, "/api/v1/auth/login/2fa");
+    private static final PathPatternRequestMatcher LOGIN_ENDPOINTS = PathPatternRequestMatcher
+            .pathPattern("/api/v1/auth/login/**");
+
+    private static final PathPatternRequestMatcher TWO_FACTOR_SETTINGS = PathPatternRequestMatcher
+            .pathPattern(HttpMethod.GET, "/api/v1/auth/2fa");
+    private static final PathPatternRequestMatcher TWO_FACTOR_ENDPOINTS = PathPatternRequestMatcher
+            .pathPattern("/api/v1/auth/2fa/**");
+
+    private static final PathPatternRequestMatcher AUTH_ENDPOINTS = PathPatternRequestMatcher
+            .pathPattern("/api/v1/auth/**");
+
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
             SecurityContextRepository securityContextRepository,
+            SessionResolver sessionResolver,
             LocalizationService ls) {
         return http
                 .cors(Customizer.withDefaults())
@@ -30,14 +59,36 @@ public class SecurityConfig {
                         .securityContextRepository(securityContextRepository))
                 .formLogin(form -> form.disable())
                 .httpBasic(httpBasic -> httpBasic.disable())
+                .exceptionHandling(exceptionHandling -> exceptionHandling
+                        .authenticationEntryPoint(new ApiAuthenticationEntryPoint(ls))
+                        .accessDeniedHandler(new ApiAccessDeniedHandler(ls)))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/v1/auth/**").permitAll()
-                        .requestMatchers("/actuator/health").permitAll()
-                        .anyRequest().authenticated())
+                        .requestMatchers(ACTUATOR_HEALTH).permitAll()
+
+                        .requestMatchers(REGISTRATION_MODULUS).permitAll()
+                        .requestMatchers(REGISTRATION_ENDPOINTS).access(anonymousOrPendingTwoFactor())
+
+                        .requestMatchers(LOGIN_SECOND_FACTOR_SUBMISSION).hasAuthority(
+                                PendingTwoFactorAuthenticationToken.AUTHORITY)
+                        .requestMatchers(LOGIN_ENDPOINTS).access(anonymousOrPendingTwoFactor())
+
+                        .requestMatchers(TWO_FACTOR_SETTINGS).authenticated()
+                        .requestMatchers(TWO_FACTOR_ENDPOINTS).fullyAuthenticated()
+
+                        .requestMatchers(AUTH_ENDPOINTS).permitAll()
+
+                        .anyRequest().fullyAuthenticated())
                 .addFilterAfter(
-                        new PendingTwoFactorAuthenticationFilter(ls),
+                        new PendingTwoFactorExpiryFilter(sessionResolver),
                         SecurityContextHolderFilter.class)
                 .build();
+    }
+
+    private static AuthorizationManager<RequestAuthorizationContext> anonymousOrPendingTwoFactor() {
+        return AuthorizationManagers.anyOf(
+                AuthenticatedAuthorizationManager.<RequestAuthorizationContext>anonymous(),
+                AuthorityAuthorizationManager.<RequestAuthorizationContext>hasAuthority(
+                        PendingTwoFactorAuthenticationToken.AUTHORITY));
     }
 
     @Bean

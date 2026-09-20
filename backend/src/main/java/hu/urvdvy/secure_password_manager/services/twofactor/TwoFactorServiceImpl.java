@@ -5,10 +5,13 @@ import java.time.Instant;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import hu.urvdvy.secure_password_manager.configurations.security.AuthenticatedAccountResolver;
+import hu.urvdvy.secure_password_manager.configurations.security.PendingTwoFactorAuthenticationToken;
 import hu.urvdvy.secure_password_manager.configurations.security.SessionResolver;
 import hu.urvdvy.secure_password_manager.dtos.twofactor.TwoFactorRecoveryCodesResponse;
 import hu.urvdvy.secure_password_manager.dtos.twofactor.TwoFactorSettingsResponse;
@@ -18,6 +21,7 @@ import hu.urvdvy.secure_password_manager.exceptions.TwoFactorAttemptException;
 import hu.urvdvy.secure_password_manager.repositories.AccountRepository;
 import hu.urvdvy.secure_password_manager.services.emailverification.EmailVerificationService;
 import hu.urvdvy.secure_password_manager.services.localization.LocalizationService;
+import hu.urvdvy.secure_password_manager.services.login.SrpServerExchange;
 import hu.urvdvy.secure_password_manager.services.twofactor.recoverycode.RecoveryCodeService;
 import hu.urvdvy.secure_password_manager.services.twofactor.recoverycode.RecoveryCodeTwoFactorMethod;
 import hu.urvdvy.secure_password_manager.services.twofactor.totp.TotpTwoFactorMethod;
@@ -73,17 +77,17 @@ public class TwoFactorServiceImpl implements TwoFactorService {
     @Override
     @Transactional
     public void verifyPendingLogin(TwoFactorMethod method, String code) {
-        HttpSession session = sessionResolver.requireSession();
+        HttpSession session = sessionResolver.getSession();
 
-        Object pendingAttr = session.getAttribute(PendingTwoFactorAuthentication.SESSION_ATTRIBUTE);
-        if (!(pendingAttr instanceof PendingTwoFactorAuthentication pending)) {
-            authenticatedAccountResolver.require();
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (!(authentication instanceof PendingTwoFactorAuthenticationToken pending)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.twoFactor.noPendingLogin"));
         }
 
         Account account = accountRepository.findById(pending.principal().id())
                 .orElseThrow(() -> {
-                    session.removeAttribute(PendingTwoFactorAuthentication.SESSION_ATTRIBUTE);
+                    session.removeAttribute(SrpServerExchange.SESSION_ATTRIBUTE);
+                    sessionResolver.clear();
                     return new ApiException(
                             HttpStatus.UNAUTHORIZED, ls.t("error.accountNotFound"));
                 });
@@ -92,7 +96,8 @@ public class TwoFactorServiceImpl implements TwoFactorService {
 
         emailVerificationService.deleteAllBySessionId(session.getId());
 
-        session.removeAttribute(PendingTwoFactorAuthentication.SESSION_ATTRIBUTE);
+        session.removeAttribute(SrpServerExchange.SESSION_ATTRIBUTE);
+
         sessionResolver.link(pending.principal());
     }
 
@@ -139,7 +144,8 @@ public class TwoFactorServiceImpl implements TwoFactorService {
         TwoFactorAttemptPolicy policy = method.getAttemptPolicy();
         if (policy == null) {
             switch (method.verify(account, code)) {
-                case MATCHED -> { }
+                case MATCHED -> {
+                }
                 case REUSED -> throw new TwoFactorAttemptException(
                         HttpStatus.BAD_REQUEST,
                         method.getCodeReusedMessage(),

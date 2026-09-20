@@ -51,15 +51,17 @@ public class EmailVerificationServiceImpl implements EmailVerificationService, S
             return;
         }
 
+        HttpSession session = sessionResolver.getSession();
+
         String rawToken = sessionResolver.getRequest().getHeader(TOKEN_HEADER);
         if (isBlank(rawToken)) {
-            IssuedToken issuedToken = issueToken(requireSession(), email, purpose);
+            IssuedToken issuedToken = issueToken(session, email, purpose);
             sendCode(issuedToken.token());
             throw new EmailVerificationRequiredException(
                     ls.t("error.emailVerification.required"), issuedToken.rawToken());
         }
 
-        EmailVerificationToken token = requireUsableToken(rawToken, requireSession());
+        EmailVerificationToken token = requireUsableToken(rawToken, session);
         if (!token.getEmail().equals(email)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.emailVerification.token.differentEmail"));
         }
@@ -78,7 +80,7 @@ public class EmailVerificationServiceImpl implements EmailVerificationService, S
     public EmailVerificationToken requestCode(String rawToken) {
         checkMailerServiceIsEnabled();
 
-        EmailVerificationToken token = requireUsableToken(rawToken, requireSession());
+        EmailVerificationToken token = requireUsableToken(rawToken, sessionResolver.getSession());
 
         if (token.isVerified()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.emailVerification.alreadyVerified"));
@@ -94,7 +96,7 @@ public class EmailVerificationServiceImpl implements EmailVerificationService, S
     public EmailVerificationToken verify(String rawToken, String code) {
         checkMailerServiceIsEnabled();
 
-        EmailVerificationToken token = requireUsableToken(rawToken, requireSession());
+        EmailVerificationToken token = requireUsableToken(rawToken, sessionResolver.getSession());
 
         if (token.isVerified()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.emailVerification.alreadyVerified"));
@@ -213,10 +215,6 @@ public class EmailVerificationServiceImpl implements EmailVerificationService, S
         }
 
         return token;
-    }
-
-    private HttpSession requireSession() {
-        return sessionResolver.requireSession();
     }
 
     private record IssuedToken(

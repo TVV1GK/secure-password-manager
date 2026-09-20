@@ -13,7 +13,6 @@ import hu.urvdvy.secure_password_manager.dtos.registration.RegistrationRequest;
 import hu.urvdvy.secure_password_manager.services.emailverification.EmailVerificationPurpose;
 import hu.urvdvy.secure_password_manager.services.emailverification.EmailVerificationService;
 import hu.urvdvy.secure_password_manager.services.registration.RegistrationService;
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
@@ -31,10 +30,7 @@ public class RegistrationController {
     }
 
     @PostMapping
-    public ResponseEntity<Void> register(
-            @Valid @RequestBody RegistrationRequest request,
-            HttpServletRequest httpRequest) {
-        httpRequest.getSession(true);
+    public ResponseEntity<Void> register(@Valid @RequestBody RegistrationRequest request) {
         emailVerificationService.require(request.email(), EmailVerificationPurpose.REGISTRATION);
         registrationService.register(request.email(), request.salt(), request.verifier());
         return ResponseEntity.status(HttpStatus.CREATED).build();

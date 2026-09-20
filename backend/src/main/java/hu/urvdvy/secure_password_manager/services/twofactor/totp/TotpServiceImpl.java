@@ -33,14 +33,14 @@ public class TotpServiceImpl implements TotpService {
     @Override
     @Transactional
     public TotpEnrollmentResponse beginEnrollment() {
-        HttpSession session = sessionResolver.requireSession();
+        HttpSession session = sessionResolver.getSession();
         Account account = authenticatedAccountResolver.require();
         checkTotpAlreadyEnabled(session, account);
 
         TotpEnrollment enrollment = totpCodeService.generateEnrollment(account.getEmail());
         session.setAttribute(
-            PendingTotpEnrollment.SESSION_ATTRIBUTE,
-            new PendingTotpEnrollment(totpSecretProtector.protect(account, enrollment.secret())));
+                PendingTotpEnrollment.SESSION_ATTRIBUTE,
+                new PendingTotpEnrollment(totpSecretProtector.protect(account, enrollment.secret())));
 
         return new TotpEnrollmentResponse(
                 enrollment.secret(),
@@ -52,7 +52,7 @@ public class TotpServiceImpl implements TotpService {
     @Override
     @Transactional
     public TwoFactorRecoveryCodesResponse confirmEnrollment(String code) {
-        HttpSession session = sessionResolver.requireSession();
+        HttpSession session = sessionResolver.getSession();
         Account account = authenticatedAccountResolver.require();
         checkTotpAlreadyEnabled(session, account);
 

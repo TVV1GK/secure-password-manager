@@ -1,11 +1,9 @@
 package hu.urvdvy.secure_password_manager.configurations.security;
 
-import java.util.Collection;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.logout.LogoutHandler;
@@ -31,13 +29,10 @@ public class SessionResolver {
     private final SecurityContextRepository securityContextRepository;
     private final LocalizationService ls;
 
-    public void link(AccountPrincipal principal, Collection<? extends GrantedAuthority> anAuthorities) {
+    public void link(Authentication authentication) {
         ServletRequestAttributes servletRequestAttributes = getServletRequestAttributes();
         HttpServletRequest request = servletRequestAttributes.getRequest();
         HttpServletResponse response = servletRequestAttributes.getResponse();
-
-        AccountPrincipal copyPrincipal = new AccountPrincipal(principal.id(), principal.email());
-        Authentication authentication = new PreAuthenticatedAuthenticationToken(copyPrincipal, null, anAuthorities);
 
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(authentication);
@@ -48,44 +43,41 @@ public class SessionResolver {
     }
 
     public void link(AccountPrincipal principal) {
-        link(principal, List.of());
+        link(new PreAuthenticatedAuthenticationToken(
+                new AccountPrincipal(principal.id(), principal.email()), null, List.of()));
     }
 
-    public void close() {
+    public void logout() {
         LogoutHandler logoutHandler = new SecurityContextLogoutHandler();
-        RequestAttributes requestAttributes = RequestContextHolder.getRequestAttributes();
-
-        if (requestAttributes instanceof ServletRequestAttributes servletRequestAttributes) {
-            HttpServletRequest request = servletRequestAttributes.getRequest();
-            HttpServletResponse response = servletRequestAttributes.getResponse();
-            logoutHandler.logout(request, response, null);
-            return;
-        }
-
-        SecurityContextHolder.clearContext();
+        ServletRequestAttributes servletRequestAttributes = getServletRequestAttributes();
+        HttpServletRequest request = servletRequestAttributes.getRequest();
+        HttpServletResponse response = servletRequestAttributes.getResponse();
+        logoutHandler.logout(request, response, null);
     }
 
-    public HttpSession requireSession(HttpStatus status, String message) {
-        HttpServletRequest request = getRequest();
-        HttpSession session = request.getSession(false);
-        if (session == null) {
-            throw new ApiException(status, message);
-        }
-        return session;
+    public void clear(HttpServletRequest request, HttpServletResponse response) {
+        SecurityContext emptyContext = SecurityContextHolder.createEmptyContext();
+        SecurityContextHolder.setContext(emptyContext);
+        securityContextRepository.saveContext(emptyContext, request, response);
     }
 
-    public HttpSession requireSession() {
-        return requireSession(HttpStatus.BAD_REQUEST, ls.t("error.sessionNotFound"));
+    public void clear() {
+        ServletRequestAttributes servletRequestAttributes = getServletRequestAttributes();
+        HttpServletRequest request = servletRequestAttributes.getRequest();
+        HttpServletResponse response = servletRequestAttributes.getResponse();
+        clear(request, response);
+    }
+
+    public HttpSession getSession() {
+        return getRequest().getSession(true);
     }
 
     public HttpServletRequest getRequest() {
-        ServletRequestAttributes servletRequestAttributes = getServletRequestAttributes();
-        return servletRequestAttributes.getRequest();
+        return getServletRequestAttributes().getRequest();
     }
 
     public HttpServletResponse getResponse() {
-        ServletRequestAttributes servletRequestAttributes = getServletRequestAttributes();
-        return servletRequestAttributes.getResponse();
+        return getServletRequestAttributes().getResponse();
     }
 
     private ServletRequestAttributes getServletRequestAttributes() {
