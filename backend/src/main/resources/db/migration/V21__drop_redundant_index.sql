@@ -1,0 +1,1 @@
+DROP INDEX IF EXISTS email_verification_tokens_token_hash_idx;
