@@ -14,9 +14,12 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.NoHandlerFoundException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import hu.urvdvy.secure_password_manager.dtos.exception.ValidationExceptionResponse;
 import hu.urvdvy.secure_password_manager.services.localization.LocalizationService;
@@ -43,6 +46,18 @@ public class ApiExceptionHandler {
     public ResponseEntity<Object> handleDataAccessException(DataAccessException ex) {
         return handleApiException(
                 new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, ls.t("error.unexpected"), ex));
+    }
+
+    @ExceptionHandler({ NoResourceFoundException.class, NoHandlerFoundException.class })
+    public ResponseEntity<Object> handleUnknownEndpoint(Exception ex) {
+        return handleApiException(
+                new ApiException(HttpStatus.FORBIDDEN, ls.t("error.endpoint.forbidden"), ex));
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<Object> handleMethodNotAllowed(HttpRequestMethodNotSupportedException ex) {
+        return handleApiException(
+                new ApiException(HttpStatus.METHOD_NOT_ALLOWED, ls.t("error.endpoint.methodNotAllowed"), ex));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
