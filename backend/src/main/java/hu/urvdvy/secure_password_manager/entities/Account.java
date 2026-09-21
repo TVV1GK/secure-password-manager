@@ -73,4 +73,10 @@ public class Account {
 
     @OneToMany(cascade = CascadeType.ALL, mappedBy = TwoFactorRecoveryCode.Fields.account, fetch = FetchType.LAZY, orphanRemoval = true)
     private List<TwoFactorRecoveryCode> recoveryCodes;
+
+    @OneToMany(cascade = CascadeType.ALL, mappedBy = VaultItem.Fields.account, fetch = FetchType.LAZY, orphanRemoval = true)
+    private List<VaultItem> vaultItems;
+
+    @OneToMany(cascade = CascadeType.ALL, mappedBy = VaultEvent.Fields.account, fetch = FetchType.LAZY, orphanRemoval = true)
+    private List<VaultEvent> vaultEvents;
 }

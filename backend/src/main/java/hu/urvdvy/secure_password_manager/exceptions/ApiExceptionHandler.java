@@ -7,6 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import org.springframework.core.env.Environment;
@@ -16,8 +17,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.NoHandlerFoundException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
@@ -60,6 +63,16 @@ public class ApiExceptionHandler {
                 new ApiException(HttpStatus.METHOD_NOT_ALLOWED, ls.t("error.endpoint.methodNotAllowed"), ex));
     }
 
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<Object> handleMissingServletRequestParameter(MissingServletRequestParameterException ex) {
+        Map<String, Set<String>> errors = new LinkedHashMap<>();
+
+        errors.computeIfAbsent(ex.getParameterName(), _ -> new LinkedHashSet<>())
+                .add(ls.t("error.endpoint.parameterRequired"));
+
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(toValidationExceptionResponse(errors));
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ValidationExceptionResponse> handleValidation(MethodArgumentNotValidException ex) {
         Map<String, Set<String>> errors = new LinkedHashMap<>();
@@ -88,13 +101,23 @@ public class ApiExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(toValidationExceptionResponse(errors));
     }
 
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<Object> handleUnexpected(MethodArgumentTypeMismatchException ex) {
+        Map<String, Set<String>> errors = new LinkedHashMap<>();
+
+        errors.computeIfAbsent(ex.getParameter().getParameterName(), _ -> new LinkedHashSet<>())
+                .add(buildTypeMismatchMessage(ex, ex.getRequiredType()));
+
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(toValidationExceptionResponse(errors));
+    }
+
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<Object> handleNotReadable(HttpMessageNotReadableException ex) {
         if (ex.getCause() instanceof MismatchedInputException mie) {
             Map<String, Set<String>> errors = new LinkedHashMap<>();
 
             errors.computeIfAbsent(resolveFieldPath(mie), _ -> new LinkedHashSet<>())
-                    .add(buildTypeMismatchMessage(mie));
+                    .add(buildTypeMismatchMessage(mie, mie.getTargetType()));
 
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(toValidationExceptionResponse(errors));
@@ -126,53 +149,60 @@ public class ApiExceptionHandler {
         return path.isEmpty() ? "body" : path.toString();
     }
 
-    private String buildTypeMismatchMessage(MismatchedInputException ex) {
-        Class<?> targetType = ex.getTargetType();
+    private String buildTypeMismatchMessage(Exception exception, Class<?> targetType) {
+        StringBuilder message = new StringBuilder(ls.t("error.jsonParsing.invalidType"));
 
-        if (ex instanceof InvalidEnumLikeValueException iv) {
+        if (targetType == null) {
+            return message.toString();
+        }
+
+        message.append(" ").append(ls.t("error.jsonParsing.expectedType")).append(" ");
+
+        if (exception instanceof InvalidEnumLikeValueException iv) {
             String accepted = iv.getAcceptedValues().stream()
                     .map(v -> "'" + v + "'")
                     .collect(Collectors.joining(", "));
-            return ls.t("error.jsonParsing.invalidType") + " "
-                    + ls.t("error.jsonParsing.expectedType") + " String ("
-                    + ls.t("error.jsonParsing.acceptedValues") + " " + accepted + ")";
-        }
-
-        if (targetType == null) {
-            return ls.t("error.jsonParsing.invalidType");
+            return message.append("String (")
+                    .append(ls.t("error.jsonParsing.acceptedValues"))
+                    .append(" ")
+                    .append(accepted)
+                    .append(")")
+                    .toString();
         }
 
         if (targetType.isEnum()) {
             String accepted = Arrays.stream(targetType.getEnumConstants())
                     .map(value -> "'" + value.toString() + "'")
                     .collect(Collectors.joining(", "));
-            return ls.t("error.jsonParsing.invalidType") + " "
-                    + ls.t("error.jsonParsing.expectedType") + " String ("
-                    + ls.t("error.jsonParsing.acceptedValues") + " " + accepted + ")";
+            return message.append("String (")
+                    .append(ls.t("error.jsonParsing.acceptedValues"))
+                    .append(" ")
+                    .append(accepted)
+                    .append(")")
+                    .toString();
+        }
+
+        if (UUID.class.isAssignableFrom(targetType)) {
+            return message.append("UUID string").toString();
         }
 
         if (CharSequence.class.isAssignableFrom(targetType)) {
-            return ls.t("error.jsonParsing.invalidType") + " "
-                    + ls.t("error.jsonParsing.expectedType") + " String";
+            return message.append("String").toString();
         }
 
         if (Number.class.isAssignableFrom(targetType) || isPrimitiveNumber(targetType)) {
-            return ls.t("error.jsonParsing.invalidType") + " "
-                    + ls.t("error.jsonParsing.expectedType") + " Number";
+            return message.append("Number").toString();
         }
 
         if (targetType == Boolean.class || targetType == boolean.class) {
-            return ls.t("error.jsonParsing.invalidType") + " "
-                    + ls.t("error.jsonParsing.expectedType") + " Boolean";
+            return message.append("Boolean").toString();
         }
 
         if (targetType.isArray() || Collection.class.isAssignableFrom(targetType)) {
-            return ls.t("error.jsonParsing.invalidType") + " "
-                    + ls.t("error.jsonParsing.expectedType") + " Array";
+            return message.append("Array").toString();
         }
 
-        return ls.t("error.jsonParsing.invalidType") + " "
-                + ls.t("error.jsonParsing.expectedType") + " Object";
+        return message.append("Object").toString();
     }
 
     private boolean isPrimitiveNumber(Class<?> type) {
