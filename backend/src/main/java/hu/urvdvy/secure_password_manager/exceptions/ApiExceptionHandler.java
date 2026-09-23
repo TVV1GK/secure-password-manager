@@ -24,6 +24,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.web.servlet.NoHandlerFoundException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
+import hu.urvdvy.secure_password_manager.configurations.ProfileValidator;
 import hu.urvdvy.secure_password_manager.dtos.exception.ValidationExceptionResponse;
 import hu.urvdvy.secure_password_manager.services.localization.LocalizationService;
 import jakarta.validation.ConstraintViolationException;
@@ -211,7 +212,7 @@ public class ApiExceptionHandler {
     }
 
     private boolean isProfileDev() {
-        return environment.matchesProfiles("dev");
+        return environment.matchesProfiles(ProfileValidator.PROFILE_DEV);
     }
 
     private ValidationExceptionResponse toValidationExceptionResponse(Map<String, Set<String>> errors) {

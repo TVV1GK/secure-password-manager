@@ -12,10 +12,11 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 
+import hu.urvdvy.secure_password_manager.configurations.ProfileValidator;
 import hu.urvdvy.secure_password_manager.configurations.properties.PgpProperties;
 
 @SpringBootTest
-@ActiveProfiles("test")
+@ActiveProfiles(ProfileValidator.PROFILE_TEST)
 @TestPropertySource("classpath:application-test.properties")
 class SecurePasswordManagerApplicationTests {
 

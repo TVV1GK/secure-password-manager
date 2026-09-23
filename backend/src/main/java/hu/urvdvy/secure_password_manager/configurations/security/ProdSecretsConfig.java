@@ -9,11 +9,12 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 import org.springframework.core.env.Environment;
 
+import hu.urvdvy.secure_password_manager.configurations.ProfileValidator;
 import hu.urvdvy.secure_password_manager.configurations.properties.PgpProperties;
 import hu.urvdvy.secure_password_manager.configurations.properties.SecurityProperties;
 
 @Configuration
-@Profile("prod")
+@Profile(ProfileValidator.PROFILE_PROD)
 public class ProdSecretsConfig {
 
     private static final int MINIMUM_SECRET_LENGTH = 32;

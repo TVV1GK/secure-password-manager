@@ -1,0 +1,1 @@
+org.springframework.boot.EnvironmentPostProcessor=hu.urvdvy.secure_password_manager.configurations.ProfileValidator
