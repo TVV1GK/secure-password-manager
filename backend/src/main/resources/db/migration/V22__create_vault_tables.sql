@@ -24,6 +24,3 @@ CREATE TABLE vault_events (
 
 CREATE INDEX vault_events_account_id_vault_item_id_version_idx
     ON vault_events (account_id, vault_item_id, version);
-
-CREATE INDEX vault_events_account_id_vault_item_id_idx
-    ON vault_events (account_id, vault_item_id);
