@@ -36,42 +36,43 @@ import lombok.experimental.FieldNameConstants;
 @FieldNameConstants
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
-@EqualsAndHashCode(onlyExplicitlyIncluded = true)
+@EqualsAndHashCode
 @ToString
 public class VaultItem {
 
     @Id
     @Column(name = "id", updatable = false, nullable = false)
-    @EqualsAndHashCode.Include
     private UUID id;
 
     @Id
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "account_id", updatable = false, nullable = false)
-    @EqualsAndHashCode.Include
     private Account account;
 
     @Column(name = "data", nullable = false, columnDefinition = "TEXT")
     @MaxBytes(value = 32768, unit = MaxBytes.Unit.BYTE)
+    @EqualsAndHashCode.Exclude
     @ToString.Exclude
     private String data;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     @Setter(AccessLevel.NONE)
-    @ToString.Exclude
     private Instant createdAt;
 
     @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
     @Setter(AccessLevel.NONE)
-    @ToString.Exclude
     private Instant updatedAt;
 
     @Version
     @Column(name = "version", nullable = false)
     private long version;
 
-    public record VaultItemId(UUID id, UUID account) implements Serializable {
+    public record VaultItemId(
+
+        UUID id,
+        UUID account
+    ) implements Serializable {
     }
 }

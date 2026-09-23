@@ -32,7 +32,7 @@ import lombok.experimental.FieldNameConstants;
 @FieldNameConstants
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
-@EqualsAndHashCode(onlyExplicitlyIncluded = true)
+@EqualsAndHashCode
 @ToString
 public class TwoFactorFailedAttempt {
 
@@ -42,17 +42,15 @@ public class TwoFactorFailedAttempt {
     @Setter(AccessLevel.NONE)
     private UUID id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "account_id", nullable = false)
-    @EqualsAndHashCode.Include
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "account_id", updatable = false, nullable = false)
     private Account account;
 
-    @Column(name = "method", nullable = false, length = 32)
-    @EqualsAndHashCode.Include
+    @Column(name = "method", updatable = false, nullable = false, length = 32)
     private String method;
 
     @CreationTimestamp
-    @Column(name = "created_at", nullable = false, updatable = false)
+    @Column(name = "created_at", updatable = false, nullable = false)
     @Setter(AccessLevel.NONE)
     private Instant createdAt;
 }

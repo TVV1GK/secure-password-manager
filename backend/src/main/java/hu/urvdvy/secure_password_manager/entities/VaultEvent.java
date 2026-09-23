@@ -35,7 +35,7 @@ import lombok.experimental.FieldNameConstants;
 @FieldNameConstants
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
-@EqualsAndHashCode(onlyExplicitlyIncluded = true)
+@EqualsAndHashCode
 @ToString
 public class VaultEvent {
 
@@ -48,7 +48,6 @@ public class VaultEvent {
     @Id
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "account_id", updatable = false, nullable = false)
-    @EqualsAndHashCode.Include
     private Account account;
 
     @Column(name = "vault_item_id", updatable = false, nullable = false)
@@ -59,9 +58,12 @@ public class VaultEvent {
     private VaultEventAction action;
 
     @Column(name = "version", updatable = false, nullable = false)
-    @EqualsAndHashCode.Include
     private long version;
 
-    public record VaultEventId(UUID id, UUID account) implements Serializable {
+    public record VaultEventId(
+        
+        UUID id,
+        UUID account
+    ) implements Serializable {
     }
 }

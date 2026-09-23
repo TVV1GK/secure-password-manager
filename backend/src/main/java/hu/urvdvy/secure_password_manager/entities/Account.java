@@ -32,7 +32,7 @@ import lombok.ToString;
 @Builder
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
-@EqualsAndHashCode(onlyExplicitlyIncluded = true)
+@EqualsAndHashCode
 @ToString(onlyExplicitlyIncluded = true)
 public class Account {
 
@@ -59,7 +59,7 @@ public class Account {
     private String encryptedTotpSecret = null;
 
     @CreationTimestamp
-    @Column(name = "created_at", nullable = false, updatable = false)
+    @Column(name = "created_at", updatable = false, nullable = false)
     @Setter(AccessLevel.NONE)
     private Instant createdAt;
 
@@ -69,14 +69,18 @@ public class Account {
     private Instant updatedAt;
 
     @OneToMany(cascade = CascadeType.ALL, mappedBy = TwoFactorFailedAttempt.Fields.account, fetch = FetchType.LAZY, orphanRemoval = true)
+    @EqualsAndHashCode.Exclude
     private List<TwoFactorFailedAttempt> failedTwoFactorAttempts;
 
     @OneToMany(cascade = CascadeType.ALL, mappedBy = TwoFactorRecoveryCode.Fields.account, fetch = FetchType.LAZY, orphanRemoval = true)
+    @EqualsAndHashCode.Exclude
     private List<TwoFactorRecoveryCode> recoveryCodes;
 
     @OneToMany(cascade = CascadeType.ALL, mappedBy = VaultItem.Fields.account, fetch = FetchType.LAZY, orphanRemoval = true)
+    @EqualsAndHashCode.Exclude
     private List<VaultItem> vaultItems;
 
     @OneToMany(cascade = CascadeType.ALL, mappedBy = VaultEvent.Fields.account, fetch = FetchType.LAZY, orphanRemoval = true)
+    @EqualsAndHashCode.Exclude
     private List<VaultEvent> vaultEvents;
 }

@@ -27,7 +27,7 @@ import lombok.ToString;
 @Builder
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
-@EqualsAndHashCode(onlyExplicitlyIncluded = true)
+@EqualsAndHashCode
 @ToString
 public class EmailVerificationCode {
 
@@ -37,20 +37,17 @@ public class EmailVerificationCode {
     @Setter(AccessLevel.NONE)
     private UUID id;
 
-    @Column(name = "email", nullable = false, length = 254)
-    @EqualsAndHashCode.Include
+    @Column(name = "email", updatable = false, nullable = false, length = 254)
     private String email;
 
-    @Column(name = "code_hash", nullable = false, length = 64)
-    @EqualsAndHashCode.Include
+    @Column(name = "code_hash", updatable = false, nullable = false, length = 64)
     private String codeHash;
 
-    @Column(name = "expires_at", nullable = false)
+    @Column(name = "expires_at", updatable = false, nullable = false)
     private Instant expiresAt;
 
     @CreationTimestamp
-    @Column(name = "created_at", nullable = false, updatable = false)
+    @Column(name = "created_at", updatable = false, nullable = false)
     @Setter(AccessLevel.NONE)
-    @ToString.Exclude
     private Instant createdAt;
 }

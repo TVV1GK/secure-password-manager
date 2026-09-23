@@ -28,7 +28,7 @@ import lombok.ToString;
 @Builder
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
-@EqualsAndHashCode(onlyExplicitlyIncluded = true)
+@EqualsAndHashCode
 @ToString
 public class EmailVerificationToken {
 
@@ -38,28 +38,23 @@ public class EmailVerificationToken {
     @Setter(AccessLevel.NONE)
     private UUID id;
 
-    @Column(name = "email", nullable = false, length = 254)
-    @EqualsAndHashCode.Include
+    @Column(name = "email", updatable = false, nullable = false, length = 254)
     private String email;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "purpose", nullable = false, length = 32)
-    @EqualsAndHashCode.Include
+    @Column(name = "purpose", updatable = false, nullable = false, length = 32)
     private EmailVerificationPurpose purpose;
 
-    @Column(name = "token_hash", nullable = false, unique = true, length = 64)
-    @EqualsAndHashCode.Include
+    @Column(name = "token_hash", updatable = false, nullable = false, unique = true, length = 64)
     private String tokenHash;
 
     @Column(name = "session_id", nullable = false, length = 36)
-    @EqualsAndHashCode.Include
     private String sessionId;
 
     @Column(name = "is_verified", nullable = false)
     @Builder.Default
     private boolean isVerified = false;
 
-    @Column(name = "expires_at", nullable = false)
-    @EqualsAndHashCode.Include
+    @Column(name = "expires_at", updatable = false, nullable = false)
     private Instant expiresAt;
 }

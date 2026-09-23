@@ -30,7 +30,7 @@ import lombok.experimental.FieldNameConstants;
 @FieldNameConstants
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
-@EqualsAndHashCode(onlyExplicitlyIncluded = true)
+@EqualsAndHashCode
 @ToString
 public class TwoFactorRecoveryCode {
 
@@ -40,13 +40,11 @@ public class TwoFactorRecoveryCode {
     @Setter(AccessLevel.NONE)
     private UUID id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "account_id", nullable = false)
-    @EqualsAndHashCode.Include
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "account_id", updatable = false, nullable = false)
     private Account account;
 
-    @Column(name = "code_hash", nullable = false, length = 64)
-    @EqualsAndHashCode.Include
+    @Column(name = "code_hash", updatable = false, nullable = false, length = 64)
     private String codeHash;
 
     @Column(name = "used_at")
