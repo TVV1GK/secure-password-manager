@@ -4,7 +4,6 @@ CREATE TABLE vault_items (
     data TEXT NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    version BIGINT NOT NULL DEFAULT 0,
     PRIMARY KEY (id, account_id),
     CONSTRAINT vault_items_data_size_check CHECK (octet_length(data) <= 32768)
 );

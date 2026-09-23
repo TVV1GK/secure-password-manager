@@ -22,7 +22,6 @@ import hu.urvdvy.secure_password_manager.exceptions.ApiException;
 import hu.urvdvy.secure_password_manager.repositories.VaultEventRepository;
 import hu.urvdvy.secure_password_manager.repositories.VaultItemRepository;
 import hu.urvdvy.secure_password_manager.services.localization.LocalizationService;
-import jakarta.persistence.OptimisticLockException;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -136,15 +135,11 @@ public class VaultServiceImpl implements VaultService {
         checkClientIsUpToDate(lastEventId, account, item);
 
         item.setData(data);
-        try {
-            VaultItem savedItem = vaultItemRepository.saveAndFlush(item);
-            addEvent(savedItem.getAccount(), savedItem.getId(), VaultEventAction.REPLACED);
 
-            return toResponse(item);
-        } catch (OptimisticLockException e) {
-            throw new ApiException(
-                    HttpStatus.CONFLICT, ls.t("error.vault.item.eventConflict"));
-        }
+        VaultItem savedItem = vaultItemRepository.saveAndFlush(item);
+        addEvent(savedItem.getAccount(), savedItem.getId(), VaultEventAction.REPLACED);
+
+        return toResponse(item);
     }
 
     @Override
@@ -156,13 +151,9 @@ public class VaultServiceImpl implements VaultService {
         checkClientIsUpToDate(lastEventId, account, item);
 
         UUID deletedItemId = item.getId();
-        try {
-            vaultItemRepository.delete(item);
-            addEvent(account, deletedItemId, VaultEventAction.DELETED);
-        } catch (OptimisticLockException e) {
-            throw new ApiException(
-                    HttpStatus.CONFLICT, ls.t("error.vault.item.eventConflict"));
-        }
+
+        vaultItemRepository.delete(item);
+        addEvent(account, deletedItemId, VaultEventAction.DELETED);
     }
 
     private VaultItem requireItem(Account account, UUID id) {
