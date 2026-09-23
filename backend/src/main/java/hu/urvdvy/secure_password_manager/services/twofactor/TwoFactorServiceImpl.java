@@ -84,7 +84,7 @@ public class TwoFactorServiceImpl implements TwoFactorService {
             throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.twoFactor.noPendingLogin"));
         }
 
-        Account account = accountRepository.findById(pending.principal().id())
+        Account account = accountRepository.findByIdAndEmail(pending.principal().id(), pending.principal().email())
                 .orElseThrow(() -> {
                     session.removeAttribute(SrpServerExchange.SESSION_ATTRIBUTE);
                     sessionResolver.clear();

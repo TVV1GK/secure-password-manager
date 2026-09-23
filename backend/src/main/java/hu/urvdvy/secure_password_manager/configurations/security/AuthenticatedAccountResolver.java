@@ -32,7 +32,7 @@ public class AuthenticatedAccountResolver {
             throw new ApiException(HttpStatus.UNAUTHORIZED, ls.t("error.loginRequired"));
         }
 
-        return accountRepository.findById(accountPrincipal.id())
+        return accountRepository.findByIdAndEmail(accountPrincipal.id(), accountPrincipal.email())
                 .orElseThrow(() -> {
                     sessionResolver.logout();
                     return new ApiException(HttpStatus.UNAUTHORIZED, ls.t("error.accountNotFound"));

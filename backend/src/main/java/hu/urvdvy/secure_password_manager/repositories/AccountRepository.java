@@ -11,12 +11,11 @@ import jakarta.persistence.LockModeType;
 
 public interface AccountRepository extends JpaRepository<Account, UUID> {
 
-    @Override
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    Optional<Account> findById(UUID id);
-
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Account> findByEmail(String email);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Account> findByIdAndEmail(UUID id, String email);
 
     boolean existsByEmail(String email);
 }
