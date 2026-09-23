@@ -9,7 +9,7 @@ import org.bouncycastle.util.encoders.DecoderException;
 import lombok.NoArgsConstructor;
 
 @NoArgsConstructor(access = lombok.AccessLevel.PRIVATE)
-public final class Base32Preprocessor {
+public final class Rfc4648Base32 {
 
     private static final String PADDING = "=";
 

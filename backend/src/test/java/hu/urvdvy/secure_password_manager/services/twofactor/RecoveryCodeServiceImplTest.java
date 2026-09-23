@@ -26,6 +26,7 @@ import hu.urvdvy.secure_password_manager.entities.Account;
 import hu.urvdvy.secure_password_manager.entities.TwoFactorRecoveryCode;
 import hu.urvdvy.secure_password_manager.repositories.TwoFactorRecoveryCodeRepository;
 import hu.urvdvy.secure_password_manager.services.secret.SecretGeneratorService;
+import hu.urvdvy.secure_password_manager.services.secret.SecretGeneratorServiceImpl;
 import hu.urvdvy.secure_password_manager.services.twofactor.recoverycode.RecoveryCodeServiceImpl;
 
 @ExtendWith(MockitoExtension.class)
@@ -40,7 +41,7 @@ public class RecoveryCodeServiceImplTest {
     @Mock
     private TwoFactorRecoveryCodeRepository twoFactorRecoveryCodeRepository;
 
-    private final SecretGeneratorService secretGeneratorService = new SecretGeneratorService(
+    private final SecretGeneratorService secretGeneratorService = new SecretGeneratorServiceImpl(
             new SecurityProperties(FAKE_SALT_SECRET_KEY, SECRET_HASH_KEY, SECRET_ENCRYPTION_KEY));
     private final List<TwoFactorRecoveryCode> stored = new ArrayList<>();
 

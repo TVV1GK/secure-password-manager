@@ -24,7 +24,7 @@ public class SecretCipherServiceImplTest {
         SecurityProperties securityProperties = new SecurityProperties(
                 FAKE_SALT_SECRET_KEY, SECRET_HASH_KEY, encryptionKey);
 
-        return new SecretCipherServiceImpl(securityProperties, new SecretGeneratorService(securityProperties));
+        return new SecretCipherServiceImpl(securityProperties, new SecretGeneratorServiceImpl(securityProperties));
     }
 
     @Test

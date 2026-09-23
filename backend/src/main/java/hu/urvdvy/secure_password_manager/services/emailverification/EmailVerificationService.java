@@ -6,7 +6,7 @@ import hu.urvdvy.secure_password_manager.entities.EmailVerificationToken;
 
 public interface EmailVerificationService {
 
-    String TOKEN_HEADER = "X-SPM-Email-Verification-Token";
+    public static final String TOKEN_HEADER = "X-SPM-Email-Verification-Token";
 
     void require(String email, EmailVerificationPurpose purpose);
 

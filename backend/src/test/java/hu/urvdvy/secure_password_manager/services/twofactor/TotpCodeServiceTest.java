@@ -18,9 +18,10 @@ import org.junit.jupiter.api.Test;
 import hu.urvdvy.secure_password_manager.configurations.properties.SecurityProperties;
 import hu.urvdvy.secure_password_manager.configurations.properties.TotpProperties;
 import hu.urvdvy.secure_password_manager.configurations.properties.TwoFactorProperties;
-import hu.urvdvy.secure_password_manager.services.secret.SecretGeneratorService;
-import hu.urvdvy.secure_password_manager.services.twofactor.totp.Base32Preprocessor;
+import hu.urvdvy.secure_password_manager.services.secret.SecretGeneratorServiceImpl;
+import hu.urvdvy.secure_password_manager.services.twofactor.totp.Rfc4648Base32;
 import hu.urvdvy.secure_password_manager.services.twofactor.totp.TotpCodeService;
+import hu.urvdvy.secure_password_manager.services.twofactor.totp.TotpCodeServiceImpl;
 import hu.urvdvy.secure_password_manager.services.twofactor.totp.TotpEnrollment;
 
 public class TotpCodeServiceTest {
@@ -35,9 +36,9 @@ public class TotpCodeServiceTest {
             new TwoFactorProperties.Attempts(Duration.ofSeconds(30), 5);
 
     private static TotpCodeService service() {
-        return new TotpCodeService(
+        return new TotpCodeServiceImpl(
                 new TotpProperties(ISSUER, ATTEMPTS),
-                new SecretGeneratorService(
+                new SecretGeneratorServiceImpl(
                         new SecurityProperties(FAKE_SALT_SECRET_KEY, SECRET_HASH_KEY, SECRET_ENCRYPTION_KEY)));
     }
 
@@ -57,12 +58,12 @@ public class TotpCodeServiceTest {
 
     private static String codeAt(Instant instant, String base32Secret) throws Exception {
         return hotp(
-                Base32Preprocessor.decode(base32Secret),
+                Rfc4648Base32.decode(base32Secret),
                 instant.getEpochSecond() / TIME_STEP.toSeconds());
     }
 
     private static String secretOf() {
-        return Base32Preprocessor.encode(new byte[20]);
+        return Rfc4648Base32.encode(new byte[20]);
     }
 
     private static byte[] seedOf() {
@@ -167,7 +168,7 @@ public class TotpCodeServiceTest {
 
         assertNotEquals(first.secret(), second.secret(), "Every enrolment must get a fresh shared secret.");
         assertEquals(32, first.secret().length(), "A 160 bit secret is 32 Base32 characters.");
-        assertEquals(20, Base32Preprocessor.decode(first.secret()).length, "The secret must decode back to 160 bits.");
+        assertEquals(20, Rfc4648Base32.decode(first.secret()).length, "The secret must decode back to 160 bits.");
         assertTrue(first.provisioningUri().startsWith("otpauth://totp/"),
                 "The provisioning URI must be an otpauth TOTP URI for authenticator applications to scan.");
         assertTrue(first.provisioningUri().contains("secret=" + first.secret()),

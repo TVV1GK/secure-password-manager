@@ -27,7 +27,7 @@ public class SecretGeneratorServiceTest {
     private SecretGeneratorService secretGeneratorService;
 
     private static SecretGeneratorService serviceHashingUnder(String secretHashKey) {
-        return new SecretGeneratorService(
+        return new SecretGeneratorServiceImpl(
                 new SecurityProperties(FAKE_SALT_SECRET_KEY, secretHashKey, SECRET_ENCRYPTION_KEY));
     }
 

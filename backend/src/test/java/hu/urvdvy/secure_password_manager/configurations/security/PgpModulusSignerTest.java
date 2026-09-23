@@ -28,6 +28,7 @@ import org.junit.jupiter.api.Test;
 
 import hu.urvdvy.secure_password_manager.configurations.properties.PgpProperties;
 import hu.urvdvy.secure_password_manager.services.pgp.PgpSignerService;
+import hu.urvdvy.secure_password_manager.services.pgp.PgpSignerServiceImpl;
 
 public class PgpModulusSignerTest {
 
@@ -47,7 +48,7 @@ public class PgpModulusSignerTest {
     @BeforeEach
     public void setUp() throws Exception {
         signingKey = PgpSigningKeyConfig.generateSigningKey(PASSPHRASE, USER_ID);
-        signer = new PgpSignerService(signingKey, new PgpProperties(null, PASSPHRASE));
+        signer = new PgpSignerServiceImpl(signingKey, new PgpProperties(null, PASSPHRASE));
     }
 
     @Test
@@ -131,7 +132,7 @@ public class PgpModulusSignerTest {
 
     @Test
     public void signAndArmorThrowsApiExceptionWhenThePassphraseIsWrong() {
-        PgpSignerService signerWithAWrongPassphrase = new PgpSignerService(
+        PgpSignerServiceImpl signerWithAWrongPassphrase = new PgpSignerServiceImpl(
                 signingKey, new PgpProperties(null, "the-wrong-passphrase"));
 
         PGPException exception = assertThrows(PGPException.class,
