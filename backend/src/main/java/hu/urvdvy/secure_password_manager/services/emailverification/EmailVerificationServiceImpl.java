@@ -19,6 +19,7 @@ import hu.urvdvy.secure_password_manager.exceptions.ApiException;
 import hu.urvdvy.secure_password_manager.exceptions.EmailVerificationCodeCooldownException;
 import hu.urvdvy.secure_password_manager.exceptions.EmailVerificationRequiredException;
 import hu.urvdvy.secure_password_manager.exceptions.FailedMailingException;
+import hu.urvdvy.secure_password_manager.exceptions.NoRollbackApiException;
 import hu.urvdvy.secure_password_manager.repositories.EmailVerificationCodeRepository;
 import hu.urvdvy.secure_password_manager.repositories.EmailVerificationTokenRepository;
 import hu.urvdvy.secure_password_manager.services.localization.LocalizationService;
@@ -92,7 +93,7 @@ public class EmailVerificationServiceImpl implements EmailVerificationService, S
     }
 
     @Override
-    @Transactional
+    @Transactional(noRollbackFor = { NoRollbackApiException.class })
     public EmailVerificationToken verify(String rawToken, String code) {
         checkMailerServiceIsEnabled();
 
@@ -105,7 +106,7 @@ public class EmailVerificationServiceImpl implements EmailVerificationService, S
         boolean codeExists = emailVerificationCodeRepository.existsByEmailAndCodeHashAndExpiresAtAfter(
                 token.getEmail(), secretGeneratorService.hashKeyed(code), Instant.now());
         if (!codeExists) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.emailVerification.code.invalidOrExpired"));
+            throw registerWrongCode(token);
         }
         emailVerificationCodeRepository.deleteAllByEmail(token.getEmail());
 
@@ -215,6 +216,19 @@ public class EmailVerificationServiceImpl implements EmailVerificationService, S
         }
 
         return token;
+    }
+
+    private NoRollbackApiException registerWrongCode(EmailVerificationToken token) {
+        int attempts = token.getAttempts() + 1;
+
+        if (attempts >= emailVerificationProperties.tokenMaxAttempts()) {
+            emailVerificationTokenRepository.delete(token);
+            return new NoRollbackApiException(HttpStatus.TOO_MANY_REQUESTS, ls.t("error.emailVerification.code.tooManyAttempts"));
+        }
+
+        token.setAttempts(attempts);
+        emailVerificationTokenRepository.save(token);
+        return new NoRollbackApiException(HttpStatus.BAD_REQUEST, ls.t("error.emailVerification.code.invalidOrExpired"));
     }
 
     private record IssuedToken(

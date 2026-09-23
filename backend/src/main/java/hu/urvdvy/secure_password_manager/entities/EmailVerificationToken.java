@@ -55,6 +55,10 @@ public class EmailVerificationToken {
     @Builder.Default
     private boolean isVerified = false;
 
+    @Column(name = "attempts", nullable = false)
+    @Builder.Default
+    private int attempts = 0;
+
     @Column(name = "expires_at", updatable = false, nullable = false)
     private Instant expiresAt;
 }

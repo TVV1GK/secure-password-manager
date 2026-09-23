@@ -1,11 +1,6 @@
 {
     "properties": [
         {
-            "name": "spm.session.login-timeout",
-            "type": "java.time.Duration",
-            "description": "The maximum duration of a login session."
-        },
-        {
             "name": "spm.scheduling.enabled",
             "type": "java.lang.Boolean",
             "description": "Whether the scheduled housekeeping tasks are enabled."
@@ -21,9 +16,34 @@
             "description": "The email address to use as the sender of emails."
         },
         {
+            "name": "spm.login.timeout",
+            "type": "java.time.Duration",
+            "description": "The maximum duration of a login session."
+        },
+        {
+            "name": "spm.login.attempts.window",
+            "type": "java.time.Duration",
+            "description": "How long one failed login attempt keeps counting before it expires."
+        },
+        {
+            "name": "spm.login.attempts.max-attempts",
+            "type": "java.lang.Integer",
+            "description": "The maximum number of failed login attempts tolerated for one email address before login is locked."
+        },
+        {
+            "name": "spm.login.attempts-cleanup-interval",
+            "type": "java.time.Duration",
+            "description": "The interval between deleting expired failed login attempts."
+        },
+        {
             "name": "spm.email-verification.token-ttl",
             "type": "java.time.Duration",
             "description": "The time-to-live of email verification tokens."
+        },
+        {
+            "name": "spm.email-verification.token-max-attempts",
+            "type": "java.lang.Integer",
+            "description": "The maximum number of wrong email verification codes tolerated before the verification token is deleted."
         },
         {
             "name": "spm.email-verification.code-ttl",

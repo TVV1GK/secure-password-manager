@@ -12,7 +12,7 @@ import org.springframework.context.annotation.Configuration;
         TwoFactorProperties.class,
         RecoveryCodeProperties.class,
         EmailVerificationProperties.class,
-        SessionProperties.class
+        LoginProperties.class
 })
 public class PropertiesConfig {
 }

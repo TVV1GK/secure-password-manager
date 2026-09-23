@@ -17,7 +17,7 @@ import hu.urvdvy.secure_password_manager.dtos.twofactor.TwoFactorRecoveryCodesRe
 import hu.urvdvy.secure_password_manager.dtos.twofactor.TwoFactorSettingsResponse;
 import hu.urvdvy.secure_password_manager.entities.Account;
 import hu.urvdvy.secure_password_manager.exceptions.ApiException;
-import hu.urvdvy.secure_password_manager.exceptions.TwoFactorAttemptException;
+import hu.urvdvy.secure_password_manager.exceptions.AttemptException;
 import hu.urvdvy.secure_password_manager.repositories.AccountRepository;
 import hu.urvdvy.secure_password_manager.services.emailverification.EmailVerificationService;
 import hu.urvdvy.secure_password_manager.services.localization.LocalizationService;
@@ -146,12 +146,12 @@ public class TwoFactorServiceImpl implements TwoFactorService {
             switch (method.verify(account, code)) {
                 case MATCHED -> {
                 }
-                case REUSED -> throw new TwoFactorAttemptException(
+                case REUSED -> throw new AttemptException(
                         HttpStatus.BAD_REQUEST,
                         method.getCodeReusedMessage(),
                         null,
                         null);
-                case MISMATCH -> throw new TwoFactorAttemptException(
+                case MISMATCH -> throw new AttemptException(
                         HttpStatus.BAD_REQUEST,
                         method.getCodeMismatchMessage(),
                         null,
@@ -163,7 +163,7 @@ public class TwoFactorServiceImpl implements TwoFactorService {
         TwoFactorAttemptState attemptState = twoFactorAttemptService.getStateOf(account, methodName, policy);
         Duration remaining = attemptState.cooldownRemaining(policy, Instant.now());
         if (remaining != null) {
-            throw new TwoFactorAttemptException(
+            throw new AttemptException(
                     HttpStatus.TOO_MANY_REQUESTS,
                     ls.t("error.twoFactor.cooldown", remaining),
                     0,
@@ -172,7 +172,7 @@ public class TwoFactorServiceImpl implements TwoFactorService {
 
         switch (method.verify(account, code)) {
             case MATCHED -> twoFactorAttemptService.reset(account, methodName);
-            case REUSED -> throw new TwoFactorAttemptException(
+            case REUSED -> throw new AttemptException(
                     HttpStatus.BAD_REQUEST,
                     method.getCodeReusedMessage(),
                     attemptState.triesLeft(policy),
@@ -180,7 +180,7 @@ public class TwoFactorServiceImpl implements TwoFactorService {
             case MISMATCH -> {
                 TwoFactorAttemptState updatedState = twoFactorAttemptService.registerFailure(
                         account, methodName, policy);
-                throw new TwoFactorAttemptException(
+                throw new AttemptException(
                         HttpStatus.BAD_REQUEST,
                         method.getCodeMismatchMessage(),
                         updatedState.triesLeft(policy),

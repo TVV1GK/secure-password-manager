@@ -1,10 +1,10 @@
-package hu.urvdvy.secure_password_manager.dtos.twofactor;
+package hu.urvdvy.secure_password_manager.dtos.attempt;
 
 import java.time.Instant;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 
-public record TwoFactorAttemptResponse(
+public record AttemptResponse(
 
         Instant timestamp,
         int status,

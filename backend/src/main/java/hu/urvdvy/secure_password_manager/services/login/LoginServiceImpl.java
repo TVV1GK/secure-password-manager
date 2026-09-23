@@ -5,6 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.InvalidKeyException;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
+import java.time.Duration;
 import java.time.Instant;
 
 import javax.crypto.Mac;
@@ -17,8 +18,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import hu.urvdvy.secure_password_manager.configurations.properties.LoginProperties;
 import hu.urvdvy.secure_password_manager.configurations.properties.SecurityProperties;
-import hu.urvdvy.secure_password_manager.configurations.properties.SessionProperties;
 import hu.urvdvy.secure_password_manager.configurations.security.AccountPrincipal;
 import hu.urvdvy.secure_password_manager.configurations.security.PendingTwoFactorAuthenticationToken;
 import hu.urvdvy.secure_password_manager.configurations.security.SessionResolver;
@@ -27,10 +28,13 @@ import hu.urvdvy.secure_password_manager.dtos.login.LoginInitResponse;
 import hu.urvdvy.secure_password_manager.dtos.twofactor.TwoFactorSettingsResponse;
 import hu.urvdvy.secure_password_manager.entities.Account;
 import hu.urvdvy.secure_password_manager.exceptions.ApiException;
+import hu.urvdvy.secure_password_manager.exceptions.AttemptException;
 import hu.urvdvy.secure_password_manager.helpers.HexUtil;
 import hu.urvdvy.secure_password_manager.repositories.AccountRepository;
 import hu.urvdvy.secure_password_manager.services.emailverification.EmailVerificationService;
 import hu.urvdvy.secure_password_manager.services.localization.LocalizationService;
+import hu.urvdvy.secure_password_manager.services.login.attempt.LoginAttemptService;
+import hu.urvdvy.secure_password_manager.services.login.attempt.LoginAttemptState;
 import hu.urvdvy.secure_password_manager.services.twofactor.TwoFactorService;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
@@ -48,7 +52,8 @@ public class LoginServiceImpl implements LoginService {
     private final EmailVerificationService emailVerificationService;
     private final LocalizationService ls;
     private final SecurityProperties securityProperties;
-    private final SessionProperties sessionProperties;
+    private final LoginProperties loginProperties;
+    private final LoginAttemptService loginAttemptService;
     private final SecureRandom secureRandom = new SecureRandom();
 
     @Override
@@ -58,7 +63,7 @@ public class LoginServiceImpl implements LoginService {
 
         BigInteger salt;
         BigInteger verifier;
-        Instant expiresAt = Instant.now().plus(sessionProperties.loginTimeout());
+        Instant expiresAt = Instant.now().plus(loginProperties.timeout());
 
         if (account != null) {
             salt = HexUtil.fromHex(account.getSrpSalt());
@@ -89,24 +94,31 @@ public class LoginServiceImpl implements LoginService {
             throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.login.notInitiated"));
         }
 
+        LoginAttemptState attemptState = loginAttemptService.getStateOf(exchange.getIdentity());
+        Duration remaining = attemptState.cooldownRemaining();
+        if (remaining != null) {
+            throw new AttemptException(
+                    HttpStatus.TOO_MANY_REQUESTS,
+                    ls.t("error.login.cooldown", remaining),
+                    0,
+                    remaining);
+        }
+
         BigInteger clientPublicValue = HexUtil.fromHex(clientPublicValueHex);
         BigInteger clientEvidence = HexUtil.fromHex(clientEvidenceHex);
         if (clientPublicValue == null || clientEvidence == null) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.login.invalidCredentials"));
+            throw registerLoginAttempt(exchange.getIdentity());
         }
 
         BigInteger serverEvidenceM2;
         try {
             serverEvidenceM2 = exchange.complete(clientPublicValue, clientEvidence);
         } catch (CryptoException e) {
-            String message;
             if (exchange.hasTimedOut()) {
                 session.removeAttribute(SrpServerExchange.SESSION_ATTRIBUTE);
-                message = ls.t("error.login.sessionTimedOut");
-            } else {
-                message = ls.t("error.login.invalidCredentials");
+                throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.login.sessionTimedOut"), e);
             }
-            throw new ApiException(HttpStatus.BAD_REQUEST, message, e);
+            throw registerLoginAttempt(exchange.getIdentity());
         }
 
         session.removeAttribute(SrpServerExchange.SESSION_ATTRIBUTE);
@@ -115,6 +127,8 @@ public class LoginServiceImpl implements LoginService {
             return new ApiException(
                     HttpStatus.BAD_REQUEST, ls.t("error.accountNotFound"));
         });
+
+        loginAttemptService.reset(exchange.getIdentity());
 
         String serverEvidenceHex = HexUtil.toHex(serverEvidenceM2);
         AccountPrincipal principal = new AccountPrincipal(account.getId(), account.getEmail());
@@ -156,5 +170,14 @@ public class LoginServiceImpl implements LoginService {
         BigInteger n = srp6GroupParameters.getN();
 
         return BigIntegers.createRandomInRange(BigInteger.ONE, n.subtract(BigInteger.ONE), secureRandom);
+    }
+
+    private AttemptException registerLoginAttempt(String email) {
+        LoginAttemptState updatedState = loginAttemptService.registerFailure(email);
+        return new AttemptException(
+                HttpStatus.BAD_REQUEST,
+                ls.t("error.login.invalidCredentials"),
+                updatedState.triesLeft(),
+                updatedState.cooldownRemaining());
     }
 }
