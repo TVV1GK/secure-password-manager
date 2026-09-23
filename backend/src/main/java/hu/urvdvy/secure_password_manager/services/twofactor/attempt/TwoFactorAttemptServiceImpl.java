@@ -1,4 +1,4 @@
-package hu.urvdvy.secure_password_manager.services.twofactor;
+package hu.urvdvy.secure_password_manager.services.twofactor.attempt;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -14,6 +14,8 @@ import hu.urvdvy.secure_password_manager.configurations.scheduling.Scheduling;
 import hu.urvdvy.secure_password_manager.entities.Account;
 import hu.urvdvy.secure_password_manager.entities.TwoFactorFailedAttempt;
 import hu.urvdvy.secure_password_manager.repositories.TwoFactorFailedAttemptRepository;
+import hu.urvdvy.secure_password_manager.services.twofactor.TwoFactorMethod;
+import hu.urvdvy.secure_password_manager.services.twofactor.TwoFactorMethodRegistry;
 import lombok.RequiredArgsConstructor;
 
 @Service

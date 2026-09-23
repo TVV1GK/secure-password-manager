@@ -15,6 +15,7 @@ import static org.mockito.Mockito.when;
 import hu.urvdvy.secure_password_manager.entities.Account;
 import hu.urvdvy.secure_password_manager.exceptions.ApiException;
 import hu.urvdvy.secure_password_manager.services.localization.LocalizationService;
+import hu.urvdvy.secure_password_manager.services.twofactor.attempt.TwoFactorAttemptPolicy;
 
 public class TwoFactorMethodRegistryTest {
 

@@ -1,6 +1,7 @@
 package hu.urvdvy.secure_password_manager.services.twofactor;
 
 import hu.urvdvy.secure_password_manager.entities.Account;
+import hu.urvdvy.secure_password_manager.services.twofactor.attempt.TwoFactorAttemptPolicy;
 
 public interface TwoFactorMethod {
 

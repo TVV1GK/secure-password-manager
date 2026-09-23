@@ -4,7 +4,7 @@ import java.time.Duration;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
-import hu.urvdvy.secure_password_manager.services.twofactor.TwoFactorAttemptPolicy;
+import hu.urvdvy.secure_password_manager.services.twofactor.attempt.TwoFactorAttemptPolicy;
 
 @ConfigurationProperties(prefix = "spm.2fa")
 public record TwoFactorProperties(

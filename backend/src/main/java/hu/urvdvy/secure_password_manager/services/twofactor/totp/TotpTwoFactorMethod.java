@@ -5,9 +5,9 @@ import org.springframework.stereotype.Component;
 import hu.urvdvy.secure_password_manager.configurations.properties.TotpProperties;
 import hu.urvdvy.secure_password_manager.entities.Account;
 import hu.urvdvy.secure_password_manager.services.localization.LocalizationService;
-import hu.urvdvy.secure_password_manager.services.twofactor.TwoFactorAttemptPolicy;
 import hu.urvdvy.secure_password_manager.services.twofactor.TwoFactorMethod;
 import hu.urvdvy.secure_password_manager.services.twofactor.TwoFactorVerificationResult;
+import hu.urvdvy.secure_password_manager.services.twofactor.attempt.TwoFactorAttemptPolicy;
 import lombok.RequiredArgsConstructor;
 
 @Component

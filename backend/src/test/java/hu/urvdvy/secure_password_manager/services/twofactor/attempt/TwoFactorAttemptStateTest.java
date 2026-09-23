@@ -11,9 +11,6 @@ import java.time.Instant;
 
 import org.junit.jupiter.api.Test;
 
-import hu.urvdvy.secure_password_manager.services.twofactor.TwoFactorAttemptPolicy;
-import hu.urvdvy.secure_password_manager.services.twofactor.TwoFactorAttemptState;
-
 /**
  * The record only holds what was read back from the database. Counting failures
  * and anchoring the cooldown on the first one of the window is the job of the

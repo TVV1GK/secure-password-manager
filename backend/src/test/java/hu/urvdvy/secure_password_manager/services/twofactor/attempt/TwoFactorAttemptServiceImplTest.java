@@ -30,9 +30,6 @@ import hu.urvdvy.secure_password_manager.configurations.properties.TwoFactorProp
 import hu.urvdvy.secure_password_manager.entities.Account;
 import hu.urvdvy.secure_password_manager.entities.TwoFactorFailedAttempt;
 import hu.urvdvy.secure_password_manager.repositories.TwoFactorFailedAttemptRepository;
-import hu.urvdvy.secure_password_manager.services.twofactor.TwoFactorAttemptPolicy;
-import hu.urvdvy.secure_password_manager.services.twofactor.TwoFactorAttemptServiceImpl;
-import hu.urvdvy.secure_password_manager.services.twofactor.TwoFactorAttemptState;
 import hu.urvdvy.secure_password_manager.services.twofactor.TwoFactorMethod;
 import hu.urvdvy.secure_password_manager.services.twofactor.TwoFactorMethodRegistry;
 import hu.urvdvy.secure_password_manager.services.twofactor.TwoFactorVerificationResult;

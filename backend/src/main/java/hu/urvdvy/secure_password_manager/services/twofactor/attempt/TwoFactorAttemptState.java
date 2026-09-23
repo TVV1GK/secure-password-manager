@@ -1,4 +1,4 @@
-package hu.urvdvy.secure_password_manager.services.twofactor;
+package hu.urvdvy.secure_password_manager.services.twofactor.attempt;
 
 import java.time.Duration;
 import java.time.Instant;
