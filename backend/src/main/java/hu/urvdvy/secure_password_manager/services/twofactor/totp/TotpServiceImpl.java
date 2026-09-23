@@ -6,12 +6,12 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import hu.urvdvy.secure_password_manager.configurations.security.AuthenticatedAccountResolver;
-import hu.urvdvy.secure_password_manager.configurations.security.SessionResolver;
 import hu.urvdvy.secure_password_manager.dtos.twofactor.TotpEnrollmentResponse;
 import hu.urvdvy.secure_password_manager.dtos.twofactor.TwoFactorRecoveryCodesResponse;
 import hu.urvdvy.secure_password_manager.entities.Account;
 import hu.urvdvy.secure_password_manager.exceptions.ApiException;
+import hu.urvdvy.secure_password_manager.helpers.AuthenticatedAccountResolver;
+import hu.urvdvy.secure_password_manager.helpers.SessionResolver;
 import hu.urvdvy.secure_password_manager.repositories.AccountRepository;
 import hu.urvdvy.secure_password_manager.services.localization.LocalizationService;
 import hu.urvdvy.secure_password_manager.services.twofactor.TwoFactorService;

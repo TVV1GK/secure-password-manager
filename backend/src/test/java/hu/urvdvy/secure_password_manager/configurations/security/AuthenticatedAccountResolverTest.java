@@ -29,6 +29,8 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 
 import hu.urvdvy.secure_password_manager.entities.Account;
 import hu.urvdvy.secure_password_manager.exceptions.ApiException;
+import hu.urvdvy.secure_password_manager.helpers.AuthenticatedAccountResolver;
+import hu.urvdvy.secure_password_manager.helpers.SessionResolver;
 import hu.urvdvy.secure_password_manager.repositories.AccountRepository;
 import hu.urvdvy.secure_password_manager.services.localization.LocalizationService;
 

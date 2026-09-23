@@ -1,4 +1,4 @@
-package hu.urvdvy.secure_password_manager.configurations.security;
+package hu.urvdvy.secure_password_manager.helpers;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
@@ -7,6 +7,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import hu.urvdvy.secure_password_manager.configurations.security.AccountPrincipal;
 import hu.urvdvy.secure_password_manager.entities.Account;
 import hu.urvdvy.secure_password_manager.exceptions.ApiException;
 import hu.urvdvy.secure_password_manager.repositories.AccountRepository;

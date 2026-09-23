@@ -12,7 +12,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import hu.urvdvy.secure_password_manager.configurations.properties.EmailVerificationProperties;
 import hu.urvdvy.secure_password_manager.configurations.scheduling.Scheduling;
-import hu.urvdvy.secure_password_manager.configurations.security.SessionResolver;
 import hu.urvdvy.secure_password_manager.entities.EmailVerificationCode;
 import hu.urvdvy.secure_password_manager.entities.EmailVerificationToken;
 import hu.urvdvy.secure_password_manager.exceptions.ApiException;
@@ -20,6 +19,7 @@ import hu.urvdvy.secure_password_manager.exceptions.EmailVerificationCodeCooldow
 import hu.urvdvy.secure_password_manager.exceptions.EmailVerificationRequiredException;
 import hu.urvdvy.secure_password_manager.exceptions.FailedMailingException;
 import hu.urvdvy.secure_password_manager.exceptions.NoRollbackApiException;
+import hu.urvdvy.secure_password_manager.helpers.SessionResolver;
 import hu.urvdvy.secure_password_manager.repositories.EmailVerificationCodeRepository;
 import hu.urvdvy.secure_password_manager.repositories.EmailVerificationTokenRepository;
 import hu.urvdvy.secure_password_manager.services.localization.LocalizationService;

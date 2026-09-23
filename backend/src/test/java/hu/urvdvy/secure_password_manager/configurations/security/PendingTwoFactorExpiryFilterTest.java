@@ -22,6 +22,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.preauth.PreAuthenticatedAuthenticationToken;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 
+import hu.urvdvy.secure_password_manager.helpers.SessionResolver;
 import hu.urvdvy.secure_password_manager.services.localization.LocalizationService;
 
 class PendingTwoFactorExpiryFilterTest {

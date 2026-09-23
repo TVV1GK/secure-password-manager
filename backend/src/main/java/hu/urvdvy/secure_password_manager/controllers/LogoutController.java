@@ -5,7 +5,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import hu.urvdvy.secure_password_manager.configurations.security.SessionResolver;
+import hu.urvdvy.secure_password_manager.helpers.SessionResolver;
 import lombok.RequiredArgsConstructor;
 
 @RestController

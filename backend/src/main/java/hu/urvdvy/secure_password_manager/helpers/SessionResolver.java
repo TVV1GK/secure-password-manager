@@ -1,4 +1,4 @@
-package hu.urvdvy.secure_password_manager.configurations.security;
+package hu.urvdvy.secure_password_manager.helpers;
 
 import java.util.List;
 
@@ -15,6 +15,7 @@ import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
+import hu.urvdvy.secure_password_manager.configurations.security.AccountPrincipal;
 import hu.urvdvy.secure_password_manager.exceptions.ApiException;
 import hu.urvdvy.secure_password_manager.services.localization.LocalizationService;
 import jakarta.servlet.http.HttpServletRequest;
