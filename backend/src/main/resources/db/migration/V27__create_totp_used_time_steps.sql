@@ -5,5 +5,8 @@ CREATE TABLE totp_used_time_steps (
     PRIMARY KEY (account_id, time_step)
 );
 
+CREATE INDEX totp_used_time_steps_account_id_idx
+    ON totp_used_time_steps (account_id);
+
 CREATE INDEX totp_used_time_steps_created_at_idx
     ON totp_used_time_steps (created_at);
