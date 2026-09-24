@@ -62,7 +62,7 @@ public class RecoveryCodeServiceImpl implements RecoveryCodeService {
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public long countRemaining(Account account) {
         return twoFactorRecoveryCodeRepository.countByAccountAndUsedAtIsNull(account);
     }
