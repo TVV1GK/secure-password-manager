@@ -25,6 +25,7 @@ import hu.urvdvy.secure_password_manager.services.login.SrpServerExchange;
 import hu.urvdvy.secure_password_manager.services.twofactor.attempt.TwoFactorAttemptPolicy;
 import hu.urvdvy.secure_password_manager.services.twofactor.attempt.TwoFactorAttemptService;
 import hu.urvdvy.secure_password_manager.services.twofactor.attempt.TwoFactorAttemptState;
+import hu.urvdvy.secure_password_manager.services.twofactor.email.EmailTwoFactorMethod;
 import hu.urvdvy.secure_password_manager.services.twofactor.recoverycode.RecoveryCodeService;
 import hu.urvdvy.secure_password_manager.services.twofactor.recoverycode.RecoveryCodeTwoFactorMethod;
 import hu.urvdvy.secure_password_manager.services.twofactor.totp.TotpTwoFactorMethod;
@@ -58,6 +59,7 @@ public class TwoFactorServiceImpl implements TwoFactorService {
 
         return new TwoFactorSettingsResponse(
                 enabledMethods.stream().anyMatch(method -> method instanceof TotpTwoFactorMethod),
+                enabledMethods.stream().anyMatch(method -> method instanceof EmailTwoFactorMethod),
                 enabledMethods.stream().anyMatch(method -> method instanceof RecoveryCodeTwoFactorMethod),
                 recoveryCodeService.countRemaining(account));
     }
@@ -81,19 +83,9 @@ public class TwoFactorServiceImpl implements TwoFactorService {
     @Transactional
     public void verifyPendingLogin(TwoFactorMethod method, String code) {
         HttpSession session = sessionResolver.getSession();
+        PendingTwoFactorAuthenticationToken pending = requirePendingLogin();
 
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (!(authentication instanceof PendingTwoFactorAuthenticationToken pending)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.twoFactor.noPendingLogin"));
-        }
-
-        Account account = accountRepository.findByIdAndEmail(pending.principal().id(), pending.principal().email())
-                .orElseThrow(() -> {
-                    session.removeAttribute(SrpServerExchange.SESSION_ATTRIBUTE);
-                    sessionResolver.clear();
-                    return new ApiException(
-                            HttpStatus.UNAUTHORIZED, ls.t("error.accountNotFound"));
-                });
+        Account account = requirePendingAccount(pending);
 
         verifyCode(account, method, code);
 
@@ -102,6 +94,19 @@ public class TwoFactorServiceImpl implements TwoFactorService {
         session.removeAttribute(SrpServerExchange.SESSION_ATTRIBUTE);
 
         sessionResolver.link(pending.principal());
+    }
+
+    @Override
+    @Transactional
+    public Object sendChallenge(TwoFactorMethod method) {
+        Account account = requirePendingAccount(requirePendingLogin());
+        checkTwoFactorMethodEnabled(account, method);
+
+        if (!method.supportsChallenge()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.twoFactor.challengeNotSupported"));
+        }
+
+        return method.sendChallenge(account);
     }
 
     @Override
@@ -126,6 +131,26 @@ public class TwoFactorServiceImpl implements TwoFactorService {
 
         twoFactorAttemptService.reset(account, method.getMethodName());
         accountRepository.save(account);
+    }
+
+    private PendingTwoFactorAuthenticationToken requirePendingLogin() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (!(authentication instanceof PendingTwoFactorAuthenticationToken pending)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.twoFactor.noPendingLogin"));
+        }
+
+        return pending;
+    }
+
+    private Account requirePendingAccount(PendingTwoFactorAuthenticationToken pending) {
+        return accountRepository.findByIdAndEmail(pending.principal().id(), pending.principal().email())
+                .orElseThrow(() -> {
+                    HttpSession session = sessionResolver.getSession();
+                    session.removeAttribute(SrpServerExchange.SESSION_ATTRIBUTE);
+                    sessionResolver.clear();
+                    return new ApiException(
+                            HttpStatus.UNAUTHORIZED, ls.t("error.accountNotFound"));
+                });
     }
 
     private void checkTwoFactorEnabled(Account account) {

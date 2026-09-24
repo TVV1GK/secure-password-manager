@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 
 import hu.urvdvy.secure_password_manager.entities.EmailVerificationToken;
+import hu.urvdvy.secure_password_manager.services.emailverification.EmailVerificationPurpose;
 import jakarta.persistence.LockModeType;
 
 public interface EmailVerificationTokenRepository extends JpaRepository<EmailVerificationToken, UUID> {
@@ -19,6 +20,8 @@ public interface EmailVerificationTokenRepository extends JpaRepository<EmailVer
     List<EmailVerificationToken> findAllBySessionId(String sessionId);
 
     void deleteAllBySessionId(String sessionId);
+
+    void deleteAllBySessionIdAndPurpose(String sessionId, EmailVerificationPurpose purpose);
 
     void deleteAllByExpiresAtBefore(Instant expiresAtBefore);
 }

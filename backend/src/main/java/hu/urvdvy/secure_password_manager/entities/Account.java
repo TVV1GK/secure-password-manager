@@ -58,6 +58,10 @@ public class Account {
     @Builder.Default
     private String encryptedTotpSecret = null;
 
+    @Column(name = "email_two_factor_enabled", nullable = false)
+    @Builder.Default
+    private boolean emailTwoFactorEnabled = false;
+
     @CreationTimestamp
     @Column(name = "created_at", updatable = false, nullable = false)
     @Setter(AccessLevel.NONE)

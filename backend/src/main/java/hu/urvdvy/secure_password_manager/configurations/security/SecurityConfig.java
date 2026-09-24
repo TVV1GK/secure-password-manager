@@ -35,6 +35,8 @@ public class SecurityConfig {
 
     private static final PathPatternRequestMatcher LOGIN_SECOND_FACTOR_SUBMISSION = PathPatternRequestMatcher
             .pathPattern(HttpMethod.POST, "/api/v1/auth/login/2fa");
+    private static final PathPatternRequestMatcher LOGIN_SECOND_FACTOR_CHALLENGE = PathPatternRequestMatcher
+            .pathPattern(HttpMethod.POST, "/api/v1/auth/login/2fa/challenge");
     private static final PathPatternRequestMatcher LOGIN_ENDPOINTS = PathPatternRequestMatcher
             .pathPattern("/api/v1/auth/login/**");
 
@@ -70,6 +72,8 @@ public class SecurityConfig {
                         .requestMatchers(REGISTRATION_ENDPOINTS).access(anonymousOrPendingTwoFactor())
 
                         .requestMatchers(LOGIN_SECOND_FACTOR_SUBMISSION).hasAuthority(
+                                PendingTwoFactorAuthenticationToken.AUTHORITY)
+                        .requestMatchers(LOGIN_SECOND_FACTOR_CHALLENGE).hasAuthority(
                                 PendingTwoFactorAuthenticationToken.AUTHORITY)
                         .requestMatchers(LOGIN_ENDPOINTS).access(anonymousOrPendingTwoFactor())
 

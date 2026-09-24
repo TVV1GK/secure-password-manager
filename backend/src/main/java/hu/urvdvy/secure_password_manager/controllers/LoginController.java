@@ -10,6 +10,7 @@ import hu.urvdvy.secure_password_manager.dtos.login.LoginCompleteRequest;
 import hu.urvdvy.secure_password_manager.dtos.login.LoginCompleteResponse;
 import hu.urvdvy.secure_password_manager.dtos.login.LoginInitRequest;
 import hu.urvdvy.secure_password_manager.dtos.login.LoginInitResponse;
+import hu.urvdvy.secure_password_manager.dtos.twofactor.TwoFactorChallengeRequest;
 import hu.urvdvy.secure_password_manager.dtos.twofactor.TwoFactorRequest;
 import hu.urvdvy.secure_password_manager.services.login.LoginService;
 import hu.urvdvy.secure_password_manager.services.twofactor.TwoFactorService;
@@ -42,5 +43,11 @@ public class LoginController {
             @Valid @RequestBody TwoFactorRequest request) {
         twoFactorService.verifyPendingLogin(request.method(), request.code());
         return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/2fa/challenge")
+    public ResponseEntity<Object> sendSecondFactorChallenge(
+            @Valid @RequestBody TwoFactorChallengeRequest request) {
+        return ResponseEntity.ok(twoFactorService.sendChallenge(request.method()));
     }
 }

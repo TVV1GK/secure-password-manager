@@ -35,7 +35,7 @@ public class TotpServiceImpl implements TotpService {
     public TotpEnrollmentResponse beginEnrollment() {
         HttpSession session = sessionResolver.getSession();
         Account account = authenticatedAccountResolver.require();
-        checkTotpAlreadyEnabled(session, account);
+        checkTotpIsNotEnabled(session, account);
 
         TotpEnrollment enrollment = totpCodeService.generateEnrollment(account.getEmail());
         session.setAttribute(
@@ -54,7 +54,7 @@ public class TotpServiceImpl implements TotpService {
     public TwoFactorRecoveryCodesResponse confirmEnrollment(String code) {
         HttpSession session = sessionResolver.getSession();
         Account account = authenticatedAccountResolver.require();
-        checkTotpAlreadyEnabled(session, account);
+        checkTotpIsNotEnabled(session, account);
 
         Object pendingAttr = session.getAttribute(PendingTotpEnrollment.SESSION_ATTRIBUTE);
         if (!(pendingAttr instanceof PendingTotpEnrollment pending)) {
@@ -76,7 +76,7 @@ public class TotpServiceImpl implements TotpService {
         return recoveryCodes == null ? null : new TwoFactorRecoveryCodesResponse(recoveryCodes);
     }
 
-    private void checkTotpAlreadyEnabled(HttpSession session, Account account) {
+    private void checkTotpIsNotEnabled(HttpSession session, Account account) {
         if (account.getEncryptedTotpSecret() != null) {
             session.removeAttribute(PendingTotpEnrollment.SESSION_ATTRIBUTE);
             throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.twoFactor.totp.alreadyEnabled"));

@@ -10,6 +10,7 @@ import org.springframework.context.annotation.Configuration;
         SecurityProperties.class,
         TotpProperties.class,
         TwoFactorProperties.class,
+        EmailTwoFactorProperties.class,
         RecoveryCodeProperties.class,
         EmailVerificationProperties.class,
         LoginProperties.class

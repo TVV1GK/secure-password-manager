@@ -16,6 +16,8 @@ public interface TwoFactorService {
 
     void verifyPendingLogin(TwoFactorMethod method, String code);
 
+    Object sendChallenge(TwoFactorMethod method);
+
     TwoFactorRecoveryCodesResponse regenerateRecoveryCodes();
 
     void disable(TwoFactorMethod method);

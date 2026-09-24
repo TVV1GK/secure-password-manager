@@ -8,6 +8,7 @@ import java.util.Map;
 import static org.apache.commons.lang3.StringUtils.isBlank;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import hu.urvdvy.secure_password_manager.configurations.properties.EmailVerificationProperties;
@@ -46,23 +47,36 @@ public class EmailVerificationServiceImpl implements EmailVerificationService, S
     private final EmailVerificationProperties emailVerificationProperties;
 
     @Override
-    @Transactional(noRollbackFor = { EmailVerificationRequiredException.class })
+    @Transactional(noRollbackFor = { EmailVerificationRequiredException.class }, propagation = Propagation.REQUIRES_NEW)
     public void require(String email, EmailVerificationPurpose purpose) {
         if (!isEnabled()) {
             return;
         }
 
-        HttpSession session = sessionResolver.getSession();
-
         String rawToken = sessionResolver.getRequest().getHeader(TOKEN_HEADER);
         if (isBlank(rawToken)) {
-            IssuedToken issuedToken = issueToken(session, email, purpose);
+            IssuedToken issuedToken = issueToken(email, purpose);
             sendCode(issuedToken.token());
             throw new EmailVerificationRequiredException(
                     ls.t("error.emailVerification.required"), issuedToken.rawToken());
         }
 
-        EmailVerificationToken token = requireUsableToken(rawToken, session);
+        requireConsume(email, purpose);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void requireConsume(String email, EmailVerificationPurpose purpose) {
+        if (!isEnabled()) {
+            return;
+        }
+
+        String rawToken = sessionResolver.getRequest().getHeader(TOKEN_HEADER);
+        if (isBlank(rawToken)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.emailVerification.token.missing"));
+        }
+
+        EmailVerificationToken token = requireUsableToken(rawToken);
         if (!token.getEmail().equals(email)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.emailVerification.token.differentEmail"));
         }
@@ -78,26 +92,42 @@ public class EmailVerificationServiceImpl implements EmailVerificationService, S
 
     @Override
     @Transactional
-    public EmailVerificationToken requestCode(String rawToken) {
+    public IssuedToken issueToken(String email, EmailVerificationPurpose purpose) {
         checkMailerServiceIsEnabled();
 
-        EmailVerificationToken token = requireUsableToken(rawToken, sessionResolver.getSession());
+        HttpSession session = sessionResolver.getSession();
+        String rawToken = secretGeneratorService.generateEncodedSecret(TOKEN_BYTES);
+        EmailVerificationToken token = EmailVerificationToken.builder()
+                .email(email)
+                .purpose(purpose)
+                .tokenHash(secretGeneratorService.hash(rawToken))
+                .sessionId(session.getId())
+                .expiresAt(Instant.now().plus(emailVerificationProperties.tokenTtl()))
+                .build();
+
+        return new IssuedToken(emailVerificationTokenRepository.save(token), rawToken);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void requestCode(String rawToken) {
+        checkMailerServiceIsEnabled();
+
+        EmailVerificationToken token = requireUsableToken(rawToken);
 
         if (token.isVerified()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.emailVerification.alreadyVerified"));
         }
 
         sendCode(token);
-
-        return token;
     }
 
     @Override
-    @Transactional(noRollbackFor = { NoRollbackApiException.class })
-    public EmailVerificationToken verify(String rawToken, String code) {
+    @Transactional(noRollbackFor = { NoRollbackApiException.class }, propagation = Propagation.REQUIRES_NEW)
+    public void verify(String rawToken, String code) {
         checkMailerServiceIsEnabled();
 
-        EmailVerificationToken token = requireUsableToken(rawToken, sessionResolver.getSession());
+        EmailVerificationToken token = requireUsableToken(rawToken);
 
         if (token.isVerified()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.emailVerification.alreadyVerified"));
@@ -111,11 +141,11 @@ public class EmailVerificationServiceImpl implements EmailVerificationService, S
         emailVerificationCodeRepository.deleteAllByEmail(token.getEmail());
 
         token.setVerified(true);
-        return emailVerificationTokenRepository.save(token);
+        emailVerificationTokenRepository.save(token);
     }
 
     @Override
-    @Transactional
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public List<EmailVerificationToken> updateAllBySessionId(String oldSessionId, String newSessionId) {
         List<EmailVerificationToken> tokens = emailVerificationTokenRepository.findAllBySessionId(oldSessionId);
         tokens.forEach(token -> token.setSessionId(newSessionId));
@@ -123,9 +153,15 @@ public class EmailVerificationServiceImpl implements EmailVerificationService, S
     }
 
     @Override
-    @Transactional
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void deleteAllBySessionId(String sessionId) {
         emailVerificationTokenRepository.deleteAllBySessionId(sessionId);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void deleteAllBySessionIdAndPurpose(String sessionId, EmailVerificationPurpose purpose) {
+        emailVerificationTokenRepository.deleteAllBySessionIdAndPurpose(sessionId, purpose);
     }
 
     @Override
@@ -144,19 +180,6 @@ public class EmailVerificationServiceImpl implements EmailVerificationService, S
     @Override
     public Duration interval() {
         return emailVerificationProperties.cleanupInterval();
-    }
-
-    private IssuedToken issueToken(HttpSession session, String email, EmailVerificationPurpose purpose) {
-        String rawToken = secretGeneratorService.generateEncodedSecret(TOKEN_BYTES);
-        EmailVerificationToken token = EmailVerificationToken.builder()
-                .email(email)
-                .purpose(purpose)
-                .tokenHash(secretGeneratorService.hash(rawToken))
-                .sessionId(session.getId())
-                .expiresAt(Instant.now().plus(emailVerificationProperties.tokenTtl()))
-                .build();
-
-        return new IssuedToken(emailVerificationTokenRepository.save(token), rawToken);
     }
 
     private void checkMailerServiceIsEnabled() {
@@ -205,7 +228,8 @@ public class EmailVerificationServiceImpl implements EmailVerificationService, S
         }
     }
 
-    private EmailVerificationToken requireUsableToken(String rawToken, HttpSession session) {
+    private EmailVerificationToken requireUsableToken(String rawToken) {
+        HttpSession session = sessionResolver.getSession();
         EmailVerificationToken token = emailVerificationTokenRepository
                 .findByTokenHashAndExpiresAtAfter(secretGeneratorService.hash(rawToken), Instant.now())
                 .orElseThrow(() -> new ApiException(
@@ -223,15 +247,17 @@ public class EmailVerificationServiceImpl implements EmailVerificationService, S
 
         if (attempts >= emailVerificationProperties.tokenMaxAttempts()) {
             emailVerificationTokenRepository.delete(token);
-            return new NoRollbackApiException(HttpStatus.TOO_MANY_REQUESTS, ls.t("error.emailVerification.code.tooManyAttempts"));
+            return new NoRollbackApiException(HttpStatus.TOO_MANY_REQUESTS,
+                    ls.t("error.emailVerification.code.tooManyAttempts"));
         }
 
         token.setAttempts(attempts);
         emailVerificationTokenRepository.save(token);
-        return new NoRollbackApiException(HttpStatus.BAD_REQUEST, ls.t("error.emailVerification.code.invalidOrExpired"));
+        return new NoRollbackApiException(HttpStatus.BAD_REQUEST,
+                ls.t("error.emailVerification.code.invalidOrExpired"));
     }
 
-    private record IssuedToken(
+    public record IssuedToken(
 
             EmailVerificationToken token,
             String rawToken) {

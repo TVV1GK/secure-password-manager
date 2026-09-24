@@ -121,6 +121,16 @@
             "description": "The maximum number of wrong TOTP codes tolerated before TOTP is locked."
         },
         {
+            "name": "spm.2fa.email.attempts.window",
+            "type": "java.time.Duration",
+            "description": "How long one wrong email two-factor authentication code keeps counting before it expires."
+        },
+        {
+            "name": "spm.2fa.email.attempts.max-attempts",
+            "type": "java.lang.Integer",
+            "description": "The maximum number of wrong email two-factor authentication codes tolerated before the method is locked."
+        },
+        {
             "name": "spm.2fa.recovery-code.attempts.window",
             "type": "java.time.Duration",
             "description": "How long one wrong recovery code keeps counting before it expires."

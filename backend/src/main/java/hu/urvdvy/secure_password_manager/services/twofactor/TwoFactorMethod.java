@@ -19,6 +19,15 @@ public interface TwoFactorMethod {
 
     String getCodeMismatchMessage();
 
+    default boolean supportsChallenge() {
+        return false;
+    }
+
+    default Object sendChallenge(Account account) {
+        throw new UnsupportedOperationException(
+                getMethodName() + " does not support sending a challenge to the account.");
+    }
+
     default TwoFactorAttemptPolicy getAttemptPolicy() {
         return null;
     }

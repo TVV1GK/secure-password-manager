@@ -3,6 +3,7 @@ package hu.urvdvy.secure_password_manager.services.emailverification;
 import java.util.List;
 
 import hu.urvdvy.secure_password_manager.entities.EmailVerificationToken;
+import hu.urvdvy.secure_password_manager.services.emailverification.EmailVerificationServiceImpl.IssuedToken;
 
 public interface EmailVerificationService {
 
@@ -10,11 +11,19 @@ public interface EmailVerificationService {
 
     void require(String email, EmailVerificationPurpose purpose);
 
-    EmailVerificationToken requestCode(String rawToken);
+    void requireConsume(String email, EmailVerificationPurpose purpose);
 
-    EmailVerificationToken verify(String rawToken, String code);
+    IssuedToken issueToken(String email, EmailVerificationPurpose purpose);
+
+    void requestCode(String rawToken);
+
+    void verify(String rawToken, String code);
 
     List<EmailVerificationToken> updateAllBySessionId(String oldSessionId, String newSessionId);
 
     void deleteAllBySessionId(String sessionId);
+
+    void deleteAllBySessionIdAndPurpose(String sessionId, EmailVerificationPurpose purpose);
+
+    boolean isEnabled();
 }
