@@ -12,7 +12,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -91,7 +90,7 @@ public class AuthenticatedAccountResolverTest {
         bindARequestWithASession();
         authenticateAs(new AccountPrincipal(ACCOUNT_ID, EMAIL));
         Account account = Account.builder().id(ACCOUNT_ID).email(EMAIL).build();
-        when(accountRepository.findById(ACCOUNT_ID)).thenReturn(Optional.of(account));
+        when(accountRepository.findByIdAndEmail(ACCOUNT_ID, EMAIL)).thenReturn(Optional.of(account));
 
         assertSame(account, resolver.require(), "A resolvable session must still hand its account to the caller.");
     }
@@ -101,7 +100,7 @@ public class AuthenticatedAccountResolverTest {
         MockHttpServletRequest request = bindARequestWithASession();
         authenticateAs(new AccountPrincipal(ACCOUNT_ID, EMAIL));
         when(ls.t("error.accountNotFound")).thenReturn(ACCOUNT_NOT_FOUND);
-        when(accountRepository.findById(ACCOUNT_ID)).thenReturn(Optional.empty());
+        when(accountRepository.findByIdAndEmail(ACCOUNT_ID, EMAIL)).thenReturn(Optional.empty());
 
         ApiException rejection = requireFails();
 
@@ -142,7 +141,6 @@ public class AuthenticatedAccountResolverTest {
     public void aCallOutsideARequestIsAnInternalError() {
         RequestContextHolder.resetRequestAttributes();
         authenticateAs(new AccountPrincipal(ACCOUNT_ID, EMAIL));
-        when(accountRepository.findById(any(UUID.class))).thenReturn(Optional.empty());
         when(ls.t("error.unexpected")).thenReturn(UNEXPECTED);
 
         ApiException rejection = requireFails();
@@ -161,7 +159,7 @@ public class AuthenticatedAccountResolverTest {
 
         MockHttpServletRequest missingAccountRequest = bindARequestWithASession();
         authenticateAs(new AccountPrincipal(ACCOUNT_ID, EMAIL));
-        when(accountRepository.findById(ACCOUNT_ID)).thenReturn(Optional.empty());
+        when(accountRepository.findByIdAndEmail(ACCOUNT_ID, EMAIL)).thenReturn(Optional.empty());
 
         ApiException missingAccount = requireFails();
 
