@@ -4,7 +4,7 @@ import java.util.UUID;
 
 import jakarta.validation.constraints.NotNull;
 
-public record VaultEventRequest(
+public record VaultItemDeleteRequest(
 
         @NotNull(message = "{validation.vaultItem.lastEventId.required}")
         UUID lastEventId

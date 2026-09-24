@@ -10,10 +10,11 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import hu.urvdvy.secure_password_manager.dtos.vault.VaultItemCreateRequest;
-import hu.urvdvy.secure_password_manager.dtos.vault.VaultEventRequest;
+import hu.urvdvy.secure_password_manager.dtos.vault.VaultItemDeleteRequest;
 import hu.urvdvy.secure_password_manager.dtos.vault.VaultItemReplaceRequest;
 import hu.urvdvy.secure_password_manager.dtos.vault.VaultItemResponse;
 import hu.urvdvy.secure_password_manager.dtos.vault.VaultResponse;
@@ -35,9 +36,8 @@ public class VaultController {
     }
 
     @GetMapping("/sync")
-    public ResponseEntity<VaultSyncResponse> sync(
-            @Valid @RequestBody VaultEventRequest request) {
-        return ResponseEntity.ok(vaultService.sync(request.lastEventId()));
+    public ResponseEntity<VaultSyncResponse> sync(@RequestParam UUID lastEventId) {
+        return ResponseEntity.ok(vaultService.sync(lastEventId));
     }
 
     @PostMapping("/{itemId}")
@@ -57,7 +57,7 @@ public class VaultController {
     @DeleteMapping("/{itemId}")
     public ResponseEntity<Void> delete(
             @PathVariable UUID itemId,
-            @Valid @RequestBody VaultEventRequest request) {
+            @Valid @RequestBody VaultItemDeleteRequest request) {
         vaultService.delete(itemId, request.lastEventId());
         return ResponseEntity.noContent().build();
     }
