@@ -19,13 +19,15 @@ public class LocalizationServiceImpl implements LocalizationService {
     public String t(String code, Object... args) {
         Locale locale = LocaleContextHolder.getLocale();
         if (args != null) {
+            Object[] modifiedArgs = args.clone();
             for (int i = 0; i < args.length; i++) {
-                if (args[i] instanceof Duration duration) {
-                    args[i] = convertDurationToHumanReadable(duration);
+                if (modifiedArgs[i] instanceof Duration duration) {
+                    modifiedArgs[i] = convertDurationToHumanReadable(duration);
                 }
             }
+            return messageSource.getMessage(code, args.length == 0 ? null : modifiedArgs, locale);
         }
-        return messageSource.getMessage(code, args != null && args.length == 0 ? null : args, locale);
+        return messageSource.getMessage(code, null, locale);
     }
 
     @Override
