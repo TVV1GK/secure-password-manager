@@ -7,7 +7,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public record TotpProperties(
 
         String issuer,
-        TwoFactorProperties.Attempts attempts) {
+        TwoFactorProperties.Attempts attempts
+) {
     public TotpProperties {
         issuer = trimToNull(issuer);
         if (issuer == null) {

@@ -7,6 +7,7 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Locale;
+import java.util.Objects;
 
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
@@ -17,7 +18,9 @@ import org.springframework.stereotype.Service;
 import com.eatthepath.otp.TimeBasedOneTimePasswordGenerator;
 
 import hu.urvdvy.secure_password_manager.configurations.properties.TotpProperties;
+import hu.urvdvy.secure_password_manager.entities.Account;
 import hu.urvdvy.secure_password_manager.services.secret.SecretGeneratorService;
+import hu.urvdvy.secure_password_manager.services.twofactor.TwoFactorVerificationResult;
 
 @Service
 public class TotpCodeServiceImpl implements TotpCodeService {
@@ -28,11 +31,16 @@ public class TotpCodeServiceImpl implements TotpCodeService {
 
     private final TotpProperties totpProperties;
     private final SecretGeneratorService secretGeneratorService;
+    private final TotpUsedTimeStepService totpUsedTimeStepService;
     private final TimeBasedOneTimePasswordGenerator totpGenerator;
 
-    public TotpCodeServiceImpl(TotpProperties totpProperties, SecretGeneratorService secretGeneratorService) {
+    public TotpCodeServiceImpl(
+            TotpProperties totpProperties,
+            SecretGeneratorService secretGeneratorService,
+            TotpUsedTimeStepService totpUsedTimeStepService) {
         this.totpProperties = totpProperties;
         this.secretGeneratorService = secretGeneratorService;
+        this.totpUsedTimeStepService = totpUsedTimeStepService;
         try {
             this.totpGenerator = new TimeBasedOneTimePasswordGenerator(
                     Duration.ofSeconds(TIME_STEP), DIGITS, HMAC_ALGORITHM);
@@ -53,30 +61,39 @@ public class TotpCodeServiceImpl implements TotpCodeService {
     }
 
     @Override
-    public boolean verify(String secret, String code) {
+    public TwoFactorVerificationResult verify(Account account, String secret, String code) {
+        Objects.requireNonNull(account, "The account the code is submitted for must not be null.");
+
         if (secret == null || secret.isBlank()) {
-            return false;
+            return TwoFactorVerificationResult.MISMATCH;
         }
         String normalizedCode = normalizeCode(code);
         if (normalizedCode == null || normalizedCode.length() != DIGITS) {
-            return false;
+            return TwoFactorVerificationResult.MISMATCH;
         }
 
         SecretKey key;
         try {
             key = new SecretKeySpec(Rfc4648Base32.decodeStrict(secret), HMAC_ALGORITHM);
         } catch (IllegalArgumentException _) {
-            return false;
+            return TwoFactorVerificationResult.MISMATCH;
         }
 
         Instant now = Instant.now();
-        Duration timeStep = Duration.ofSeconds(TIME_STEP);
-        boolean matches = false;
-        for (int step = -WINDOW; step <= WINDOW; step++) {
-            matches |= matchesCodeAt(key, now.plus(timeStep.multipliedBy(step)), normalizedCode);
+        Duration timeStepDuration = Duration.ofSeconds(TIME_STEP);
+        long currentTimeStep = now.getEpochSecond() / TIME_STEP;
+        TwoFactorVerificationResult result = TwoFactorVerificationResult.MISMATCH;
+        for (int offset = -WINDOW; offset <= WINDOW; offset++) {
+            long timeStep = currentTimeStep + offset;
+            if (matchesCodeAt(key, now.plus(timeStepDuration.multipliedBy(offset)), normalizedCode)
+                    && result == TwoFactorVerificationResult.MISMATCH) {
+                result = totpUsedTimeStepService.claim(account, timeStep)
+                        ? TwoFactorVerificationResult.MATCHED
+                        : TwoFactorVerificationResult.REUSED;
+            }
         }
 
-        return matches;
+        return result;
     }
 
     private boolean matchesCodeAt(SecretKey key, Instant instant, String code) {

@@ -62,8 +62,17 @@ public class TotpServiceImpl implements TotpService {
         }
 
         String secret = totpSecretProtector.reveal(account, pending.encryptedSecret());
-        if (secret == null || !totpCodeService.verify(secret, code)) {
+        if (secret == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.twoFactor.totp.code.mismatch"));
+        }
+
+        switch (totpCodeService.verify(account, secret, code)) {
+            case MATCHED -> {
+            }
+            case REUSED -> throw new ApiException(
+                    HttpStatus.BAD_REQUEST, ls.t("error.twoFactor.totp.code.alreadyUsed"));
+            case MISMATCH -> throw new ApiException(
+                    HttpStatus.BAD_REQUEST, ls.t("error.twoFactor.totp.code.mismatch"));
         }
 
         account.setEncryptedTotpSecret(pending.encryptedSecret());

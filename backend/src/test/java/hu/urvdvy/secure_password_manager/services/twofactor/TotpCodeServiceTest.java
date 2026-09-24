@@ -1,28 +1,36 @@
 package hu.urvdvy.secure_password_manager.services.twofactor;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 import java.nio.ByteBuffer;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.UUID;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import hu.urvdvy.secure_password_manager.configurations.properties.SecurityProperties;
 import hu.urvdvy.secure_password_manager.configurations.properties.TotpProperties;
 import hu.urvdvy.secure_password_manager.configurations.properties.TwoFactorProperties;
+import hu.urvdvy.secure_password_manager.entities.Account;
 import hu.urvdvy.secure_password_manager.services.secret.SecretGeneratorServiceImpl;
 import hu.urvdvy.secure_password_manager.services.twofactor.totp.Rfc4648Base32;
 import hu.urvdvy.secure_password_manager.services.twofactor.totp.TotpCodeService;
 import hu.urvdvy.secure_password_manager.services.twofactor.totp.TotpCodeServiceImpl;
 import hu.urvdvy.secure_password_manager.services.twofactor.totp.TotpEnrollment;
+import hu.urvdvy.secure_password_manager.services.twofactor.totp.TotpUsedTimeStepService;
 
 public class TotpCodeServiceTest {
 
@@ -30,16 +38,26 @@ public class TotpCodeServiceTest {
     private static final String SECRET_HASH_KEY = "a-very-strong-SECRET-HASH-KEY-for-testing";
     private static final String SECRET_ENCRYPTION_KEY = "a-very-strong-SECRET-ENCRYPTION-KEY-for-testing";
     private static final String ISSUER = "Secure Password Manager";
+    private static final String EMAIL = "someone@example.com";
     private static final Duration TIME_STEP = Duration.ofSeconds(30);
     private static final int DIGITS = 6;
     private static final TwoFactorProperties.Attempts ATTEMPTS =
             new TwoFactorProperties.Attempts(Duration.ofSeconds(30), 5);
 
-    private static TotpCodeService service() {
-        return new TotpCodeServiceImpl(
-                new TotpProperties(ISSUER, ATTEMPTS),
-                new SecretGeneratorServiceImpl(
-                        new SecurityProperties(FAKE_SALT_SECRET_KEY, SECRET_HASH_KEY, SECRET_ENCRYPTION_KEY)));
+    private final Account account = Account.builder()
+            .id(UUID.randomUUID())
+            .email(EMAIL)
+            .build();
+    private final TotpUsedTimeStepService usedTimeSteps = mock(TotpUsedTimeStepService.class);
+    private final TotpCodeService service = new TotpCodeServiceImpl(
+            new TotpProperties(ISSUER, ATTEMPTS),
+            new SecretGeneratorServiceImpl(
+                    new SecurityProperties(FAKE_SALT_SECRET_KEY, SECRET_HASH_KEY, SECRET_ENCRYPTION_KEY)),
+            usedTimeSteps);
+
+    @BeforeEach
+    public void everyTimeStepIsStillFree() {
+        when(usedTimeSteps.claim(any(), anyLong())).thenReturn(true);
     }
 
     private static String hotp(byte[] key, long counter) throws Exception {
@@ -78,93 +96,131 @@ public class TotpCodeServiceTest {
 
     @Test
     public void acceptsTheCodeDerivedFromAnEnrolledSecretAtTheCurrentTimeStep() throws Exception {
-        TotpCodeService service = service();
-        TotpEnrollment enrollment = service.generateEnrollment("someone@example.com");
+        TotpEnrollment enrollment = service.generateEnrollment(EMAIL);
 
-        assertTrue(service.verify(enrollment.secret(), codeAt(Instant.now(), enrollment.secret())),
+        assertEquals(TwoFactorVerificationResult.MATCHED,
+                service.verify(account, enrollment.secret(), codeAt(Instant.now(), enrollment.secret())),
                 "A code derived from the generated secret must verify.");
     }
 
     @Test
     public void acceptsThePrecedingAndFollowingTimeStep() throws Exception {
-        TotpCodeService service = service();
         Instant now = Instant.now();
         long step = now.getEpochSecond() / TIME_STEP.toSeconds();
 
-        assertTrue(service.verify(secretOf(), hotp(seedOf(), step - 1)),
+        assertEquals(TwoFactorVerificationResult.MATCHED, service.verify(account, secretOf(), hotp(seedOf(), step - 1)),
                 "A code from the previous time step must be accepted inside the drift window.");
-        assertTrue(service.verify(secretOf(), hotp(seedOf(), step + 1)),
+        assertEquals(TwoFactorVerificationResult.MATCHED, service.verify(account, secretOf(), hotp(seedOf(), step + 1)),
                 "A code from the next time step must be accepted inside the drift window.");
     }
 
     @Test
     public void rejectsCodesOutsideTheDriftWindow() throws Exception {
-        TotpCodeService service = service();
         long step = Instant.now().getEpochSecond() / TIME_STEP.toSeconds();
 
-        assertFalse(service.verify(secretOf(), hotp(seedOf(), step - 2)),
+        assertEquals(TwoFactorVerificationResult.MISMATCH, service.verify(account, secretOf(), hotp(seedOf(), step - 2)),
                 "A code two time steps old must be rejected, the window is one step either way.");
-        assertFalse(service.verify(secretOf(), hotp(seedOf(), step + 2)),
+        assertEquals(TwoFactorVerificationResult.MISMATCH, service.verify(account, secretOf(), hotp(seedOf(), step + 2)),
                 "A code two time steps ahead must be rejected, the window is one step either way.");
     }
 
     @Test
     public void rejectsACodeThatOnlyCarriesTheSameNumberAsTheValidOne() throws Exception {
-        TotpCodeService service = service();
         String validCode = codeAt(Instant.now(), secretOf());
         String sameNumberWrittenDifferently = validCode.startsWith("0")
                 ? validCode.substring(1)
                 : "0" + validCode;
 
-        assertFalse(service.verify(secretOf(), sameNumberWrittenDifferently),
+        assertEquals(TwoFactorVerificationResult.MISMATCH,
+                service.verify(account, secretOf(), sameNumberWrittenDifferently),
                 "Only the exact digits of the code the client derived may verify, " + sameNumberWrittenDifferently
                         + " carries the same number as " + validCode + " but is not that code.");
     }
 
     @Test
     public void rejectsACodeThatIsNotSixDigits() throws Exception {
-        TotpCodeService service = service();
         String validCode = codeAt(Instant.now(), secretOf());
 
-        assertFalse(service.verify(secretOf(), validCode.substring(0, 5)),
+        assertEquals(TwoFactorVerificationResult.MISMATCH,
+                service.verify(account, secretOf(), validCode.substring(0, 5)),
                 "A truncated code must not be accepted.");
-        assertFalse(service.verify(secretOf(), validCode + "7"),
+        assertEquals(TwoFactorVerificationResult.MISMATCH, service.verify(account, secretOf(), validCode + "7"),
                 "A code longer than six digits must not be accepted.");
-        assertFalse(service.verify(secretOf(), ""), "An empty code must not be accepted.");
-        assertFalse(service.verify(secretOf(), null), "A missing code must not be accepted.");
+        assertEquals(TwoFactorVerificationResult.MISMATCH, service.verify(account, secretOf(), ""),
+                "An empty code must not be accepted.");
+        assertEquals(TwoFactorVerificationResult.MISMATCH, service.verify(account, secretOf(), null),
+                "A missing code must not be accepted.");
     }
 
     @Test
     public void rejectsNonDigitAndMalformedInputInsteadOfFailing() {
-        TotpCodeService service = service();
-
-        assertFalse(service.verify(secretOf(), "abcdef"), "Letters must not be accepted as a TOTP code.");
-        assertFalse(service.verify(secretOf(), "12a456"), "A code with a stray letter must be rejected.");
-        assertFalse(service.verify("not-base32!", "123456"),
+        assertEquals(TwoFactorVerificationResult.MISMATCH, service.verify(account, secretOf(), "abcdef"),
+                "Letters must not be accepted as a TOTP code.");
+        assertEquals(TwoFactorVerificationResult.MISMATCH, service.verify(account, secretOf(), "12a456"),
+                "A code with a stray letter must be rejected.");
+        assertEquals(TwoFactorVerificationResult.MISMATCH, service.verify(account, "not-base32!", "123456"),
                 "An unusable stored secret must be a failed verification, not an error.");
-        assertFalse(service.verify(null, "123456"), "A missing secret must not verify anything.");
-        assertFalse(service.verify("", "123456"), "A blank secret must not verify anything.");
+        assertEquals(TwoFactorVerificationResult.MISMATCH, service.verify(account, null, "123456"),
+                "A missing secret must not verify anything.");
+        assertEquals(TwoFactorVerificationResult.MISMATCH, service.verify(account, "", "123456"),
+                "A blank secret must not verify anything.");
     }
 
     @Test
     public void acceptsTheCodeFormattedWithTheSeparatorAClientMayInsert() throws Exception {
-        TotpCodeService service = service();
         String validCode = codeAt(Instant.now(), secretOf());
 
-        assertTrue(service.verify(secretOf(), validCode.substring(0, 3) + " " + validCode.substring(3)),
+        assertEquals(TwoFactorVerificationResult.MATCHED,
+                service.verify(account, secretOf(), validCode.substring(0, 3) + " " + validCode.substring(3)),
                 "A code typed with the separator a client displays must normalise back to the same digits.");
-        assertTrue(service.verify(secretOf(), validCode.substring(0, 3) + "-" + validCode.substring(3)),
+        assertEquals(TwoFactorVerificationResult.MATCHED,
+                service.verify(account, secretOf(), validCode.substring(0, 3) + "-" + validCode.substring(3)),
                 "The hyphen a client may display must normalise away as well.");
-        assertFalse(service.verify(secretOf(), validCode.substring(0, 3) + "x" + validCode.substring(3)),
+        assertEquals(TwoFactorVerificationResult.MISMATCH,
+                service.verify(account, secretOf(), validCode.substring(0, 3) + "x" + validCode.substring(3)),
                 "Normalising must not turn a code carrying something else into a valid one.");
     }
 
     @Test
-    public void generatesAUniqueTwentyByteSecretAsBase32AndAProvisioningUri() {
-        TotpCodeService service = service();
+    public void refusesACodeThatWasAlreadyUsedInTheSameTimeStep() throws Exception {
+        when(usedTimeSteps.claim(any(), anyLong())).thenReturn(false);
+        String validCode = codeAt(Instant.now(), secretOf());
 
-        TotpEnrollment first = service.generateEnrollment("someone@example.com");
-        TotpEnrollment second = service.generateEnrollment("someone@example.com");
+        assertEquals(TwoFactorVerificationResult.REUSED, service.verify(account, secretOf(), validCode),
+                "A code that already authenticated once must not authenticate a second time inside its time step, "
+                        + "or a code observed by an attacker stays usable for the rest of the window.");
+    }
+
+    @Test
+    public void acceptsTheSameCodeAgainInALaterTimeStep() throws Exception {
+        Instant now = Instant.now();
+        long step = now.getEpochSecond() / TIME_STEP.toSeconds();
+
+        assertEquals(TwoFactorVerificationResult.MATCHED, service.verify(account, secretOf(), hotp(seedOf(), step)),
+                "The first use of a code has to be accepted.");
+        assertEquals(TwoFactorVerificationResult.MATCHED,
+                service.verify(account, secretOf(), hotp(seedOf(), step + 1)),
+                "A code of a later time step is a different code, so it must not be refused as reused.");
+    }
+
+    @Test
+    public void aRejectedCodeNeverClaimsATimeStep() {
+        service.verify(account, secretOf(), "abcdef");
+
+        verifyNoInteractions(usedTimeSteps);
+    }
+
+    @Test
+    @SuppressWarnings("ThrowableResultIgnored")
+    public void refusesToVerifyWithoutAnAccountToAttributeTheTimeStepTo() {
+        assertThrows(NullPointerException.class, () -> service.verify(null, secretOf(), "123456"),
+                "A claim has to be recorded against an account, so a missing one cannot be verified against.");
+    }
+
+    @Test
+    public void generatesAUniqueTwentyByteSecretAsBase32AndAProvisioningUri() {
+        TotpEnrollment first = service.generateEnrollment(EMAIL);
+        TotpEnrollment second = service.generateEnrollment(EMAIL);
 
         assertNotEquals(first.secret(), second.secret(), "Every enrolment must get a fresh shared secret.");
         assertEquals(32, first.secret().length(), "A 160 bit secret is 32 Base32 characters.");
@@ -183,18 +239,16 @@ public class TotpCodeServiceTest {
 
     @Test
     public void generatedSecretIsAcceptedByAnIndependentTotpImplementation() throws Exception {
-        TotpCodeService service = service();
-        TotpEnrollment enrollment = service.generateEnrollment("someone@example.com");
+        TotpEnrollment enrollment = service.generateEnrollment(EMAIL);
 
-        assertTrue(service.verify(enrollment.secret(), codeAt(Instant.now(), enrollment.secret())),
+        assertEquals(TwoFactorVerificationResult.MATCHED,
+                service.verify(account, enrollment.secret(), codeAt(Instant.now(), enrollment.secret())),
                 "A code derived from the generated secret must verify.");
     }
 
     @Test
     @SuppressWarnings("ThrowableResultOfMethodCallIgnored")
     public void refusesToGenerateAnEnrollmentWithoutAnAccountToLabelItWith() {
-        TotpCodeService service = service();
-
         assertThrows(IllegalArgumentException.class, () -> service.generateEnrollment(null),
                 "The provisioning URI has to name the account, so a missing email cannot be enrolled.");
         assertThrows(IllegalArgumentException.class, () -> service.generateEnrollment("  "),

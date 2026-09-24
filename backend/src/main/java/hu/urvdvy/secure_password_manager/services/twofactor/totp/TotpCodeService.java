@@ -1,5 +1,8 @@
 package hu.urvdvy.secure_password_manager.services.twofactor.totp;
 
+import hu.urvdvy.secure_password_manager.entities.Account;
+import hu.urvdvy.secure_password_manager.services.twofactor.TwoFactorVerificationResult;
+
 public interface TotpCodeService {
 
     public static final int TIME_STEP = 30;
@@ -8,5 +11,5 @@ public interface TotpCodeService {
 
     TotpEnrollment generateEnrollment(String email);
 
-    boolean verify(String secret, String code);
+    TwoFactorVerificationResult verify(Account account, String secret, String code);
 }

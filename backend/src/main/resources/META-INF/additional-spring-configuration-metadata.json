@@ -96,21 +96,6 @@
             "description": "The issuer name authenticator applications display for this server."
         },
         {
-            "name": "spm.2fa.totp.time-step",
-            "type": "java.lang.Integer",
-            "description": "The TOTP time step in seconds."
-        },
-        {
-            "name": "spm.2fa.totp.digits",
-            "type": "java.lang.Integer",
-            "description": "The number of digits a generated TOTP code has. Must be between 6 and 8."
-        },
-        {
-            "name": "spm.2fa.totp.window",
-            "type": "java.lang.Integer",
-            "description": "The number of TOTP time steps accepted in each direction around the current one, to tolerate clock drift."
-        },
-        {
             "name": "spm.2fa.totp.attempts.window",
             "type": "java.time.Duration",
             "description": "How long one wrong TOTP code keeps counting before it expires."
@@ -119,6 +104,11 @@
             "name": "spm.2fa.totp.attempts.max-attempts",
             "type": "java.lang.Integer",
             "description": "The maximum number of wrong TOTP codes tolerated before TOTP is locked."
+        },
+        {
+            "name": "spm.2fa.totp.used-time-step.cleanup-interval",
+            "type": "java.time.Duration",
+            "description": "The interval between deleting expired used TOTP time steps."
         },
         {
             "name": "spm.2fa.email.attempts.window",

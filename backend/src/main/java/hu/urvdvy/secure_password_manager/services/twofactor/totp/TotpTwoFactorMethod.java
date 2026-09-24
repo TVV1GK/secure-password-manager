@@ -17,6 +17,7 @@ public class TotpTwoFactorMethod implements TwoFactorMethod {
     public static final String METHOD_NAME = "TOTP";
 
     private final TotpCodeService totpCodeService;
+    private final TotpUsedTimeStepService totpUsedTimeStepService;
     private final TotpSecretProtectorService totpSecretProtector;
     private final TotpProperties totpProperties;
     private final LocalizationService ls;
@@ -38,14 +39,13 @@ public class TotpTwoFactorMethod implements TwoFactorMethod {
             return TwoFactorVerificationResult.MISMATCH;
         }
 
-        boolean matches = totpCodeService.verify(secret, code);
-
-        return matches ? TwoFactorVerificationResult.MATCHED : TwoFactorVerificationResult.MISMATCH;
+        return totpCodeService.verify(account, secret, code);
     }
 
     @Override
     public void disable(Account account) {
         account.setEncryptedTotpSecret(null);
+        totpUsedTimeStepService.deleteAllByAccount(account);
     }
 
     @Override
@@ -55,7 +55,7 @@ public class TotpTwoFactorMethod implements TwoFactorMethod {
 
     @Override
     public String getCodeReusedMessage() {
-        return null;
+        return ls.t("error.twoFactor.totp.code.alreadyUsed");
     }
 
     @Override

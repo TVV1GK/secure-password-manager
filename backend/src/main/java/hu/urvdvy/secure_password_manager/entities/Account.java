@@ -80,6 +80,10 @@ public class Account {
     @EqualsAndHashCode.Exclude
     private List<TwoFactorRecoveryCode> recoveryCodes;
 
+    @OneToMany(cascade = CascadeType.ALL, mappedBy = TotpUsedTimeStep.Fields.account, fetch = FetchType.LAZY, orphanRemoval = true)
+    @EqualsAndHashCode.Exclude
+    private List<TotpUsedTimeStep> totpUsedTimeSteps;
+
     @OneToMany(cascade = CascadeType.ALL, mappedBy = VaultItem.Fields.account, fetch = FetchType.LAZY, orphanRemoval = true)
     @EqualsAndHashCode.Exclude
     private List<VaultItem> vaultItems;
