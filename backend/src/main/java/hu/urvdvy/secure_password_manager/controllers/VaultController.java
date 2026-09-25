@@ -36,7 +36,7 @@ public class VaultController {
     }
 
     @GetMapping("/sync")
-    public ResponseEntity<VaultSyncResponse> sync(@RequestParam UUID lastEventId) {
+    public ResponseEntity<VaultSyncResponse> sync(@RequestParam(required = false) UUID lastEventId) {
         return ResponseEntity.ok(vaultService.sync(lastEventId));
     }
 

@@ -8,6 +8,8 @@ import hu.urvdvy.secure_password_manager.dtos.vault.VaultSyncResponse;
 
 public interface VaultService {
 
+    public static final int MAX_EVENTS_BEHIND_BEFORE_FULL_SYNC = 250;
+
     VaultResponse fetch();
 
     VaultSyncResponse sync(UUID lastEventId);

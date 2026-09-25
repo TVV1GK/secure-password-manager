@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Stream;
 
+import org.springframework.data.domain.Limit;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -54,34 +55,65 @@ public class VaultServiceImpl implements VaultService {
     public VaultSyncResponse sync(UUID lastEventId) {
         Account account = authenticatedAccountResolver.require();
 
+        if (lastEventId == null) {
+            VaultEvent head = vaultEventRepository.findFirstByAccountOrderByVersionDesc(account)
+                    .orElse(null);
+            if (head == null) {
+                return new VaultSyncResponse(List.of(), List.of(), List.of(), null, true);
+            }
+            return new VaultSyncResponse(
+                    vaultItemRepository.findAllByAccount(account).stream()
+                            .map(this::toResponse)
+                            .toList(),
+                    List.of(),
+                    List.of(),
+                    head.getId(),
+                    true);
+        }
+
         VaultEvent lastEvent = vaultEventRepository
                 .findByAccountAndId(account, lastEventId)
                 .orElseThrow(() -> new ApiException(
                         HttpStatus.NOT_FOUND, ls.t("error.vault.event.notFound")));
 
+        VaultEvent head = vaultEventRepository.findFirstByAccountOrderByVersionDesc(account)
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.INTERNAL_SERVER_ERROR, ls.t("error.unexpected")));
+
+        UUID latestEventId;
+        boolean fullSync = head.getVersion() - lastEvent.getVersion() <= MAX_EVENTS_BEHIND_BEFORE_FULL_SYNC;
+
         Map<UUID, VaultEvent> created = new LinkedHashMap<>();
         Map<UUID, VaultEvent> replaced = new LinkedHashMap<>();
         Map<UUID, VaultEvent> deleted = new LinkedHashMap<>();
-        for (VaultEvent event : vaultEventRepository
-                .findAllByAccountAndVersionGreaterThanOrderByVersionAsc(account, lastEvent.getVersion())) {
-            switch (event.getAction()) {
-                case CREATED -> {
-                    created.put(event.getVaultItemId(), event);
-                }
-                case REPLACED -> {
-                    if (!created.containsKey(event.getVaultItemId())) {
-                        replaced.put(event.getVaultItemId(), event);
+        {
+            List<VaultEvent> events = vaultEventRepository
+                    .findAllByAccountAndVersionGreaterThanOrderByVersionAsc(
+                            account,
+                            lastEvent.getVersion(),
+                            Limit.of(MAX_EVENTS_BEHIND_BEFORE_FULL_SYNC));
+            for (VaultEvent event : events) {
+                switch (event.getAction()) {
+                    case CREATED -> {
+                        created.put(event.getVaultItemId(), event);
                     }
-                }
-                case DELETED -> {
-                    if (created.containsKey(event.getVaultItemId())) {
-                        created.remove(event.getVaultItemId());
-                    } else {
-                        replaced.remove(event.getVaultItemId());
-                        deleted.put(event.getVaultItemId(), event);
+                    case REPLACED -> {
+                        if (!created.containsKey(event.getVaultItemId())) {
+                            replaced.put(event.getVaultItemId(), event);
+                        }
+                    }
+                    case DELETED -> {
+                        if (created.containsKey(event.getVaultItemId())) {
+                            created.remove(event.getVaultItemId());
+                        } else {
+                            replaced.remove(event.getVaultItemId());
+                            deleted.put(event.getVaultItemId(), event);
+                        }
                     }
                 }
             }
+
+            latestEventId = events.isEmpty() ? lastEvent.getId() : events.get(events.size() - 1).getId();
         }
 
         Map<UUID, VaultItem> items = new LinkedHashMap<>();
@@ -99,10 +131,8 @@ public class VaultServiceImpl implements VaultService {
                         .map(event -> toResponse(items.get(event.getVaultItemId())))
                         .toList(),
                 deleted.keySet().stream().toList(),
-                vaultEventRepository.findFirstByAccountOrderByVersionDesc(account)
-                        .orElseThrow(() -> new ApiException(
-                                HttpStatus.INTERNAL_SERVER_ERROR, ls.t("error.unexpected")))
-                        .getId());
+                latestEventId,
+                fullSync);
     }
 
     @Override

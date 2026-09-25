@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import hu.urvdvy.secure_password_manager.entities.Account;
@@ -18,5 +19,5 @@ public interface VaultEventRepository extends JpaRepository<VaultEvent, VaultEve
     Optional<VaultEvent> findFirstByAccountAndVaultItemIdOrderByVersionDesc(Account account, UUID vaultItemId);
 
     List<VaultEvent> findAllByAccountAndVersionGreaterThanOrderByVersionAsc(
-            Account account, long version);
+            Account account, long version, Limit limit);
 }

@@ -8,6 +8,7 @@ public record VaultSyncResponse(
         List<VaultItemResponse> itemsCreated,
         List<VaultItemResponse> itemsUpdated,
         List<UUID> itemsDeleted,
-        UUID latestEventId
+        UUID latestEventId,
+        boolean fullSync
 ) {
 }
