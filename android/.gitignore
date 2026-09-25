@@ -1,0 +1,6 @@
+# Build outputs
+build/
+
+# Local files
+.gradle
+local.properties
