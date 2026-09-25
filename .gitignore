@@ -1,15 +1,6 @@
-# Build outputs
-target/
-bin/
-
 # Local configuration / secrets
 .env
 
 # IDE & tooling
 .idea/
 .vscode/
-.project
-.settings/
-
-# Local PGP signing key
-*.asc
