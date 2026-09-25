@@ -9,11 +9,8 @@ services:
       POSTGRES_USER: '${POSTGRES_USER}'
       POSTGRES_PASSWORD: '${POSTGRES_PASSWORD}'
       POSTGRES_DB: '${POSTGRES_DB}'
-    ports:
-      - '${DATABASE_PORT}:5432'
     networks:
       - db
-      - default
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}']
       interval: '5s'
@@ -26,11 +23,8 @@ services:
       POSTGRES_USER: '${POSTGRES_USER}'
       POSTGRES_PASSWORD: '${POSTGRES_PASSWORD}'
       POSTGRES_DB: '${POSTGRES_DB}'
-    ports:
-      - '${TEST_DATABASE_PORT}:5432'
     networks:
       - test-db
-      - default
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}']
       interval: '5s'
@@ -48,8 +42,6 @@ services:
       - './backend:/app'
       - 'm2:/root/.m2'
     working_dir: '/app'
-    env_file:
-      - './backend/.env'
     environment:
       DB_HOST: 'db'
       DB_PORT: '5432'
