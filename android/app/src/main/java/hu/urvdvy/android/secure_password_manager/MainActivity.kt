@@ -1,17 +1,15 @@
 package hu.urvdvy.android.secure_password_manager
 
 import android.os.Bundle
-import androidx.appcompat.app.AppCompatActivity
-import hu.urvdvy.android.secure_password_manager.databinding.ActivityMainBinding
+import androidx.activity.ComponentActivity
+import androidx.activity.enableEdgeToEdge
+import dagger.hilt.android.AndroidEntryPoint
 
-class MainActivity : AppCompatActivity() {
-
-    private lateinit var binding: ActivityMainBinding
-
+@AndroidEntryPoint
+class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
 
-        binding = ActivityMainBinding.inflate(layoutInflater)
-        setContentView(binding.root)
     }
 }
