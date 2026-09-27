@@ -52,6 +52,11 @@ android {
         compose = true
         buildConfig = true
     }
+    packaging {
+        resources {
+            pickFirsts += "/META-INF/LICENSE.md"
+        }
+    }
 }
 
 dependencies {
