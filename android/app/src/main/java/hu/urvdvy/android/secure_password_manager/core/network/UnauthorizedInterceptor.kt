@@ -14,7 +14,7 @@ class UnauthorizedInterceptor @Inject constructor(
     override fun intercept(chain: Interceptor.Chain): Response {
         val response = chain.proceed(chain.request())
         if (response.code == HTTP_UNAUTHORIZED) {
-            sessionManager.clear()
+            sessionManager.onUnauthenticated()
         }
         return response
     }

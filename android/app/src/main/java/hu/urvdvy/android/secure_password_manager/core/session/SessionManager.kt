@@ -11,8 +11,13 @@ import javax.inject.Singleton
 
 sealed interface SessionState {
     data object Restoring : SessionState
-    data object SignedOut : SessionState
+    data class SignedOut(val reason: SessionEndReason? = null) : SessionState
+    data class SecondFactorRequired(val challenge: SecondFactorChallenge) : SessionState
     data class SignedIn(val email: String) : SessionState
+}
+
+enum class SessionEndReason {
+    SECOND_FACTOR_EXPIRED,
 }
 
 @Singleton
@@ -31,28 +36,50 @@ class SessionManager @Inject constructor(
             return
         }
 
-        val email = try {
+        _state.value = try {
             cookieJar.restore()
-            store.readAccountEmail()
-        } catch (_: Exception) {
-            null
-        }
+            if (!cookieJar.hasCookies()) {
+                SessionState.SignedOut()
+            } else {
+                val challenge = store.readSecondFactorChallenge()
+                when {
+                    challenge != null -> SessionState.SecondFactorRequired(challenge)
 
-        _state.value = if (email.isNullOrBlank() || !cookieJar.hasCookies()) {
-            SessionState.SignedOut
-        } else {
-            SessionState.SignedIn(email)
+                    else -> store.readAccountEmail()
+                        ?.takeIf { email -> email.isNotBlank() }
+                        ?.let(SessionState::SignedIn)
+                        ?: SessionState.SignedOut()
+                }
+            }
+        } catch (_: Exception) {
+            SessionState.SignedOut()
         }
     }
 
+    fun beginSecondFactor(challenge: SecondFactorChallenge) {
+        store.writeSecondFactorChallenge(challenge)
+        _state.value = SessionState.SecondFactorRequired(challenge)
+    }
+
     fun markAuthenticated(email: String) {
+        store.writeSecondFactorChallenge(null)
         store.writeAccountEmail(email)
         _state.value = SessionState.SignedIn(email)
     }
 
-    fun clear() {
+    fun clear(reason: SessionEndReason? = null) {
         cookieJar.clear()
         store.clear()
-        _state.value = SessionState.SignedOut
+        _state.value = SessionState.SignedOut(reason)
+    }
+
+    fun onUnauthenticated() {
+        clear(
+            reason = if (_state.value is SessionState.SecondFactorRequired) {
+                SessionEndReason.SECOND_FACTOR_EXPIRED
+            } else {
+                null
+            }
+        )
     }
 }

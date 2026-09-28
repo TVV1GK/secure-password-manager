@@ -3,6 +3,7 @@ package hu.urvdvy.android.secure_password_manager.core.storage
 import android.content.Context
 import androidx.core.content.edit
 import dagger.hilt.android.qualifiers.ApplicationContext
+import hu.urvdvy.android.secure_password_manager.core.session.SecondFactorChallenge
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import java.nio.charset.StandardCharsets
@@ -52,7 +53,7 @@ class EncryptedSessionStore @Inject constructor(
         if (encoded == null) {
             remove(KEY_COOKIES)
         } else {
-            preferences.edit { putString(KEY_COOKIES, encoded) }
+            edit(KEY_COOKIES, encoded)
         }
     }
 
@@ -71,7 +72,45 @@ class EncryptedSessionStore @Inject constructor(
         if (encoded == null) {
             remove(KEY_EMAIL)
         } else {
-            preferences.edit { putString(KEY_EMAIL, encoded) }
+            edit(KEY_EMAIL, encoded)
+        }
+    }
+
+    fun readSecondFactorChallenge(): SecondFactorChallenge? {
+        val encoded = preferences.getString(KEY_SECOND_FACTOR, null) ?: return null
+        val payload = cipher.decrypt(KEYSTORE_KEY_ALIAS, encoded)
+        if (payload == null) {
+            remove(KEY_SECOND_FACTOR)
+            return null
+        }
+
+        return try {
+            json.decodeFromString(
+                SecondFactorChallenge.serializer(),
+                payload.toString(StandardCharsets.UTF_8),
+            )
+        } catch (_: IllegalArgumentException) {
+            remove(KEY_SECOND_FACTOR)
+            null
+        }
+    }
+
+    fun writeSecondFactorChallenge(challenge: SecondFactorChallenge?) {
+        if (challenge == null) {
+            remove(KEY_SECOND_FACTOR)
+            return
+        }
+
+        val plaintext = json
+            .encodeToString(SecondFactorChallenge.serializer(), challenge)
+            .toByteArray(StandardCharsets.UTF_8)
+        val encoded = cipher.encrypt(KEYSTORE_KEY_ALIAS, plaintext)
+        plaintext.fill(0)
+
+        if (encoded == null) {
+            remove(KEY_SECOND_FACTOR)
+        } else {
+            edit(KEY_SECOND_FACTOR, encoded)
         }
     }
 
@@ -83,10 +122,15 @@ class EncryptedSessionStore @Inject constructor(
         preferences.edit { remove(key) }
     }
 
+    private fun edit(key: String, encoded: String) {
+        preferences.edit { putString(key, encoded) }
+    }
+
     private companion object {
         const val PREFERENCES_NAME = "spm_session"
         const val KEYSTORE_KEY_ALIAS = "spm.session"
         const val KEY_COOKIES = "session.cookies"
         const val KEY_EMAIL = "session.accountEmail"
+        const val KEY_SECOND_FACTOR = "session.secondFactor"
     }
 }

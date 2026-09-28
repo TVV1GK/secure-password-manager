@@ -31,6 +31,7 @@ fun AppRoot(
     when (val state = sessionState) {
         is SessionState.Restoring -> RestoringScreen(modifier = modifier)
         is SessionState.SignedOut -> return
+        is SessionState.SecondFactorRequired -> return
         is SessionState.SignedIn -> return
     }
 }
