@@ -5,6 +5,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import kotlinx.serialization.json.Json
+import java.security.SecureRandom
 import javax.inject.Singleton
 
 @Module
@@ -18,4 +19,8 @@ object AppModule {
         explicitNulls = false
         encodeDefaults = true
     }
+
+    @Provides
+    @Singleton
+    fun provideSecureRandom(): SecureRandom = SecureRandom()
 }
