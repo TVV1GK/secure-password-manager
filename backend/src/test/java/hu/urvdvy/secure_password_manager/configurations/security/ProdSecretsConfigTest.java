@@ -22,9 +22,9 @@ import hu.urvdvy.secure_password_manager.configurations.properties.SecurityPrope
 
 public class ProdSecretsConfigTest {
 
-    private static final String PGP_SIGNING_KEY_FILE = "spm.pgp.signing-key-file";
-    private static final String PGP_SIGNING_KEY_FILE_VALUE = "pgp-signing-key.asc";
-    private static final String PGP_SIGNING_KEY_PASSPHRASE = "spm.pgp.signing-key-passphrase";
+    private static final String PGP_SECRET_KEY_FILE_PATH = "spm.pgp.secret-key-file-path";
+    private static final String PGP_SECRET_KEY_FILE_VALUE = "pgp-secret-key.asc";
+    private static final String PGP_SECRET_KEY_PASSPHRASE = "spm.pgp.secret-key-passphrase";
     private static final String FAKE_SALT_SECRET_KEY = "spm.security.fake-salt-secret-key";
     private static final String SECRET_HASH_KEY = "spm.security.secret-hash-key";
     private static final String SECRET_ENCRYPTION_KEY = "spm.security.secret-encryption-key";
@@ -32,7 +32,7 @@ public class ProdSecretsConfigTest {
     private static final String LOGIN_TIMEOUT_VALUE = "15m";
     private static final String PREDEFINED_USER_PASSWORD = "spring.security.user.password";
     private static final List<String> REQUIRED_SECRETS = List.of(
-            PGP_SIGNING_KEY_PASSPHRASE,
+            PGP_SECRET_KEY_PASSPHRASE,
             FAKE_SALT_SECRET_KEY,
             SECRET_HASH_KEY,
             SECRET_ENCRYPTION_KEY,
@@ -108,7 +108,7 @@ public class ProdSecretsConfigTest {
     public void rejectsAMissingPredefinedSecretInTheProdProfile() {
         MockEnvironment withoutTheUserPassword = new MockEnvironment();
         withoutTheUserPassword.setActiveProfiles("prod");
-        withoutTheUserPassword.setProperty(PGP_SIGNING_KEY_PASSPHRASE, SECRET);
+        withoutTheUserPassword.setProperty(PGP_SECRET_KEY_PASSPHRASE, SECRET);
         withoutTheUserPassword.setProperty(FAKE_SALT_SECRET_KEY, SECRET);
         withoutTheUserPassword.setProperty(SECRET_HASH_KEY, SECRET);
         withoutTheUserPassword.setProperty(SECRET_ENCRYPTION_KEY, SECRET);
@@ -136,7 +136,7 @@ public class ProdSecretsConfigTest {
     @SuppressWarnings("ThrowableResultIgnored")
     public void failsTheContextWhenASecretIsBlankInTheProdProfile() {
         try (AnnotationConfigApplicationContext context = prodContext(Map.of(
-                PGP_SIGNING_KEY_PASSPHRASE, SECRET,
+                PGP_SECRET_KEY_PASSPHRASE, SECRET,
                 FAKE_SALT_SECRET_KEY, "   ",
                 SECRET_HASH_KEY, SECRET,
                 SECRET_ENCRYPTION_KEY, SECRET,
@@ -152,7 +152,7 @@ public class ProdSecretsConfigTest {
     @Test
     public void failsTheContextWhenASecretIsShorterThan32CharactersInTheProdProfile() {
         try (AnnotationConfigApplicationContext context = prodContext(Map.of(
-                PGP_SIGNING_KEY_PASSPHRASE, SHORT_SECRET,
+                PGP_SECRET_KEY_PASSPHRASE, SHORT_SECRET,
                 FAKE_SALT_SECRET_KEY, SECRET,
                 SECRET_HASH_KEY, SECRET,
                 SECRET_ENCRYPTION_KEY, SECRET,
@@ -161,8 +161,8 @@ public class ProdSecretsConfigTest {
             Throwable failure = assertThrows(Exception.class, context::refresh);
 
             String causeMessage = NestedExceptionUtils.getMostSpecificCause(failure).getMessage();
-            assertTrue(causeMessage.contains(PGP_SIGNING_KEY_PASSPHRASE),
-                    "The failure must name the short property " + PGP_SIGNING_KEY_PASSPHRASE
+            assertTrue(causeMessage.contains(PGP_SECRET_KEY_PASSPHRASE),
+                    "The failure must name the short property " + PGP_SECRET_KEY_PASSPHRASE
                             + " but was: " + causeMessage);
             assertTrue(causeMessage.contains("at least 32 characters"),
                     "The failure must state the minimum length but was: " + causeMessage);
@@ -172,7 +172,7 @@ public class ProdSecretsConfigTest {
     @Test
     public void startsTheContextWhenEverySecretIsConfiguredInTheProdProfile() {
         try (AnnotationConfigApplicationContext context = prodContext(Map.of(
-                PGP_SIGNING_KEY_PASSPHRASE, SECRET,
+                PGP_SECRET_KEY_PASSPHRASE, SECRET,
                 FAKE_SALT_SECRET_KEY, SECRET,
                 SECRET_HASH_KEY, SECRET,
                 SECRET_ENCRYPTION_KEY, SECRET,
@@ -193,7 +193,7 @@ public class ProdSecretsConfigTest {
     private ProdSecretsConfig prodSecretsConfig(MockEnvironment environment) {
         return new ProdSecretsConfig(
                 environment,
-                new PgpProperties(PGP_SIGNING_KEY_FILE_VALUE, environment.getProperty(PGP_SIGNING_KEY_PASSPHRASE)),
+                new PgpProperties(PGP_SECRET_KEY_FILE_VALUE, environment.getProperty(PGP_SECRET_KEY_PASSPHRASE)),
                 new SecurityProperties(
                         environment.getProperty(FAKE_SALT_SECRET_KEY),
                         environment.getProperty(SECRET_HASH_KEY),
@@ -206,7 +206,7 @@ public class ProdSecretsConfigTest {
 
         Map<String, Object> properties = new HashMap<>(secrets);
         properties.put(LOGIN_TIMEOUT, LOGIN_TIMEOUT_VALUE);
-        properties.put(PGP_SIGNING_KEY_FILE, PGP_SIGNING_KEY_FILE_VALUE);
+        properties.put(PGP_SECRET_KEY_FILE_PATH, PGP_SECRET_KEY_FILE_VALUE);
 
         context.getEnvironment().getPropertySources()
                 .addFirst(new MapPropertySource("test-secrets", properties));

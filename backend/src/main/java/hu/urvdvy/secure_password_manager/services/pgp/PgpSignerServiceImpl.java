@@ -31,7 +31,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class PgpSignerServiceImpl implements PgpSignerService {
 
-    private final PGPSecretKey signingKey;
+    private final PGPSecretKey secretKey;
     private final PgpProperties pgpProperties;
 
     @Override
@@ -39,11 +39,11 @@ public class PgpSignerServiceImpl implements PgpSignerService {
         Objects.requireNonNull(payload, "Payload must not be null");
         Objects.requireNonNull(fileName, "File name must not be null");
 
-        PGPPrivateKey privateKey = signingKey.extractPrivateKey(
+        PGPPrivateKey privateKey = secretKey.extractPrivateKey(
                 new JcePBESecretKeyDecryptorBuilder()
                         .setProvider(BouncyCastleProvider.PROVIDER_NAME)
-                        .build(pgpProperties.signingKeyPassphrase().toCharArray()));
-        PGPPublicKey publicKey = signingKey.getPublicKey();
+                        .build(pgpProperties.secretKeyPassphrase().toCharArray()));
+        PGPPublicKey publicKey = secretKey.getPublicKey();
 
         PGPSignatureGenerator signatureGenerator = new PGPSignatureGenerator(
                 new JcaPGPContentSignerBuilder(publicKey.getAlgorithm(), HashAlgorithmTags.SHA256)
@@ -80,7 +80,7 @@ public class PgpSignerServiceImpl implements PgpSignerService {
 
     @Override
     public String getArmoredPublicKey() throws PGPException, IOException {
-        PGPSecretKeyRing ring = new PGPSecretKeyRing(signingKey.getEncoded(),
+        PGPSecretKeyRing ring = new PGPSecretKeyRing(secretKey.getEncoded(),
                 new JcaKeyFingerprintCalculator());
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         try (ArmoredOutputStream armoredOut = new ArmoredOutputStream(out)) {

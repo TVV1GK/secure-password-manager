@@ -27,8 +27,8 @@ public class ProdSecretsConfig {
             PgpProperties pgpProperties,
             SecurityProperties securityProperties) {
         List<RequiredSecret> requiredSecrets = new ArrayList<>(List.of(
-                RequiredSecret.of(PgpProperties.class, "signing-key-passphrase",
-                        pgpProperties.signingKeyPassphrase()),
+                RequiredSecret.of(PgpProperties.class, "secret-key-passphrase",
+                        pgpProperties.secretKeyPassphrase()),
                 RequiredSecret.of(SecurityProperties.class, "fake-salt-secret-key",
                         securityProperties.fakeSaltSecretKey()),
                 RequiredSecret.of(SecurityProperties.class, "secret-hash-key",

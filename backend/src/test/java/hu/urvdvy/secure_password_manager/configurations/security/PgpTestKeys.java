@@ -34,7 +34,7 @@ public final class PgpTestKeys {
 
     private static final int KEY_SIZE = 3072;
 
-    public static PGPSecretKey generateSigningKey(String passphrase, String userId) throws Exception {
+    public static PGPSecretKey generateSecretKey(String passphrase, String userId) throws Exception {
         if (java.security.Security.getProvider(BouncyCastleProvider.PROVIDER_NAME) == null) {
             java.security.Security.addProvider(new BouncyCastleProvider());
         }
@@ -66,8 +66,8 @@ public final class PgpTestKeys {
         return keyRingGenerator.generateSecretKeyRing().getSecretKey();
     }
 
-    public static void writeSigningKey(Path keyPath, PGPSecretKey signingKey, boolean armored) throws Exception {
-        byte[] encoded = new PGPSecretKeyRing(signingKey.getEncoded(), new JcaKeyFingerprintCalculator())
+    public static void writeSecretKey(Path keyPath, PGPSecretKey secretKey, boolean armored) throws Exception {
+        byte[] encoded = new PGPSecretKeyRing(secretKey.getEncoded(), new JcaKeyFingerprintCalculator())
                 .getEncoded();
 
         if (!armored) {
@@ -77,7 +77,7 @@ public final class PgpTestKeys {
         try (OutputStream out = new ArmoredOutputStream(Files.newOutputStream(keyPath))) {
             out.write(encoded);
         } catch (IOException e) {
-            throw new IOException("Unable to write the test PGP signing key to " + keyPath + ".", e);
+            throw new IOException("Unable to write the test PGP secret key to " + keyPath + ".", e);
         }
     }
 }

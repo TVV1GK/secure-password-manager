@@ -1,5 +1,5 @@
 # Build outputs
 target/
 
-# Local PGP signing key
+# Local PGP secret key
 *.asc

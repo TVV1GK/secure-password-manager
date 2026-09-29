@@ -35,7 +35,7 @@ public class PgpModulusSignerTest {
     private static final String USER_ID = "secure-password-manager-test";
     private static final String PASSPHRASE = "correct-horse-battery-staple";
 
-    private PGPSecretKey signingKey;
+    private PGPSecretKey secretKey;
     private PgpSignerService signer;
 
     @BeforeAll
@@ -47,8 +47,8 @@ public class PgpModulusSignerTest {
 
     @BeforeEach
     public void setUp() throws Exception {
-        signingKey = PgpTestKeys.generateSigningKey(PASSPHRASE, USER_ID);
-        signer = new PgpSignerServiceImpl(signingKey, new PgpProperties("unused-signing-key.asc", PASSPHRASE));
+        secretKey = PgpTestKeys.generateSecretKey(PASSPHRASE, USER_ID);
+        signer = new PgpSignerServiceImpl(secretKey, new PgpProperties("unused-secret-key.asc", PASSPHRASE));
     }
 
     @Test
@@ -133,7 +133,7 @@ public class PgpModulusSignerTest {
     @Test
     public void signAndArmorThrowsApiExceptionWhenThePassphraseIsWrong() {
         PgpSignerServiceImpl signerWithAWrongPassphrase = new PgpSignerServiceImpl(
-                signingKey, new PgpProperties("unused-signing-key.asc", "the-wrong-passphrase"));
+                secretKey, new PgpProperties("unused-secret-key.asc", "the-wrong-passphrase"));
 
         PGPException exception = assertThrows(PGPException.class,
                 () -> signerWithAWrongPassphrase.signAndArmor("payload", "file.txt"));

@@ -20,46 +20,46 @@ import org.springframework.context.annotation.Configuration;
 import hu.urvdvy.secure_password_manager.configurations.properties.PgpProperties;
 
 @Configuration
-public class PgpSigningKeyConfig {
+public class PgpSecretKeyConfig {
 
     @Bean
-    public PGPSecretKey pgpSigningKey(PgpProperties pgpProperties) throws IOException, PGPException {
+    public PGPSecretKey pgpSecretKey(PgpProperties pgpProperties) throws IOException, PGPException {
         if (java.security.Security.getProvider(BouncyCastleProvider.PROVIDER_NAME) == null) {
             java.security.Security.addProvider(new BouncyCastleProvider());
         }
 
-        Path keyPath = Path.of(pgpProperties.signingKeyFile());
-        PGPSecretKey signingKey = loadSigningKey(keyPath);
-        verifyPassphrase(keyPath, signingKey, pgpProperties.signingKeyPassphrase());
+        Path keyPath = Path.of(pgpProperties.secretKeyFilePath());
+        PGPSecretKey secretKey = loadSecretKey(keyPath);
+        verifyPassphrase(keyPath, secretKey, pgpProperties.secretKeyPassphrase());
 
-        return signingKey;
+        return secretKey;
     }
 
-    private PGPSecretKey loadSigningKey(Path keyPath) throws IOException, PGPException {
+    private PGPSecretKey loadSecretKey(Path keyPath) throws IOException, PGPException {
         try (InputStream in = PGPUtil.getDecoderStream(Files.newInputStream(keyPath))) {
             PGPSecretKeyRingCollection keyRings = new PGPSecretKeyRingCollection(
                     in, new JcaKeyFingerprintCalculator());
             return keyRings.getKeyRings().next().getSecretKey();
         } catch (NoSuchElementException e) {
-            throw new NoSuchElementException("The PGP signing key file " + keyPath + " contains no secret key.", e);
+            throw new NoSuchElementException("The PGP secret key file " + keyPath + " contains no secret key.", e);
         } catch (NoSuchFileException e) {
             throw new NoSuchFileException(keyPath.toAbsolutePath().toString(), null,
-                    "The PGP signing key file does not exist.");
+                    "The PGP secret key file does not exist.");
         } catch (IOException e) {
-            throw new IOException("Unable to read the PGP signing key from " + keyPath + ".", e);
+            throw new IOException("Unable to read the PGP secret key from " + keyPath + ".", e);
         } catch (PGPException e) {
-            throw new PGPException("Unable to read the PGP signing key from " + keyPath + ".", e);
+            throw new PGPException("Unable to read the PGP secret key from " + keyPath + ".", e);
         }
     }
 
-    private void verifyPassphrase(Path keyPath, PGPSecretKey signingKey, String signingKeyPassphrase)
+    private void verifyPassphrase(Path keyPath, PGPSecretKey secretKey, String secretKeyPassphrase)
             throws PGPException {
         try {
-            signingKey.extractPrivateKey(new JcePBESecretKeyDecryptorBuilder()
+            secretKey.extractPrivateKey(new JcePBESecretKeyDecryptorBuilder()
                     .setProvider(BouncyCastleProvider.PROVIDER_NAME)
-                    .build(signingKeyPassphrase.toCharArray()));
+                    .build(secretKeyPassphrase.toCharArray()));
         } catch (PGPException e) {
-            throw new PGPException("Unable to unlock the PGP signing key from " + keyPath
+            throw new PGPException("Unable to unlock the PGP secret key from " + keyPath
                     + " with the configured passphrase.", e);
         }
     }

@@ -1,23 +1,22 @@
 package hu.urvdvy.secure_password_manager.configurations.properties;
 
-import static org.apache.commons.lang3.StringUtils.isBlank;
 import static org.apache.commons.lang3.StringUtils.trimToNull;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 @ConfigurationProperties(prefix = "spm.pgp")
 public record PgpProperties(
 
-        String signingKeyFile,
-        String signingKeyPassphrase
+        String secretKeyFilePath,
+        String secretKeyPassphrase
 ) {
     public PgpProperties {
-        signingKeyFile = trimToNull(signingKeyFile);
+        secretKeyFilePath = trimToNull(secretKeyFilePath);
 
-        if (signingKeyFile == null) {
-            throw new IllegalArgumentException("The PGP signing key file path must not be empty.");
+        if (secretKeyFilePath == null) {
+            throw new IllegalArgumentException("The PGP secret key file path must not be empty.");
         }
-        if (isBlank(signingKeyPassphrase)) {
-            throw new IllegalArgumentException("The PGP signing key passphrase must not be empty.");
+        if (secretKeyPassphrase == null) {
+            throw new IllegalArgumentException("The PGP secret key passphrase must not be empty.");
         }
     }
 }

@@ -21,18 +21,18 @@ import hu.urvdvy.secure_password_manager.configurations.security.PgpTestKeys;
 @TestPropertySource("classpath:application-test.properties")
 class SecurePasswordManagerApplicationTests {
 
-	private static final String SIGNING_KEY_PASSPHRASE = "a-very-strong-PASSPHRASE-for-testing";
+	private static final String SECRET_KEY_PASSPHRASE = "a-very-strong-PASSPHRASE-for-testing";
 
-	private static Path signingKeyFile;
+	private static Path secretKeyFile;
 
 	@DynamicPropertySource
-	public static void signingKey(DynamicPropertyRegistry registry) throws Exception {
-		signingKeyFile = Files.createTempFile("test-pgp-signing-key", ".asc");
-		PgpTestKeys.writeSigningKey(signingKeyFile,
-				PgpTestKeys.generateSigningKey(SIGNING_KEY_PASSPHRASE, "secure-password-manager-test"), true);
+	public static void secretKey(DynamicPropertyRegistry registry) throws Exception {
+		secretKeyFile = Files.createTempFile("test-pgp-secret-key", ".asc");
+		PgpTestKeys.writeSecretKey(secretKeyFile,
+				PgpTestKeys.generateSecretKey(SECRET_KEY_PASSPHRASE, "secure-password-manager-test"), true);
 
-		registry.add("spm.pgp.signing-key-file", signingKeyFile::toString);
-		registry.add("spm.pgp.signing-key-passphrase", () -> SIGNING_KEY_PASSPHRASE);
+		registry.add("spm.pgp.secret-key-file-path", secretKeyFile::toString);
+		registry.add("spm.pgp.secret-key-passphrase", () -> SECRET_KEY_PASSPHRASE);
 	}
 
 	@Test
@@ -40,11 +40,11 @@ class SecurePasswordManagerApplicationTests {
 	}
 
 	@AfterAll
-	public static void deleteTheSigningKeyGeneratedForTheTestProfile() {
+	public static void deleteTheSecretKeyGeneratedForTheTestProfile() {
 		try {
-			Files.deleteIfExists(signingKeyFile);
+			Files.deleteIfExists(secretKeyFile);
 		} catch (IOException e) {
-			throw new UncheckedIOException("Unable to delete the generated test PGP signing key.", e);
+			throw new UncheckedIOException("Unable to delete the generated test PGP secret key.", e);
 		}
 	}
 }
