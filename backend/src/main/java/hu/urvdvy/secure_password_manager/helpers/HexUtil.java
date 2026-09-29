@@ -11,6 +11,17 @@ public final class HexUtil {
         return value == null ? null : value.toString(16);
     }
 
+    public static String toHex(BigInteger value, int width) {
+        if (value == null) {
+            return null;
+        }
+        String hex = value.toString(16);
+        if (hex.length() > width) {
+            throw new IllegalArgumentException("The value does not fit into " + width + " hex characters.");
+        }
+        return "0".repeat(width - hex.length()) + hex;
+    }
+
     public static BigInteger fromHex(String hex) {
         try {
             return hex == null ? null : new BigInteger(hex, 16);

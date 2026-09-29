@@ -22,6 +22,7 @@ import hu.urvdvy.secure_password_manager.configurations.properties.LoginProperti
 import hu.urvdvy.secure_password_manager.configurations.properties.SecurityProperties;
 import hu.urvdvy.secure_password_manager.configurations.security.AccountPrincipal;
 import hu.urvdvy.secure_password_manager.configurations.security.PendingTwoFactorAuthenticationToken;
+import hu.urvdvy.secure_password_manager.configurations.security.SrpConfig;
 import hu.urvdvy.secure_password_manager.dtos.login.LoginCompleteResponse;
 import hu.urvdvy.secure_password_manager.dtos.login.LoginInitResponse;
 import hu.urvdvy.secure_password_manager.dtos.twofactor.TwoFactorSettingsResponse;
@@ -80,7 +81,7 @@ public class LoginServiceImpl implements LoginService {
         session.setAttribute(SrpServerExchange.SESSION_ATTRIBUTE, exchange);
 
         return new LoginInitResponse(
-                HexUtil.toHex(salt),
+                HexUtil.toHex(salt, SrpConfig.SALT_HEX_LENGTH),
                 HexUtil.toHex(exchange.getServerPublicValue()));
     }
 

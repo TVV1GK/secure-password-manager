@@ -11,6 +11,7 @@ import org.springframework.context.annotation.Configuration;
 public class SrpConfig {
 
     public static final String HASH_ALGORITHM = "SHA-256";
+    public static final int SALT_HEX_LENGTH = 64;
 
     @Bean
     public SRP6GroupParameters srp6GroupParameters() {
