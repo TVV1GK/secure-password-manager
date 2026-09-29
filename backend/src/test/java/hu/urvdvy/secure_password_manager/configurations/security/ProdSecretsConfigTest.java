@@ -22,6 +22,8 @@ import hu.urvdvy.secure_password_manager.configurations.properties.SecurityPrope
 
 public class ProdSecretsConfigTest {
 
+    private static final String PGP_SIGNING_KEY_FILE = "spm.pgp.signing-key-file";
+    private static final String PGP_SIGNING_KEY_FILE_VALUE = "pgp-signing-key.asc";
     private static final String PGP_SIGNING_KEY_PASSPHRASE = "spm.pgp.signing-key-passphrase";
     private static final String FAKE_SALT_SECRET_KEY = "spm.security.fake-salt-secret-key";
     private static final String SECRET_HASH_KEY = "spm.security.secret-hash-key";
@@ -191,7 +193,7 @@ public class ProdSecretsConfigTest {
     private ProdSecretsConfig prodSecretsConfig(MockEnvironment environment) {
         return new ProdSecretsConfig(
                 environment,
-                new PgpProperties(null, environment.getProperty(PGP_SIGNING_KEY_PASSPHRASE)),
+                new PgpProperties(PGP_SIGNING_KEY_FILE_VALUE, environment.getProperty(PGP_SIGNING_KEY_PASSPHRASE)),
                 new SecurityProperties(
                         environment.getProperty(FAKE_SALT_SECRET_KEY),
                         environment.getProperty(SECRET_HASH_KEY),
@@ -204,6 +206,7 @@ public class ProdSecretsConfigTest {
 
         Map<String, Object> properties = new HashMap<>(secrets);
         properties.put(LOGIN_TIMEOUT, LOGIN_TIMEOUT_VALUE);
+        properties.put(PGP_SIGNING_KEY_FILE, PGP_SIGNING_KEY_FILE_VALUE);
 
         context.getEnvironment().getPropertySources()
                 .addFirst(new MapPropertySource("test-secrets", properties));

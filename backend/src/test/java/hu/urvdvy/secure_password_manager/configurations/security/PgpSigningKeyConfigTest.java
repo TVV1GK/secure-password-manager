@@ -1,119 +1,76 @@
 package hu.urvdvy.secure_password_manager.configurations.security;
 
-import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 
-import org.bouncycastle.jce.provider.BouncyCastleProvider;
+import org.bouncycastle.openpgp.PGPException;
 import org.bouncycastle.openpgp.PGPSecretKey;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import org.junit.jupiter.api.AfterEach;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.springframework.mock.env.MockEnvironment;
 
 import hu.urvdvy.secure_password_manager.configurations.properties.PgpProperties;
 
 public class PgpSigningKeyConfigTest {
 
-    private static final String DEFAULT_FILE_PATH = "test-pgp-signing-key.asc";
     private static final String PASSPHRASE = "test-passphrase";
+
+    private static PGPSecretKey signingKey;
 
     private final PgpSigningKeyConfig config = new PgpSigningKeyConfig();
 
     @BeforeAll
-    public static void registerBouncyCastle() {
-        if (java.security.Security.getProvider(BouncyCastleProvider.PROVIDER_NAME) == null) {
-            java.security.Security.addProvider(new BouncyCastleProvider());
-        }
-    }
-
-    @AfterEach
-    public void deleteTheDefaultSigningKeyFileIfItExists() {
-        uncheckedDelete(Path.of(DEFAULT_FILE_PATH));
+    public static void generateTheSigningKey() throws Exception {
+        signingKey = PgpTestKeys.generateSigningKey(PASSPHRASE, "secure-password-manager-test");
     }
 
     @Test
-    public void generatesAndPersistsANewKeyWhenNoFileExistsInADevProfile(@TempDir Path tempDir) throws Exception {
+    public void loadsAnArmoredKeyFile(@TempDir Path tempDir) throws Exception {
         Path keyPath = tempDir.resolve("signing-key.asc");
-        MockEnvironment environment = new MockEnvironment();
-        environment.setActiveProfiles("dev");
+        PgpTestKeys.writeSigningKey(keyPath, signingKey, true);
 
-        PGPSecretKey generatedKey = config.pgpSigningKey(
-                environment, new PgpProperties(keyPath.toString(), PASSPHRASE));
+        PGPSecretKey loadedKey = config.pgpSigningKey(new PgpProperties(keyPath.toString(), PASSPHRASE));
 
-        assertNotNull(generatedKey);
-        assertTrue(Files.exists(keyPath), "The generated key must be persisted to disk.");
-        assertTrue(uncheckedSize(keyPath) > 0, "The persisted key file must not be empty.");
+        assertArrayEquals(signingKey.getPublicKey().getFingerprint(), loadedKey.getPublicKey().getFingerprint());
     }
 
     @Test
-    public void loadsAnExistingKeyFileInsteadOfGeneratingANewOne(@TempDir Path tempDir) throws Exception {
+    public void loadsABinaryKeyFile(@TempDir Path tempDir) throws Exception {
+        Path keyPath = tempDir.resolve("signing-key.gpg");
+        PgpTestKeys.writeSigningKey(keyPath, signingKey, false);
+
+        PGPSecretKey loadedKey = config.pgpSigningKey(new PgpProperties(keyPath.toString(), PASSPHRASE));
+
+        assertArrayEquals(signingKey.getPublicKey().getFingerprint(), loadedKey.getPublicKey().getFingerprint());
+    }
+
+    @SuppressWarnings("ThrowableResultIgnored")
+    @Test
+    public void failsWhenTheKeyFileDoesNotExist(@TempDir Path tempDir) {
+        Path keyPath = tempDir.resolve("missing.asc");
+
+        assertThrows(NoSuchFileException.class,
+                () -> config.pgpSigningKey(new PgpProperties(keyPath.toString(), PASSPHRASE)),
+                "A missing key file must fail startup instead of generating a new key.");
+    }
+
+    @SuppressWarnings("ThrowableResultIgnored")
+    @Test
+    public void failsWhenThePassphraseDoesNotUnlockTheKey(@TempDir Path tempDir) throws Exception {
         Path keyPath = tempDir.resolve("signing-key.asc");
-        MockEnvironment environment = new MockEnvironment();
-        environment.setActiveProfiles("dev");
+        PgpTestKeys.writeSigningKey(keyPath, signingKey, true);
 
-        PGPSecretKey firstKey = config.pgpSigningKey(
-                environment, new PgpProperties(keyPath.toString(), PASSPHRASE));
-
-        PGPSecretKey reloadedKey = config.pgpSigningKey(
-                environment, new PgpProperties(keyPath.toString(), PASSPHRASE));
-
-        assertArrayEquals(
-                firstKey.getPublicKey().getFingerprint(),
-                reloadedKey.getPublicKey().getFingerprint(),
-                "Reloading an existing key file should return the same key, not a freshly generated one.");
+        assertThrows(PGPException.class,
+                () -> config.pgpSigningKey(new PgpProperties(keyPath.toString(), "the-wrong-passphrase")),
+                "A wrong passphrase must fail startup rather than the first signing request.");
     }
 
+    @SuppressWarnings("ThrowableResultIgnored")
     @Test
-    public void loadsAnExistingKeyEvenInTheProdProfile(@TempDir Path tempDir) throws Exception {
-        Path keyPath = tempDir.resolve("signing-key.asc");
-        MockEnvironment devEnvironment = new MockEnvironment();
-        devEnvironment.setActiveProfiles("dev");
-        PGPSecretKey generatedKey = config.pgpSigningKey(
-                devEnvironment, new PgpProperties(keyPath.toString(), PASSPHRASE));
-
-        MockEnvironment prodEnvironment = new MockEnvironment();
-        prodEnvironment.setActiveProfiles("prod");
-
-        PGPSecretKey loadedKey = config.pgpSigningKey(
-                prodEnvironment, new PgpProperties(keyPath.toString(), PASSPHRASE));
-
-        assertArrayEquals(
-                generatedKey.getPublicKey().getFingerprint(),
-                loadedKey.getPublicKey().getFingerprint());
-    }
-
-    @Test
-    public void fallsBackToTheDefaultFilePathWhenNoneIsConfigured() throws Exception {
-        Path defaultKeyPath = Path.of(DEFAULT_FILE_PATH);
-        uncheckedDelete(defaultKeyPath);
-
-        MockEnvironment environment = new MockEnvironment();
-        environment.setActiveProfiles("dev");
-
-        PGPSecretKey generatedKey = config.pgpSigningKey(environment, "", DEFAULT_FILE_PATH, PASSPHRASE);
-
-        assertNotNull(generatedKey);
-        assertTrue(Files.exists(defaultKeyPath),
-                "A key generated without an explicit path must be written to the default location.");
-    }
-
-    private long uncheckedSize(Path path) {
-        try {
-            return Files.size(path);
-        } catch (java.io.IOException e) {
-            throw new java.io.UncheckedIOException(e);
-        }
-    }
-
-    private void uncheckedDelete(Path path) {
-        try {
-            Files.deleteIfExists(path);
-        } catch (java.io.IOException e) {
-            throw new java.io.UncheckedIOException(e);
-        }
+    public void rejectsABlankKeyFilePath() {
+        assertThrows(IllegalArgumentException.class, () -> new PgpProperties("  ", PASSPHRASE));
+        assertThrows(IllegalArgumentException.class, () -> new PgpProperties(null, PASSPHRASE));
     }
 }

@@ -13,6 +13,9 @@ public record PgpProperties(
     public PgpProperties {
         signingKeyFile = trimToNull(signingKeyFile);
 
+        if (signingKeyFile == null) {
+            throw new IllegalArgumentException("The PGP signing key file path must not be empty.");
+        }
         if (isBlank(signingKeyPassphrase)) {
             throw new IllegalArgumentException("The PGP signing key passphrase must not be empty.");
         }

@@ -63,7 +63,7 @@
         {
             "name": "spm.pgp.signing-key-file",
             "type": "java.lang.String",
-            "description": "Path to the armored OpenPGP secret key ring used to sign the modulus message. When missing, a new key is generated."
+            "description": "Path to the OpenPGP secret key ring (armored or binary) used to sign the modulus message."
         },
         {
             "name": "spm.pgp.signing-key-passphrase",
