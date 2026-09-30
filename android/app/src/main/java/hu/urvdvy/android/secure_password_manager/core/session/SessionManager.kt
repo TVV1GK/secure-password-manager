@@ -1,7 +1,7 @@
 package hu.urvdvy.android.secure_password_manager.core.session
 
 import hu.urvdvy.android.secure_password_manager.core.network.PersistentCookieJar
-import hu.urvdvy.android.secure_password_manager.core.storage.EncryptedSessionStore
+import hu.urvdvy.android.secure_password_manager.core.storage.SessionStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,7 +23,7 @@ enum class SessionEndReason {
 @Singleton
 class SessionManager @Inject constructor(
     private val cookieJar: PersistentCookieJar,
-    private val store: EncryptedSessionStore,
+    private val store: SessionStore,
 ) {
 
     private val _state = MutableStateFlow<SessionState>(SessionState.Restoring)

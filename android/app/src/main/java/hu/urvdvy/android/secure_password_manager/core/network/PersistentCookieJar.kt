@@ -1,6 +1,6 @@
 package hu.urvdvy.android.secure_password_manager.core.network
 
-import hu.urvdvy.android.secure_password_manager.core.storage.EncryptedSessionStore
+import hu.urvdvy.android.secure_password_manager.core.storage.SessionStore
 import hu.urvdvy.android.secure_password_manager.core.storage.StoredCookie
 import okhttp3.Cookie
 import okhttp3.CookieJar
@@ -11,7 +11,7 @@ import javax.inject.Singleton
 
 @Singleton
 class PersistentCookieJar @Inject constructor(
-    private val store: EncryptedSessionStore,
+    private val store: SessionStore,
 ) : CookieJar {
 
     private val cookies = CopyOnWriteArrayList<Cookie>()

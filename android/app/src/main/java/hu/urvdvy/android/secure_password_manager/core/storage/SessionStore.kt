@@ -24,7 +24,7 @@ data class StoredCookie(
 )
 
 @Singleton
-class EncryptedSessionStore @Inject constructor(
+class SessionStore @Inject constructor(
     @ApplicationContext context: Context,
     private val cipher: KeyStoreCipher,
     private val json: Json,
