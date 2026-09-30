@@ -1,5 +1,7 @@
 package hu.urvdvy.android.secure_password_manager
 
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -13,11 +15,26 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        requestLocalNetworkAccessIfNeeded()
 
         setContent {
             SecurePasswordManagerTheme {
                 AppRoot()
             }
         }
+    }
+
+    private fun requestLocalNetworkAccessIfNeeded() {
+        if (BuildConfig.REQUEST_LOCAL_NETWORK &&
+            Build.VERSION.SDK_INT >= LOCAL_NETWORK_PERMISSION_SDK &&
+            checkSelfPermission(LOCAL_NETWORK_PERMISSION) != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(LOCAL_NETWORK_PERMISSION), 0)
+        }
+    }
+
+    private companion object {
+        const val LOCAL_NETWORK_PERMISSION = "android.permission.ACCESS_LOCAL_NETWORK"
+        const val LOCAL_NETWORK_PERMISSION_SDK = 37
     }
 }
