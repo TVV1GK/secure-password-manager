@@ -4,11 +4,24 @@ import android.content.Context
 import androidx.core.content.edit
 import dagger.hilt.android.qualifiers.ApplicationContext
 import hu.urvdvy.android.secure_password_manager.core.session.SecondFactorChallenge
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import java.nio.charset.StandardCharsets
 import javax.inject.Inject
 import javax.inject.Singleton
+
+@Serializable
+data class StoredCookie(
+    val name: String,
+    val value: String,
+    val domain: String,
+    val path: String,
+    val hostOnly: Boolean,
+    val secure: Boolean,
+    val httpOnly: Boolean,
+    val expiresAtEpochMillis: Long,
+)
 
 @Singleton
 class EncryptedSessionStore @Inject constructor(
