@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.core.content.edit
 import dagger.hilt.android.qualifiers.ApplicationContext
 import hu.urvdvy.android.secure_password_manager.core.session.SecondFactorChallenge
+import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
@@ -32,98 +33,40 @@ class SessionStore @Inject constructor(
 
     private val preferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
 
-    fun readCookies(): List<StoredCookie> {
-        val encoded = preferences.getString(KEY_COOKIES, null) ?: return emptyList()
-        val payload = cipher.decrypt(KEYSTORE_KEY_ALIAS, encoded)
-        if (payload == null) {
-            remove(KEY_COOKIES)
-            return emptyList()
-        }
-
-        return try {
-            json.decodeFromString(
-                ListSerializer(StoredCookie.serializer()),
-                payload.toString(StandardCharsets.UTF_8),
-            )
-        } catch (_: IllegalArgumentException) {
-            remove(KEY_COOKIES)
-            emptyList()
-        }
-    }
+    fun readCookies(): List<StoredCookie> = read(KEY_COOKIES)?.let { payload ->
+        decode(KEY_COOKIES, ListSerializer(StoredCookie.serializer()), payload)
+    } ?: emptyList()
 
     fun writeCookies(cookies: List<StoredCookie>) {
         if (cookies.isEmpty()) {
-            remove(KEY_COOKIES)
-            return
-        }
-
-        val plaintext = json
-            .encodeToString(ListSerializer(StoredCookie.serializer()), cookies)
-            .toByteArray(StandardCharsets.UTF_8)
-        val encoded = cipher.encrypt(KEYSTORE_KEY_ALIAS, plaintext)
-        plaintext.fill(0)
-
-        if (encoded == null) {
-            remove(KEY_COOKIES)
+            preferences.edit { remove(KEY_COOKIES) }
         } else {
-            edit(KEY_COOKIES, encoded)
+            write(
+                KEY_COOKIES,
+                json.encodeToString(ListSerializer(StoredCookie.serializer()), cookies)
+            )
         }
     }
 
-    fun readAccountEmail(): String? {
-        val encoded = preferences.getString(KEY_EMAIL, null) ?: return null
-        val payload = cipher.decrypt(KEYSTORE_KEY_ALIAS, encoded)
-        if (payload == null) {
-            remove(KEY_EMAIL)
-            return null
-        }
-        return payload.toString(StandardCharsets.UTF_8).ifBlank { null }
-    }
+    fun readAccountEmail(): String? = read(KEY_EMAIL)?.ifBlank { null }
 
     fun writeAccountEmail(email: String) {
-        val encoded = cipher.encrypt(KEYSTORE_KEY_ALIAS, email.toByteArray(StandardCharsets.UTF_8))
-        if (encoded == null) {
-            remove(KEY_EMAIL)
-        } else {
-            edit(KEY_EMAIL, encoded)
-        }
+        write(KEY_EMAIL, email)
     }
 
-    fun readSecondFactorChallenge(): SecondFactorChallenge? {
-        val encoded = preferences.getString(KEY_SECOND_FACTOR, null) ?: return null
-        val payload = cipher.decrypt(KEYSTORE_KEY_ALIAS, encoded)
-        if (payload == null) {
-            remove(KEY_SECOND_FACTOR)
-            return null
+    fun readSecondFactorChallenge(): SecondFactorChallenge? =
+        read(KEY_SECOND_FACTOR)?.let { payload ->
+            decode(KEY_SECOND_FACTOR, SecondFactorChallenge.serializer(), payload)
         }
-
-        return try {
-            json.decodeFromString(
-                SecondFactorChallenge.serializer(),
-                payload.toString(StandardCharsets.UTF_8),
-            )
-        } catch (_: IllegalArgumentException) {
-            remove(KEY_SECOND_FACTOR)
-            null
-        }
-    }
 
     fun writeSecondFactorChallenge(challenge: SecondFactorChallenge?) {
         if (challenge == null) {
-            remove(KEY_SECOND_FACTOR)
-            return
-        }
-
-        val plaintext = json
-            .encodeToString(SecondFactorChallenge.serializer(), challenge)
-            .toByteArray(StandardCharsets.UTF_8)
-        val encoded = cipher.encrypt(KEYSTORE_KEY_ALIAS, plaintext)
-        plaintext.fill(0)
-
-        if (encoded == null) {
-            remove(KEY_SECOND_FACTOR)
+            preferences.edit { remove(KEY_SECOND_FACTOR) }
         } else {
-            edit(KEY_SECOND_FACTOR, encoded)
+            write(
+                KEY_SECOND_FACTOR,
+                json.encodeToString(SecondFactorChallenge.serializer(), challenge)
+            )
         }
     }
 
@@ -131,12 +74,34 @@ class SessionStore @Inject constructor(
         preferences.edit { clear() }
     }
 
-    private fun remove(key: String) {
-        preferences.edit { remove(key) }
+    private fun read(key: String): String? {
+        val encoded = preferences.getString(key, null) ?: return null
+        val payload = cipher.decrypt(KEYSTORE_KEY_ALIAS, encoded)
+        if (payload == null) {
+            preferences.edit { remove(key) }
+            return null
+        }
+        return payload.toString(StandardCharsets.UTF_8)
     }
 
-    private fun edit(key: String, encoded: String) {
-        preferences.edit { putString(key, encoded) }
+    private fun write(key: String, value: String) {
+        val plaintext = value.toByteArray(StandardCharsets.UTF_8)
+        val encoded = cipher.encrypt(KEYSTORE_KEY_ALIAS, plaintext)
+        plaintext.fill(0)
+        preferences.edit {
+            if (encoded == null) remove(key) else putString(key, encoded)
+        }
+    }
+
+    private fun <T> decode(
+        key: String,
+        deserializer: DeserializationStrategy<T>,
+        payload: String
+    ): T? = try {
+        return json.decodeFromString(deserializer, payload)
+    } catch (_: IllegalArgumentException) {
+        preferences.edit { remove(key) }
+        null
     }
 
     private companion object {
