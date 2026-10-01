@@ -56,9 +56,8 @@ class PersistentCookieJar @Inject constructor(
         store.writeCookies(emptyList())
     }
 
-    private fun persist() {
+    private fun persist() =
         store.writeCookies(cookies.map { cookie -> cookie.toStoredCookie() })
-    }
 
     private fun StoredCookie.identifiesSameCookieAs(other: StoredCookie): Boolean =
         name == other.name && domain == other.domain && path == other.path

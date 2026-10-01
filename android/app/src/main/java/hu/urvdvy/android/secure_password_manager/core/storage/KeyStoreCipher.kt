@@ -3,8 +3,6 @@ package hu.urvdvy.android.secure_password_manager.core.storage
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
-import java.io.IOException
-import java.security.GeneralSecurityException
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -16,62 +14,65 @@ import javax.inject.Singleton
 @Singleton
 class KeyStoreCipher @Inject constructor() {
 
-    fun encrypt(keyAlias: String, plaintext: ByteArray): String? = try {
-        val cipher = Cipher.getInstance(TRANSFORMATION)
-        cipher.init(Cipher.ENCRYPT_MODE, secretKey(keyAlias))
-        Base64.encodeToString(cipher.iv + cipher.doFinal(plaintext), Base64.NO_WRAP)
-    } catch (_: GeneralSecurityException) {
-        null
-    } catch (_: IOException) {
-        null
-    }
-
-    fun decrypt(keyAlias: String, encoded: String?): ByteArray? {
-        if (encoded.isNullOrEmpty()) {
-            return null
+    fun encrypt(keyAlias: String, plaintext: ByteArray): String? = runCatching {
+        Cipher.getInstance(TRANSFORMATION).apply {
+            init(Cipher.ENCRYPT_MODE, secretKey(keyAlias))
         }
-        return try {
-            val raw = Base64.decode(encoded, Base64.NO_WRAP)
-            if (raw.size <= IV_LENGTH_BYTES) {
-                null
-            } else {
-                val cipher = Cipher.getInstance(TRANSFORMATION)
-                cipher.init(
-                    Cipher.DECRYPT_MODE,
-                    secretKey(keyAlias),
-                    GCMParameterSpec(TAG_LENGTH_BITS, raw, 0, IV_LENGTH_BYTES),
-                )
-                cipher.doFinal(raw, IV_LENGTH_BYTES, raw.size - IV_LENGTH_BYTES)
+            .let { cipher -> cipher.iv + cipher.doFinal(plaintext) }
+            .let { input -> Base64.encodeToString(input, Base64.NO_WRAP) }
+    }.getOrNull()
+
+    fun decrypt(keyAlias: String, encoded: String?): ByteArray? =
+        encoded
+            ?.takeIf(String::isNotEmpty)
+            ?.let { value ->
+                runCatching {
+                    Base64.decode(value, Base64.NO_WRAP)
+                }.getOrNull()
             }
-        } catch (_: GeneralSecurityException) {
-            null
-        } catch (_: IOException) {
-            null
-        } catch (_: IllegalArgumentException) {
-            null
-        }
-    }
+            ?.takeIf { raw -> raw.size > IV_LENGTH_BYTES }
+            ?.let { raw ->
+                runCatching {
+                    Cipher.getInstance(TRANSFORMATION).apply {
+                        init(
+                            Cipher.DECRYPT_MODE,
+                            secretKey(keyAlias),
+                            GCMParameterSpec(
+                                TAG_LENGTH_BITS,
+                                raw,
+                                0,
+                                IV_LENGTH_BYTES,
+                            ),
+                        )
+                    }.doFinal(
+                        raw,
+                        IV_LENGTH_BYTES,
+                        raw.size - IV_LENGTH_BYTES,
+                    )
+                }.getOrNull()
+            }
 
-    private fun secretKey(alias: String): SecretKey {
-        val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
-        val existing = keyStore.getEntry(alias, null) as? KeyStore.SecretKeyEntry
-        if (existing != null) {
-            return existing.secretKey
-        }
-
-        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
-        generator.init(
-            KeyGenParameterSpec.Builder(
-                alias,
-                KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
-            )
-                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                .setKeySize(KEY_SIZE_BITS)
-                .build()
-        )
-        return generator.generateKey()
-    }
+    private fun secretKey(alias: String): SecretKey =
+        KeyStore.getInstance(ANDROID_KEYSTORE)
+            .apply { load(null) }
+            .getEntry(alias, null)
+            ?.let { entry -> entry as? KeyStore.SecretKeyEntry }
+            ?.secretKey
+            ?: KeyGenerator
+                .getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
+                .apply {
+                    init(
+                        KeyGenParameterSpec.Builder(
+                            alias,
+                            KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
+                        )
+                            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                            .setKeySize(KEY_SIZE_BITS)
+                            .build(),
+                    )
+                }
+                .generateKey()
 
     private companion object {
         const val ANDROID_KEYSTORE = "AndroidKeyStore"

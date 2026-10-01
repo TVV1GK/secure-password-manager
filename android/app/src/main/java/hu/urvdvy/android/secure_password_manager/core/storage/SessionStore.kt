@@ -4,9 +4,7 @@ import android.content.Context
 import androidx.core.content.edit
 import dagger.hilt.android.qualifiers.ApplicationContext
 import hu.urvdvy.android.secure_password_manager.core.session.SecondFactorChallenge
-import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import java.nio.charset.StandardCharsets
 import javax.inject.Inject
@@ -34,72 +32,65 @@ class SessionStore @Inject constructor(
     private val preferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
 
     fun readCookies(): List<StoredCookie> = read(KEY_COOKIES)?.let { payload ->
-        decode(KEY_COOKIES, ListSerializer(StoredCookie.serializer()), payload)
+        decode(KEY_COOKIES, payload)
     } ?: emptyList()
 
-    fun writeCookies(cookies: List<StoredCookie>) {
-        if (cookies.isEmpty()) {
-            preferences.edit { remove(KEY_COOKIES) }
-        } else {
-            write(
-                KEY_COOKIES,
-                json.encodeToString(ListSerializer(StoredCookie.serializer()), cookies)
-            )
-        }
-    }
+    fun writeCookies(cookieList: List<StoredCookie>) =
+        cookieList
+            .takeIf(List<StoredCookie>::isNotEmpty)
+            ?.let { cookies ->
+                write(
+                    KEY_COOKIES,
+                    json.encodeToString(cookies)
+                )
+            } ?: preferences.edit { remove(KEY_COOKIES) }
 
     fun readAccountEmail(): String? = read(KEY_EMAIL)?.ifBlank { null }
 
-    fun writeAccountEmail(email: String) {
-        write(KEY_EMAIL, email)
-    }
+    fun writeAccountEmail(email: String) = write(KEY_EMAIL, email)
 
     fun readSecondFactorChallenge(): SecondFactorChallenge? =
         read(KEY_SECOND_FACTOR)?.let { payload ->
-            decode(KEY_SECOND_FACTOR, SecondFactorChallenge.serializer(), payload)
+            decode(KEY_SECOND_FACTOR, payload)
         }
 
-    fun writeSecondFactorChallenge(challenge: SecondFactorChallenge?) {
-        if (challenge == null) {
-            preferences.edit { remove(KEY_SECOND_FACTOR) }
-        } else {
-            write(
-                KEY_SECOND_FACTOR,
-                json.encodeToString(SecondFactorChallenge.serializer(), challenge)
-            )
-        }
-    }
+    fun writeSecondFactorChallenge(challenge: SecondFactorChallenge?) = challenge?.let { value ->
+        write(KEY_SECOND_FACTOR, json.encodeToString(value))
+    } ?: preferences.edit { remove(KEY_SECOND_FACTOR) }
 
-    fun clear() {
-        preferences.edit { clear() }
-    }
+    fun clear() = preferences.edit { clear() }
 
     private fun read(key: String): String? {
         val encoded = preferences.getString(key, null) ?: return null
-        val payload = cipher.decrypt(KEYSTORE_KEY_ALIAS, encoded)
-        if (payload == null) {
-            preferences.edit { remove(key) }
-            return null
-        }
-        return payload.toString(StandardCharsets.UTF_8)
+
+        return cipher.decrypt(KEYSTORE_KEY_ALIAS, encoded)
+            ?.let { payload ->
+                payload
+                    .toString(StandardCharsets.UTF_8)
+                    .also { payload.fill(0) }
+            }
+            ?: null.also {
+                preferences.edit { remove(key) }
+            }
     }
 
     private fun write(key: String, value: String) {
         val plaintext = value.toByteArray(StandardCharsets.UTF_8)
-        val encoded = cipher.encrypt(KEYSTORE_KEY_ALIAS, plaintext)
-        plaintext.fill(0)
+
+        val encoded = try {
+            cipher.encrypt(KEYSTORE_KEY_ALIAS, plaintext)
+        } finally {
+            plaintext.fill(0)
+        }
+
         preferences.edit {
             if (encoded == null) remove(key) else putString(key, encoded)
         }
     }
 
-    private fun <T> decode(
-        key: String,
-        deserializer: DeserializationStrategy<T>,
-        payload: String
-    ): T? = try {
-        return json.decodeFromString(deserializer, payload)
-    } catch (_: IllegalArgumentException) {
+    private inline fun <reified T> decode(key: String, payload: String): T? = runCatching {
+        json.decodeFromString<T>(payload)
+    }.getOrElse {
         preferences.edit { remove(key) }
         null
     }

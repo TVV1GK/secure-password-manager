@@ -3,7 +3,6 @@ package hu.urvdvy.android.secure_password_manager.core.storage
 import android.content.Context
 import androidx.core.content.edit
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.nio.charset.StandardCharsets
@@ -33,54 +32,53 @@ class LocalAccountStore @Inject constructor(
     private val preferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
 
     fun readAccount(): LocalAccount? = read(KEY_ACCOUNT)?.let { payload ->
-        decode(KEY_ACCOUNT, LocalAccount.serializer(), payload)
+        decode(KEY_ACCOUNT, payload)
     }
 
     fun writeAccount(account: LocalAccount) =
-        write(KEY_ACCOUNT, json.encodeToString(LocalAccount.serializer(), account))
+        write(KEY_ACCOUNT, json.encodeToString(account))
 
     fun readBiometricKey(): BiometricWrappedKey? = read(KEY_BIOMETRIC)?.let { payload ->
-        decode(KEY_BIOMETRIC, BiometricWrappedKey.serializer(), payload)
+        decode(KEY_BIOMETRIC, payload)
     }
 
-    fun writeBiometricKey(key: BiometricWrappedKey?) {
-        if (key == null) {
-            preferences.edit { remove(KEY_BIOMETRIC) }
-        } else {
-            write(KEY_BIOMETRIC, json.encodeToString(BiometricWrappedKey.serializer(), key))
-        }
-    }
+    fun writeBiometricKey(key: BiometricWrappedKey?) = key?.let { value ->
+        write(KEY_BIOMETRIC, json.encodeToString(value))
+    } ?: preferences.edit { remove(KEY_BIOMETRIC) }
 
-    fun clear() {
-        preferences.edit { clear() }
-    }
+    fun clear() = preferences.edit { clear() }
 
     private fun read(key: String): String? {
         val encoded = preferences.getString(key, null) ?: return null
-        val payload = cipher.decrypt(KEYSTORE_KEY_ALIAS, encoded)
-        if (payload == null) {
-            preferences.edit { remove(key) }
-            return null
-        }
-        return payload.toString(StandardCharsets.UTF_8)
+
+        return cipher.decrypt(KEYSTORE_KEY_ALIAS, encoded)
+            ?.let { payload ->
+                payload
+                    .toString(StandardCharsets.UTF_8)
+                    .also { payload.fill(0) }
+            }
+            ?: null.also {
+                preferences.edit { remove(key) }
+            }
     }
 
     private fun write(key: String, value: String) {
         val plaintext = value.toByteArray(StandardCharsets.UTF_8)
-        val encoded = cipher.encrypt(KEYSTORE_KEY_ALIAS, plaintext)
-        plaintext.fill(0)
+
+        val encoded = try {
+            cipher.encrypt(KEYSTORE_KEY_ALIAS, plaintext)
+        } finally {
+            plaintext.fill(0)
+        }
+
         preferences.edit {
             if (encoded == null) remove(key) else putString(key, encoded)
         }
     }
 
-    private fun <T> decode(
-        key: String,
-        deserializer: DeserializationStrategy<T>,
-        payload: String
-    ): T? = try {
-        return json.decodeFromString(deserializer, payload)
-    } catch (_: IllegalArgumentException) {
+    private inline fun <reified T> decode(key: String, payload: String): T? = runCatching {
+        json.decodeFromString<T>(payload)
+    }.getOrElse {
         preferences.edit { remove(key) }
         null
     }

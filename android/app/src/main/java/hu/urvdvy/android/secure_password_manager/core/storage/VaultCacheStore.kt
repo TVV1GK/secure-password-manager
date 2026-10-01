@@ -53,18 +53,20 @@ class VaultCacheStore @Inject constructor(
 
     @Synchronized
     fun read(): VaultCache? {
-        val encoded = try {
+        val encoded = runCatching {
             file.readFully().toString(StandardCharsets.UTF_8)
-        } catch (_: IOException) {
-            return null
-        }
-        val payload =
-            cipher.decrypt(KEYSTORE_KEY_ALIAS, encoded) ?: return null.also { file.delete() }
-        return try {
-            json.decodeFromString(VaultCache.serializer(), payload.toString(StandardCharsets.UTF_8))
-        } catch (_: IllegalArgumentException) {
-            file.delete()
-            null
+        }.getOrNull() ?: return null
+
+        val payload = cipher.decrypt(KEYSTORE_KEY_ALIAS, encoded)
+            ?: return null.also { file.delete() }
+
+        try {
+            return runCatching {
+                json.decodeFromString<VaultCache>(payload.toString(StandardCharsets.UTF_8))
+            }.getOrElse {
+                file.delete()
+                null
+            }
         } finally {
             payload.fill(0)
         }
@@ -72,12 +74,15 @@ class VaultCacheStore @Inject constructor(
 
     @Synchronized
     fun write(cache: VaultCache) {
-        val plaintext =
-            json.encodeToString(VaultCache.serializer(), cache).toByteArray(StandardCharsets.UTF_8)
-        val encoded = cipher.encrypt(KEYSTORE_KEY_ALIAS, plaintext)
-        plaintext.fill(0)
-        if (encoded == null) {
-            throw IOException("The vault cache could not be encrypted.")
+        val plaintext = json
+            .encodeToString<VaultCache>(cache)
+            .toByteArray(StandardCharsets.UTF_8)
+
+        val encoded = try {
+            cipher.encrypt(KEYSTORE_KEY_ALIAS, plaintext)
+                ?: throw IOException("The vault cache could not be encrypted.")
+        } finally {
+            plaintext.fill(0)
         }
 
         val stream = file.startWrite()
@@ -91,9 +96,7 @@ class VaultCacheStore @Inject constructor(
     }
 
     @Synchronized
-    fun clear() {
-        file.delete()
-    }
+    fun clear() = file.delete()
 
     private companion object {
         const val FILE_NAME = "spm_vault.cache"
