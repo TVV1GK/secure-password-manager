@@ -41,6 +41,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun requestLocalNetworkAccessIfNeeded() {
+        @Suppress("SimplifyBooleanWithConstants")
         if (BuildConfig.REQUEST_LOCAL_NETWORK &&
             Build.VERSION.SDK_INT >= LOCAL_NETWORK_PERMISSION_SDK &&
             checkSelfPermission(LOCAL_NETWORK_PERMISSION) != PackageManager.PERMISSION_GRANTED
