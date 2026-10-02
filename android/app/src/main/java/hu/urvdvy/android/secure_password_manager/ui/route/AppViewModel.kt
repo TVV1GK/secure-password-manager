@@ -1,4 +1,4 @@
-package hu.urvdvy.android.secure_password_manager.app
+package hu.urvdvy.android.secure_password_manager.ui.route
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope

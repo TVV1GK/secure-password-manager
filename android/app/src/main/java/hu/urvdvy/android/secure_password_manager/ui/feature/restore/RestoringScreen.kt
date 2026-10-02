@@ -1,4 +1,4 @@
-package hu.urvdvy.android.secure_password_manager.feature.restoring.ui
+package hu.urvdvy.android.secure_password_manager.ui.feature.restore
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column

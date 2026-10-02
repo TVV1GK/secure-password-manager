@@ -1,4 +1,4 @@
-package hu.urvdvy.android.secure_password_manager.app
+package hu.urvdvy.android.secure_password_manager.core.preference
 
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat

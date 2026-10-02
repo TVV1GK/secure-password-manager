@@ -1,4 +1,4 @@
-package hu.urvdvy.android.secure_password_manager.app
+package hu.urvdvy.android.secure_password_manager.ui.route
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -8,7 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import hu.urvdvy.android.secure_password_manager.feature.restoring.ui.RestoringScreen
+import hu.urvdvy.android.secure_password_manager.ui.feature.restore.RestoringScreen
 
 @Composable
 fun AppRoot(
