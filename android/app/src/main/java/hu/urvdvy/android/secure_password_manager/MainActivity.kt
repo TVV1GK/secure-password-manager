@@ -8,8 +8,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import dagger.hilt.android.AndroidEntryPoint
-import hu.urvdvy.android.secure_password_manager.app.AppRoot
 import hu.urvdvy.android.secure_password_manager.core.security.AutoLockManager
+import hu.urvdvy.android.secure_password_manager.ui.route.AppRoot
 import hu.urvdvy.android.secure_password_manager.ui.theme.SecurePasswordManagerTheme
 import javax.inject.Inject
 
