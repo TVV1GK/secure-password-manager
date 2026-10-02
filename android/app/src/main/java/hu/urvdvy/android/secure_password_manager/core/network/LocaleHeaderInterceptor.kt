@@ -1,7 +1,7 @@
 package hu.urvdvy.android.secure_password_manager.core.network
 
-import android.content.Context
-import dagger.hilt.android.qualifiers.ApplicationContext
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
 import okhttp3.Interceptor
 import okhttp3.Response
 import java.util.Locale
@@ -9,9 +9,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class LocaleHeaderInterceptor @Inject constructor(
-    @ApplicationContext private val context: Context,
-) : Interceptor {
+class LocaleHeaderInterceptor @Inject constructor() : Interceptor {
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request().newBuilder()
@@ -21,11 +19,9 @@ class LocaleHeaderInterceptor @Inject constructor(
     }
 
     private fun currentLanguageTag(): String {
-        val locales = context.resources.configuration.locales
-        if (locales.isEmpty) {
-            return FALLBACK_LANGUAGE
-        }
-        return locales[0].toLanguageTag().ifBlank { FALLBACK_LANGUAGE }
+        val appLocales = AppCompatDelegate.getApplicationLocales()
+        val locales = if (appLocales.isEmpty) LocaleListCompat.getAdjustedDefault() else appLocales
+        return locales[0]?.toLanguageTag()?.ifBlank { null } ?: FALLBACK_LANGUAGE
     }
 
     private companion object {
