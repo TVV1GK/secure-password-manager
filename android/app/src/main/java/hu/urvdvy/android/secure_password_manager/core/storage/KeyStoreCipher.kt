@@ -52,29 +52,37 @@ class KeyStoreCipher @Inject constructor() {
                 }.getOrNull()
             }
 
-    private fun secretKey(alias: String): SecretKey =
+    fun loadSecretKey(keyAlias: String): SecretKey? =
         KeyStore.getInstance(ANDROID_KEYSTORE)
             .apply { load(null) }
-            .getEntry(alias, null)
+            .getEntry(keyAlias, null)
             ?.let { entry -> entry as? KeyStore.SecretKeyEntry }
             ?.secretKey
-            ?: KeyGenerator
-                .getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
-                .apply {
-                    init(
-                        KeyGenParameterSpec.Builder(
-                            alias,
-                            KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
-                        )
-                            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                            .setKeySize(KEY_SIZE_BITS)
-                            .build(),
-                    )
-                }
-                .generateKey()
 
-    private companion object {
+    fun deleteSecretKey(keyAlias: String): Boolean = runCatching {
+        KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+            .deleteEntry(keyAlias)
+        true
+    }.getOrElse { false }
+
+    private fun secretKey(keyAlias: String): SecretKey = loadSecretKey(keyAlias)
+        ?: KeyGenerator
+            .getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
+            .apply {
+                init(
+                    KeyGenParameterSpec.Builder(
+                        keyAlias,
+                        KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
+                    )
+                        .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                        .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                        .setKeySize(KEY_SIZE_BITS)
+                        .build(),
+                )
+            }
+            .generateKey()
+
+    companion object {
         const val ANDROID_KEYSTORE = "AndroidKeyStore"
         const val TRANSFORMATION = "AES/GCM/NoPadding"
         const val KEY_SIZE_BITS = 256

@@ -18,8 +18,8 @@ data class LocalAccount(
 
 @Serializable
 data class BiometricWrappedKey(
-    val iv: String,
-    val ciphertext: String,
+    val iv: ByteArray,
+    val ciphertext: ByteArray,
 )
 
 @Singleton
