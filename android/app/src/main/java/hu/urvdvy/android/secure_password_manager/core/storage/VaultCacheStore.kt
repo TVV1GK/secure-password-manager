@@ -75,7 +75,7 @@ class VaultCacheStore @Inject constructor(
     @Synchronized
     fun write(cache: VaultCache) {
         val plaintext = json
-            .encodeToString<VaultCache>(cache)
+            .encodeToString(cache)
             .toByteArray(StandardCharsets.UTF_8)
 
         val encoded = try {
