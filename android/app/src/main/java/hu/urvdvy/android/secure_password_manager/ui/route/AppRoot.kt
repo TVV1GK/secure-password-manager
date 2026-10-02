@@ -8,7 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import hu.urvdvy.android.secure_password_manager.ui.feature.restore.RestoringScreen
+import hu.urvdvy.android.secure_password_manager.ui.feature.restore.RestoreScreen
 
 @Composable
 fun AppRoot(
@@ -19,7 +19,7 @@ fun AppRoot(
 
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         when (appState) {
-            AppState.Restoring -> RestoringScreen()
+            AppState.Restoring -> RestoreScreen()
             is AppState.SignedOut -> throw NotImplementedError()
             is AppState.SecondFactor -> throw NotImplementedError()
             is AppState.Locked -> throw NotImplementedError()

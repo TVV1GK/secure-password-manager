@@ -18,7 +18,7 @@ import hu.urvdvy.android.secure_password_manager.R
 import hu.urvdvy.android.secure_password_manager.ui.theme.SecurePasswordManagerTheme
 
 @Composable
-fun RestoringScreen(modifier: Modifier = Modifier) {
+fun RestoreScreen(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
@@ -35,10 +35,10 @@ fun RestoringScreen(modifier: Modifier = Modifier) {
     }
 }
 
-@Preview(name = "Restoring Screen", showBackground = true)
+@Preview(name = "Restore Screen", showBackground = true)
 @Composable
-private fun RestoringScreenPreview() {
+private fun RestoreScreenPreview() {
     SecurePasswordManagerTheme(dynamicColor = false) {
-        RestoringScreen()
+        RestoreScreen()
     }
 }
