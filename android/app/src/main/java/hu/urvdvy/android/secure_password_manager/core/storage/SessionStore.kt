@@ -58,7 +58,10 @@ class SessionStore @Inject constructor(
         write(KEY_SECOND_FACTOR, json.encodeToString(value))
     } ?: preferences.edit { remove(KEY_SECOND_FACTOR) }
 
-    fun clear() = preferences.edit { clear() }
+    fun clear() {
+        preferences.edit { clear() }
+        cipher.deleteSecretKey(KEYSTORE_KEY_ALIAS)
+    }
 
     private fun read(key: String): String? {
         val encoded = preferences.getString(key, null) ?: return null

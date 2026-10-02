@@ -53,17 +53,18 @@ class KeyStoreCipher @Inject constructor() {
             }
 
     fun loadSecretKey(keyAlias: String): SecretKey? =
-        KeyStore.getInstance(ANDROID_KEYSTORE)
-            .apply { load(null) }
+        getKeyStore()
             .getEntry(keyAlias, null)
             ?.let { entry -> entry as? KeyStore.SecretKeyEntry }
             ?.secretKey
 
     fun deleteSecretKey(keyAlias: String): Boolean = runCatching {
-        KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
-            .deleteEntry(keyAlias)
+        getKeyStore().deleteEntry(keyAlias)
         true
     }.getOrElse { false }
+
+    private fun getKeyStore(): KeyStore =
+        KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
 
     private fun secretKey(keyAlias: String): SecretKey = loadSecretKey(keyAlias)
         ?: KeyGenerator

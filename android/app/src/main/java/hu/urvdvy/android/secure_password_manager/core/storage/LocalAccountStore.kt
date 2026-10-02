@@ -64,7 +64,10 @@ class LocalAccountStore @Inject constructor(
         write(KEY_BIOMETRIC, json.encodeToString(value))
     } ?: preferences.edit { remove(KEY_BIOMETRIC) }
 
-    fun clear() = preferences.edit { clear() }
+    fun clear() {
+        preferences.edit { clear() }
+        cipher.deleteSecretKey(KEYSTORE_KEY_ALIAS)
+    }
 
     private fun read(key: String): String? {
         val encoded = preferences.getString(key, null) ?: return null

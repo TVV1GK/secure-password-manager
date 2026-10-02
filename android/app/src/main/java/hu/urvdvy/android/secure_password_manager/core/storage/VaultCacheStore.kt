@@ -96,7 +96,10 @@ class VaultCacheStore @Inject constructor(
     }
 
     @Synchronized
-    fun clear() = file.delete()
+    fun clear() {
+        file.delete()
+        cipher.deleteSecretKey(KEYSTORE_KEY_ALIAS)
+    }
 
     private companion object {
         const val FILE_NAME = "spm_vault.cache"
