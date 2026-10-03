@@ -48,6 +48,14 @@ class AuthRepository @Inject constructor(
         )
     }
 
+    suspend fun verifyEmailCode(token: String, code: String) =
+        apiCall { authApi.verifyEmailCode(token, EmailVerificationCodeRequest(code.trim())) }
+
+    suspend fun resendEmailCode(token: String) = apiCall { authApi.requestEmailCode(token) }
+
+    suspend fun completeRegistration(pending: PendingRegistration): RegistrationOutcome =
+        submitRegistration(pending.request, pending.verificationToken)
+
     private suspend fun submitRegistration(
         request: RegistrationRequest,
         verificationToken: String?,
