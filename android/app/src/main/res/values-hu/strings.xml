@@ -1,5 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Biztonságos Jelszókezelő</string>
+
     <string name="session_restoring">Munkamenet visszaállítása…</string>
+
+    <string name="action_show_password">Jelszó megjelenítése</string>
+    <string name="action_hide_password">Jelszó elrejtése</string>
+
+    <string name="error_generic">Hiba történt. Kérlek, próbáld újra.</string>
+    <plurals name="error_tries_left">
+        <item quantity="one">%d próbálkozás maradt.</item>
+        <item quantity="other">%d próbálkozás maradt.</item>
+    </plurals>
+    <string name="error_offline">A szerver nem érhető el. Ellenőrizd a kapcsolatot, és próbáld újra.</string>
+    <string name="error_wrong_password">Hibás mesterjelszó.</string>
+    <string name="error_server_not_authenticated">A szerver nem tudta igazolni az azonosságát, ezért a bejelentkezés megszakadt.</string>
+    <string name="error_untrusted_server">A szerver biztonsági paramétereit nem sikerült ellenőrizni.</string>
+    <string name="error_no_local_account">Kérjük, jelentkezz be újra.</string>
+    <string name="error_item_too_large">Ez az elem túl nagy a mentéshez.</string>
+    <string name="error_biometric_unavailable">A biometrikus feloldás nem érhető el. Használd a mesterjelszavad.</string>
+
+    <string name="field_email">E-mail-cím</string>
+    <string name="field_master_password">Mesterjelszó</string>
+    <string name="field_confirm_password">Mesterjelszó megerősítése</string>
+    <string name="field_code">Kód</string>
+
+    <string name="register_title">Fiók létrehozása</string>
+    <string name="register_subtitle">A mesterjelszó titkosítja a széfedet. Ha elfelejted, elveszíted az adataidhoz való hozzáférést, ezért válassz egyet, amit biztosan meg fogsz jegyezni.</string>
+    <string name="register_email_invalid">Adj meg egy érvényes e-mail-címet.</string>
+    <plurals name="register_password_too_short">
+        <item quantity="one">Legalább %d karaktert használj.</item>
+        <item quantity="other">Legalább %d karaktert használj.</item>
+    </plurals>
+    <string name="register_password_mismatch">A jelszavak nem egyeznek.</string>
+    <string name="register_action">Fiók létrehozása</string>
+    <string name="register_in_progress">Fiók létrehozása folyamatban…</string>
+    <string name="register_have_account">Már van fiókom</string>
+    <string name="verify_email_title">E-mail-cím megerősítése</string>
+    <string name="verify_email_body">Add meg a 6 jegyű kódot, amely a(z) %1$s e-mail-címre lett elküldve.</string>
+    <string name="verify_email_action">Megerősítés</string>
+    <string name="resend_code">Kód újraküldése</string>
+    <string name="code_sent">Egy új kód lett elküldve a(z) %1$s e-mail-címre.</string>
 </resources>

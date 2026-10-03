@@ -1,5 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Secure Password Manager</string>
+
     <string name="session_restoring">Restoring your session…</string>
+
+    <string name="action_show_password">Show password</string>
+    <string name="action_hide_password">Hide password</string>
+
+    <string name="error_generic">Something went wrong. Please try again.</string>
+    <plurals name="error_tries_left">
+        <item quantity="one">%d attempt left.</item>
+        <item quantity="other">%d attempts left.</item>
+    </plurals>
+    <string name="error_offline">Can\'t reach the server. Check your connection and try again.</string>
+    <string name="error_wrong_password">Incorrect master password.</string>
+    <string name="error_server_not_authenticated">The server could not prove its identity, so the login was stopped.</string>
+    <string name="error_untrusted_server">The server\'s security parameters could not be verified.</string>
+    <string name="error_no_local_account">Please log in again.</string>
+    <string name="error_item_too_large">This item is too large to save.</string>
+    <string name="error_biometric_unavailable">Biometric unlock is not available. Use your master password.</string>
+
+    <string name="field_email">Email</string>
+    <string name="field_master_password">Master password</string>
+    <string name="field_confirm_password">Confirm master password</string>
+    <string name="field_code">Code</string>
+
+    <string name="register_title">Create account</string>
+    <string name="register_subtitle">Your master password encrypts your vault. If you forget it, you will lose access to your data, so choose one that you\'re sure you\'ll remember.</string>
+    <string name="register_email_invalid">Enter a valid email address.</string>
+    <plurals name="register_password_too_short">
+        <item quantity="one">Use at least %d character.</item>
+        <item quantity="other">Use at least %d characters.</item>
+    </plurals>
+    <string name="register_password_mismatch">The passwords do not match.</string>
+    <string name="register_action">Create account</string>
+    <string name="register_in_progress">Account creation is in progress…</string>
+    <string name="register_have_account">I already have an account</string>
+    <string name="verify_email_title">Verify your email</string>
+    <string name="verify_email_body">Enter the 6-digit code that was sent to %1$s.</string>
+    <string name="verify_email_action">Verify</string>
+    <string name="resend_code">Resend code</string>
+    <string name="code_sent">A new code has been sent to %1$s.</string>
 </resources>

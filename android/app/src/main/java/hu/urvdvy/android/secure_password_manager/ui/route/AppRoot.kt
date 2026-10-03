@@ -5,9 +5,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import hu.urvdvy.android.secure_password_manager.ui.feature.auth.register.RegisterScreen
 import hu.urvdvy.android.secure_password_manager.ui.feature.restore.RestoreScreen
 
 @Composable
@@ -20,10 +24,18 @@ fun AppRoot(
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         when (appState) {
             AppState.Restoring -> RestoreScreen()
-            is AppState.SignedOut -> throw NotImplementedError()
+            is AppState.SignedOut -> SignedOutFlow()
             is AppState.SecondFactor -> throw NotImplementedError()
             is AppState.Locked -> throw NotImplementedError()
             is AppState.Unlocked -> throw NotImplementedError()
         }
+    }
+}
+
+@Composable
+private fun SignedOutFlow() {
+    var registering by rememberSaveable { mutableStateOf(true) }
+    if (registering) {
+        RegisterScreen(onBackToLogin = { registering = false })
     }
 }
