@@ -38,6 +38,9 @@ public class RegistrationServiceImpl implements RegistrationService {
         modulusData.put("generator", HexUtil.toHex(srp6GroupParameters.getG()));
         modulusData.put("hashAlgorithm", SrpConfig.HASH_ALGORITHM);
         modulusData.put("bits", srp6GroupParameters.getN().bitLength());
+        modulusData.put("groupHexLength", SrpConfig.GROUP_HEX_LENGTH);
+        modulusData.put("saltHexLength", SrpConfig.SALT_HEX_LENGTH);
+        modulusData.put("evidenceHexLength", SrpConfig.EVIDENCE_HEX_LENGTH);
 
         try {
             return pgpModulusSigner.signAndArmor(

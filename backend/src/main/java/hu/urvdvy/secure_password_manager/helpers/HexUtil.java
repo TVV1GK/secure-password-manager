@@ -12,7 +12,7 @@ public final class HexUtil {
     }
 
     public static String toHex(BigInteger value, int width) {
-        if (value == null) {
+        if (value == null || value.signum() < 0) {
             return null;
         }
         String hex = value.toString(16);
@@ -22,7 +22,7 @@ public final class HexUtil {
         return "0".repeat(width - hex.length()) + hex;
     }
 
-    public static BigInteger fromHex(String hex) {
+    public static BigInteger toBigInteger(String hex) {
         try {
             return hex == null ? null : new BigInteger(hex, 16);
         } catch (NumberFormatException e) {

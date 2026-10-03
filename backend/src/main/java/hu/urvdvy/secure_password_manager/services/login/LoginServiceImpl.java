@@ -67,8 +67,8 @@ public class LoginServiceImpl implements LoginService {
         Instant expiresAt = Instant.now().plus(loginProperties.timeout());
 
         if (account != null) {
-            salt = HexUtil.fromHex(account.getSrpSalt());
-            verifier = HexUtil.fromHex(account.getSrpVerifier());
+            salt = HexUtil.toBigInteger(account.getSrpSalt());
+            verifier = HexUtil.toBigInteger(account.getSrpVerifier());
         } else {
             salt = deterministicFakeSalt(email);
             verifier = randomFakeVerifier();
@@ -105,8 +105,8 @@ public class LoginServiceImpl implements LoginService {
                     remaining);
         }
 
-        BigInteger clientPublicValue = HexUtil.fromHex(clientPublicValueHex);
-        BigInteger clientEvidence = HexUtil.fromHex(clientEvidenceHex);
+        BigInteger clientPublicValue = HexUtil.toBigInteger(clientPublicValueHex);
+        BigInteger clientEvidence = HexUtil.toBigInteger(clientEvidenceHex);
         if (clientPublicValue == null || clientEvidence == null) {
             throw registerLoginAttempt(exchange.getIdentity());
         }

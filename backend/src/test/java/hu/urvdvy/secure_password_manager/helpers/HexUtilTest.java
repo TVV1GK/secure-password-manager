@@ -23,7 +23,7 @@ public class HexUtilTest {
         };
 
         for (BigInteger value : values) {
-            assertEquals(value, HexUtil.fromHex(HexUtil.toHex(value)),
+            assertEquals(value, HexUtil.toBigInteger(HexUtil.toHex(value)),
                     "A value the server sends has to decode back to itself, " + value + " did not.");
         }
     }
@@ -53,17 +53,17 @@ public class HexUtilTest {
 
     @Test
     public void answersNullForTextThatIsNotHexadecimal() {
-        assertNull(HexUtil.fromHex(null), "A missing field must not decode to a value.");
-        assertNull(HexUtil.fromHex(""), "An empty field must not decode to a value.");
-        assertNull(HexUtil.fromHex("not-hex"), "Letters outside the alphabet must not decode to a value.");
-        assertNull(HexUtil.fromHex("12 34"), "Separators inside the text must not decode to a value.");
+        assertNull(HexUtil.toBigInteger(null), "A missing field must not decode to a value.");
+        assertNull(HexUtil.toBigInteger(""), "An empty field must not decode to a value.");
+        assertNull(HexUtil.toBigInteger("not-hex"), "Letters outside the alphabet must not decode to a value.");
+        assertNull(HexUtil.toBigInteger("12 34"), "Separators inside the text must not decode to a value.");
     }
 
     @Test
     public void acceptsTheFixedWidthTextTheRequestsRequire() {
         String padded = "00" + "ab".repeat(31);
 
-        assertEquals(new BigInteger("ab".repeat(31), 16), HexUtil.fromHex(padded),
+        assertEquals(new BigInteger("ab".repeat(31), 16), HexUtil.toBigInteger(padded),
                 "The request records demand a fixed width, so leading zeros must decode to the same value.");
     }
 }
