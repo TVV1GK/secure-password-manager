@@ -1,9 +1,12 @@
 package hu.urvdvy.android.secure_password_manager.core.crypto
 
+import hu.urvdvy.android.secure_password_manager.core.crypto.SrpClient.Companion.EVIDENCE_HEX_LENGTH
+import hu.urvdvy.android.secure_password_manager.core.crypto.SrpClient.Companion.GROUP
+import hu.urvdvy.android.secure_password_manager.core.crypto.SrpClient.Companion.GROUP_HEX_LENGTH
+import hu.urvdvy.android.secure_password_manager.core.crypto.SrpClient.Companion.HASH_ALGORITHM
+import hu.urvdvy.android.secure_password_manager.core.crypto.SrpClient.Companion.SALT_HEX_LENGTH
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import org.bouncycastle.crypto.agreement.srp.SRP6StandardGroups
-import org.bouncycastle.crypto.params.SRP6GroupParameters
 import java.nio.charset.StandardCharsets
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -28,20 +31,11 @@ class SignedModulusVerifier @Inject constructor(
 ) {
 
     @Throws(SignedModulusException::class)
-    fun verify(armoredMessage: String): SrpParameters =
+    fun verify(armoredMessage: String) =
         decode(verifySignature(armoredMessage)).let { payload ->
             verifyGroup(payload)
             verifyLengths(payload)
-
-            SrpParameters(
-                group = GROUP,
-                hashAlgorithm = HASH_ALGORITHM,
-                groupHexLength = payload.groupHexLength,
-                saltHexLength = payload.saltHexLength,
-                evidenceHexLength = payload.evidenceHexLength,
-            )
         }
-
 
     private fun verifySignature(armoredMessage: String): ByteArray = runCatching {
         pgpVerifier.verify(armoredMessage)
@@ -73,13 +67,5 @@ class SignedModulusVerifier @Inject constructor(
         ) {
             throw SignedModulusException("The server validates SRP values in lengths this client does not accept.")
         }
-    }
-
-    companion object {
-        val GROUP: SRP6GroupParameters = SRP6StandardGroups.rfc5054_2048
-        const val HASH_ALGORITHM = "SHA-256"
-        const val GROUP_HEX_LENGTH = 512
-        const val SALT_HEX_LENGTH = 64
-        const val EVIDENCE_HEX_LENGTH = 64
     }
 }
