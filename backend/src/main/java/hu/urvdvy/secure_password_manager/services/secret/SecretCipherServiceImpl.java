@@ -23,7 +23,7 @@ public class SecretCipherServiceImpl implements SecretCipherService {
 
     private static final String TRANSFORMATION = "AES/GCM/NoPadding";
     private static final String KEY_ALGORITHM = "AES";
-    private static final String KEY_DERIVATION_INFO = "Secure Password Manager";
+    private static final String KEY_DERIVATION_INFO = "v1/spm/secret-encryption-key";
     private static final int KEY_LENGTH_BYTES = 32;
     private static final int NONCE_LENGTH_BYTES = 12;
     private static final int TAG_LENGTH_BITS = 128;
