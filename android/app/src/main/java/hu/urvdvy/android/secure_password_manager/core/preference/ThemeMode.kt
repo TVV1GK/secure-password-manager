@@ -8,15 +8,13 @@ enum class ThemeMode {
     DARK,
     ;
 
-    fun apply() {
-        AppCompatDelegate.setDefaultNightMode(
-            when (this) {
-                SYSTEM -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
-                LIGHT -> AppCompatDelegate.MODE_NIGHT_NO
-                DARK -> AppCompatDelegate.MODE_NIGHT_YES
-            }
-        )
-    }
+    fun apply() = AppCompatDelegate.setDefaultNightMode(
+        when (this) {
+            SYSTEM -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+            LIGHT -> AppCompatDelegate.MODE_NIGHT_NO
+            DARK -> AppCompatDelegate.MODE_NIGHT_YES
+        }
+    )
 
     companion object {
         val DEFAULT = SYSTEM

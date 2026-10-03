@@ -56,9 +56,7 @@ class AutoLockManager @Inject constructor(
         lastInteraction = SystemClock.elapsedRealtime()
     }
 
-    override fun onStart(owner: LifecycleOwner) {
-        lockIfIdle()
-    }
+    override fun onStart(owner: LifecycleOwner) = lockIfIdle()
 
     private fun lockIfIdle() {
         val idleFor = SystemClock.elapsedRealtime() - lastInteraction

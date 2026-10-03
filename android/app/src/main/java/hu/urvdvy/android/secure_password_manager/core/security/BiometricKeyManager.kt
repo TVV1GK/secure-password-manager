@@ -45,13 +45,14 @@ class BiometricKeyManager @Inject constructor(
 
     fun completeEnrollment(authenticatedCipher: Cipher, vaultKey: ByteArray): Boolean =
         runCatching {
-            val ciphertext = authenticatedCipher.doFinal(vaultKey)
-            localAccountStore.writeBiometricKey(
-                BiometricWrappedKey(
-                    iv = authenticatedCipher.iv,
-                    ciphertext = ciphertext,
+            authenticatedCipher.doFinal(vaultKey).let { ciphertext ->
+                localAccountStore.writeBiometricKey(
+                    BiometricWrappedKey(
+                        iv = authenticatedCipher.iv,
+                        ciphertext = ciphertext,
+                    )
                 )
-            )
+            }
             _isEnabled.value = true
             true
         }.getOrElse { false }

@@ -45,24 +45,19 @@ class SessionManager @Inject constructor(
             return
         }
 
-        _state.value = try {
+        _state.value = runCatching {
             cookieJar.restore()
             if (!cookieJar.hasCookies()) {
                 SessionState.SignedOut()
             } else {
-                val challenge = sessionStore.readSecondFactorChallenge()
-                when {
-                    challenge != null -> SessionState.SecondFactorRequired(challenge)
-
-                    else -> sessionStore.readAccountEmail()
+                sessionStore.readSecondFactorChallenge()
+                    ?.let(SessionState::SecondFactorRequired)
+                    ?: sessionStore.readAccountEmail()
                         ?.takeIf { email -> email.isNotBlank() }
                         ?.let(SessionState::SignedIn)
-                        ?: SessionState.SignedOut()
-                }
+                    ?: SessionState.SignedOut()
             }
-        } catch (_: Exception) {
-            SessionState.SignedOut()
-        }
+        }.getOrElse { SessionState.SignedOut() }
     }
 
     fun prepareLogin(email: String) {

@@ -9,16 +9,14 @@ enum class Language(val tag: String?) {
     HUNGARIAN("hu"),
     ;
 
-    fun apply() {
-        AppCompatDelegate.setApplicationLocales(
-            tag?.let(LocaleListCompat::forLanguageTags) ?: LocaleListCompat.getEmptyLocaleList()
-        )
-    }
+    fun apply() = AppCompatDelegate.setApplicationLocales(
+        tag?.let(LocaleListCompat::forLanguageTags) ?: LocaleListCompat.getEmptyLocaleList()
+    )
 
     companion object {
-        fun current(): Language {
-            val tag = AppCompatDelegate.getApplicationLocales()[0]?.language ?: return SYSTEM
-            return entries.firstOrNull { language -> language.tag == tag } ?: SYSTEM
-        }
+        fun current(): Language =
+            AppCompatDelegate.getApplicationLocales()[0]?.language?.let { tag ->
+                entries.firstOrNull { language -> language.tag == tag }
+            } ?: SYSTEM
     }
 }

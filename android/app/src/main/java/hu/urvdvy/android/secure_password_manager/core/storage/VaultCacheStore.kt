@@ -86,10 +86,10 @@ class VaultCacheStore @Inject constructor(
         }
 
         val stream = file.startWrite()
-        try {
+        runCatching {
             stream.write(encoded.toByteArray(StandardCharsets.UTF_8))
             file.finishWrite(stream)
-        } catch (e: IOException) {
+        }.onFailure { e ->
             file.failWrite(stream)
             throw e
         }

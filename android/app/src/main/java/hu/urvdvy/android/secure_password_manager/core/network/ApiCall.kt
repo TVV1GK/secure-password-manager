@@ -61,15 +61,12 @@ class ApiCall @Inject constructor(
             throw AppException.Api(status = MALFORMED_RESPONSE, body = null)
         }
 
-    inline fun <reified T> decodeOptional(responseBody: ResponseBody): T? =
-        try {
-            return responseBody
-                .use { body -> body.string() }
-                .takeIf(String::isNotBlank)
-                ?.let { text -> json.decodeFromString<T>(text) }
-        } catch (_: SerializationException) {
-            throw AppException.Api(status = MALFORMED_RESPONSE, body = null)
-        }
+    inline fun <reified T> decodeOptional(responseBody: ResponseBody): T? = runCatching {
+        responseBody
+            .use { body -> body.string() }
+            .takeIf(String::isNotBlank)
+            ?.let { text -> json.decodeFromString<T>(text) }
+    }.getOrElse { throw AppException.Api(status = MALFORMED_RESPONSE, body = null) }
 
     private fun parseError(response: Response<*>): ApiErrorBody? = runCatching {
         response.errorBody()?.string()?.let { body -> json.decodeFromString<ApiErrorBody>(body) }
