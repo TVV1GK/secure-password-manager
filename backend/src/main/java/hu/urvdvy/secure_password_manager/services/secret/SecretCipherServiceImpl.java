@@ -27,8 +27,8 @@ public class SecretCipherServiceImpl implements SecretCipherService {
     private static final int KEY_LENGTH_BYTES = 32;
     private static final int NONCE_LENGTH_BYTES = 12;
     private static final int TAG_LENGTH_BITS = 128;
-    private static final Base64.Encoder CIPHERTEXT_ENCODER = Base64.getUrlEncoder().withoutPadding();
-    private static final Base64.Decoder CIPHERTEXT_DECODER = Base64.getUrlDecoder();
+    private static final Base64.Encoder PAYLOAD_ENCODER = Base64.getUrlEncoder().withoutPadding();
+    private static final Base64.Decoder PAYLOAD_DECODER = Base64.getUrlDecoder();
 
     private final SecretGeneratorService secretGeneratorService;
     private final SecretKey secretKey;
@@ -58,7 +58,7 @@ public class SecretCipherServiceImpl implements SecretCipherService {
                     .put(encrypted)
                     .array();
 
-            return CIPHERTEXT_ENCODER.encodeToString(payload);
+            return PAYLOAD_ENCODER.encodeToString(payload);
         } catch (GeneralSecurityException e) {
             throw new IllegalStateException(
                     "The " + TRANSFORMATION + " cipher is not usable with the configured key.", e);
@@ -66,11 +66,11 @@ public class SecretCipherServiceImpl implements SecretCipherService {
     }
 
     @Override
-    public String decrypt(String ciphertext, String associatedData) {
-        Objects.requireNonNull(ciphertext, "The ciphertext must not be null.");
+    public String decrypt(String envelope, String associatedData) {
+        Objects.requireNonNull(envelope, "The envelope must not be null.");
         Objects.requireNonNull(associatedData, "The associated data must not be null.");
 
-        byte[] payload = decode(ciphertext);
+        byte[] payload = decode(envelope);
         if (payload == null) {
             return null;
         }
@@ -88,10 +88,10 @@ public class SecretCipherServiceImpl implements SecretCipherService {
         }
     }
 
-    private static byte[] decode(String ciphertext) {
+    private static byte[] decode(String envelope) {
         byte[] payload;
         try {
-            payload = CIPHERTEXT_DECODER.decode(ciphertext);
+            payload = PAYLOAD_DECODER.decode(envelope);
         } catch (IllegalArgumentException e) {
             return null;
         }
