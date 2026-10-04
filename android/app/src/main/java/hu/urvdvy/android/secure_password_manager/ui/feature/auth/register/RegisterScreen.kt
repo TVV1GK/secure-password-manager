@@ -171,11 +171,8 @@ private val previewPending = PendingRegistration(
 )
 
 @Composable
-private fun PreviewRegisterScreen(
-    state: RegisterUiState,
-    darkTheme: Boolean = false,
-) {
-    SecurePasswordManagerTheme(darkTheme = darkTheme, dynamicColor = false) {
+private fun PreviewRegisterScreen(state: RegisterUiState) {
+    SecurePasswordManagerTheme(dynamicColor = false) {
         RegisterScreenContent(
             state = state,
             onBackToLogin = {},

@@ -25,6 +25,14 @@
     <string name="field_confirm_password">Confirm master password</string>
     <string name="field_code">Code</string>
 
+    <string name="login_title">Welcome back!</string>
+    <string name="login_subtitle">Log in to unlock your vault.</string>
+    <string name="login_action">Log in</string>
+    <string name="login_create_account">Create an account</string>
+    <string name="login_in_progress">Retrieving and securing your vault…</string>
+    <string name="login_session_expired">Your session has expired. Please log in again.</string>
+    <string name="login_second_factor_expired">The two-factor step timed out. Please log in again.</string>
+
     <string name="register_title">Create account</string>
     <string name="register_subtitle">Your master password encrypts your vault. If you forget it, you will lose access to your data, so choose one that you\'re sure you\'ll remember.</string>
     <string name="register_email_invalid">Enter a valid email address.</string>

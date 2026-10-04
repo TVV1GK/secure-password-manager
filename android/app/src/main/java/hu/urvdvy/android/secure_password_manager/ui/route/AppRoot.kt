@@ -11,6 +11,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import hu.urvdvy.android.secure_password_manager.core.session.SessionEndReason
+import hu.urvdvy.android.secure_password_manager.ui.feature.auth.login.LoginScreen
 import hu.urvdvy.android.secure_password_manager.ui.feature.auth.register.RegisterScreen
 import hu.urvdvy.android.secure_password_manager.ui.feature.restore.RestoreScreen
 
@@ -33,9 +35,11 @@ fun AppRoot(
 }
 
 @Composable
-private fun SignedOutFlow() {
-    var registering by rememberSaveable { mutableStateOf(true) }
+private fun SignedOutFlow(reason: SessionEndReason?) {
+    var registering by rememberSaveable { mutableStateOf(false) }
     if (registering) {
         RegisterScreen(onBackToLogin = { registering = false })
+    } else {
+        LoginScreen(endReason = reason, onCreateAccount = { registering = true })
     }
 }
