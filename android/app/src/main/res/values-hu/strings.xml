@@ -16,7 +16,7 @@
     <string name="error_wrong_password">Hibás mesterjelszó.</string>
     <string name="error_server_not_authenticated">A szerver nem tudta igazolni az azonosságát, ezért a bejelentkezés megszakadt.</string>
     <string name="error_untrusted_server">A szerver biztonsági paramétereit nem sikerült ellenőrizni.</string>
-    <string name="error_no_local_account">Kérjük, jelentkezz be újra.</string>
+    <string name="error_no_local_account">Kérlek, jelentkezz be újra.</string>
     <string name="error_item_too_large">Ez az elem túl nagy a mentéshez.</string>
     <string name="error_biometric_unavailable">A biometrikus feloldás nem érhető el. Használd a mesterjelszavad.</string>
 
