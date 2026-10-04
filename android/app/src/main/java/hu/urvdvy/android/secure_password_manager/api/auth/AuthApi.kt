@@ -4,6 +4,7 @@ import kotlinx.serialization.Serializable
 import okhttp3.ResponseBody
 import retrofit2.Response
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.POST
@@ -16,6 +17,30 @@ data class RegistrationRequest(val email: String, val salt: String, val verifier
 
 @Serializable
 data class EmailVerificationCodeRequest(val code: String)
+
+@Serializable
+data class LoginInitRequest(val email: String)
+
+@Serializable
+data class LoginInitResponse(val salt: String, val serverPublicValue: String)
+
+@Serializable
+data class LoginCompleteRequest(val clientPublicValue: String, val clientEvidenceMessage: String)
+
+@Serializable
+data class TwoFactorSettingsDto(
+    val totp: Boolean = false,
+    val email: Boolean = false,
+    val recovery: Boolean = false,
+    val recoveryCodesRemaining: Long = 0,
+)
+
+@Serializable
+data class LoginCompleteResponse(
+    val serverEvidenceMessage: String,
+    val twoFactorRequired: Boolean = false,
+    val twoFactor: TwoFactorSettingsDto,
+)
 
 interface AuthApi {
 
@@ -36,4 +61,13 @@ interface AuthApi {
         @Path("token") token: String,
         @Body request: EmailVerificationCodeRequest,
     ): Response<Unit>
+
+    @POST("api/v1/auth/login/init")
+    suspend fun loginInit(@Body request: LoginInitRequest): Response<LoginInitResponse>
+
+    @POST("api/v1/auth/login/complete")
+    suspend fun loginComplete(@Body request: LoginCompleteRequest): Response<LoginCompleteResponse>
+
+    @DELETE("api/v1/logout")
+    suspend fun logout(): Response<Unit>
 }

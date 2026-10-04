@@ -60,12 +60,10 @@ class SessionManager @Inject constructor(
         }.getOrElse { SessionState.SignedOut() }
     }
 
-    fun prepareLogin(email: String) {
-        val previous = localAccountStore.readAccount()?.email ?: sessionStore.readAccountEmail()
-        if (previous != null && previous != email) {
-            wipeLocalAccountData()
-        }
-    }
+    fun prepareLogin(email: String) =
+        (localAccountStore.readAccount()?.email ?: sessionStore.readAccountEmail())
+            ?.takeIf { previous -> previous != email }
+            ?.let { wipeLocalAccountData() }
 
     fun beginSecondFactor(challenge: SecondFactorChallenge) {
         sessionStore.writeSecondFactorChallenge(challenge)
