@@ -42,6 +42,15 @@ data class LoginCompleteResponse(
     val twoFactor: TwoFactorSettingsDto,
 )
 
+@Serializable
+data class TwoFactorRequest(val method: String, val code: String? = null)
+
+@Serializable
+data class TwoFactorMethodRequest(val method: String)
+
+@Serializable
+data class SecondFactorChallengeResponse(val token: String? = null)
+
 interface AuthApi {
 
     @GET("api/v1/auth/register/modulus")
@@ -67,6 +76,15 @@ interface AuthApi {
 
     @POST("api/v1/auth/login/complete")
     suspend fun loginComplete(@Body request: LoginCompleteRequest): Response<LoginCompleteResponse>
+
+    @POST("api/v1/auth/login/2fa/challenge")
+    suspend fun secondFactorChallenge(@Body request: TwoFactorMethodRequest): Response<SecondFactorChallengeResponse>
+
+    @POST("api/v1/auth/login/2fa")
+    suspend fun secondFactor(
+        @Body request: TwoFactorRequest,
+        @Header(EMAIL_VERIFICATION_TOKEN_HEADER) verificationToken: String?,
+    ): Response<Unit>
 
     @DELETE("api/v1/logout")
     suspend fun logout(): Response<Unit>

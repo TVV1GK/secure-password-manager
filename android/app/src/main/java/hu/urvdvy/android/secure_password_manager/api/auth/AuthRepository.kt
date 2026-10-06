@@ -6,6 +6,7 @@ import hu.urvdvy.android.secure_password_manager.core.crypto.SrpClient
 import hu.urvdvy.android.secure_password_manager.core.network.ApiCall
 import hu.urvdvy.android.secure_password_manager.core.network.AppException
 import hu.urvdvy.android.secure_password_manager.core.network.LocalFailure
+import hu.urvdvy.android.secure_password_manager.core.network.MALFORMED_RESPONSE
 import hu.urvdvy.android.secure_password_manager.core.security.VaultKeyHolder
 import hu.urvdvy.android.secure_password_manager.core.security.VaultUnlocker
 import hu.urvdvy.android.secure_password_manager.core.session.SecondFactorChallenge
@@ -132,7 +133,52 @@ class AuthRepository @Inject constructor(
         }
     }
 
-    /*
+    suspend fun initSecondFactorChallenge(
+        method: SecondFactorChallenge.Method
+    ): SecondFactorChallengeResponse = apiCall {
+        authApi.secondFactorChallenge(TwoFactorMethodRequest(method.name))
+    }.also { response ->
+        when (method) {
+            SecondFactorChallenge.Method.EMAIL -> {
+                response.token ?: throw AppException.Api(status = MALFORMED_RESPONSE, body = null)
+            }
+
+            else -> throw NotImplementedError("Unsupported second factor method for challenge: $method")
+        }
+    }
+
+    suspend fun submitSecondFactor(
+        challenge: SecondFactorChallenge,
+        method: SecondFactorChallenge.Method,
+        code: String,
+        emailToken: String?,
+    ) {
+        when (method) {
+            SecondFactorChallenge.Method.EMAIL -> {
+                requireNotNull(emailToken) { "The email code must be requested first." }
+                    .let { token ->
+                        apiCall {
+                            authApi.verifyEmailCode(
+                                token,
+                                EmailVerificationCodeRequest(code.trim())
+                            )
+                        }
+                        apiCall { authApi.secondFactor(TwoFactorRequest(method.name), token) }
+                    }
+            }
+
+            else -> {
+                apiCall {
+                    authApi.secondFactor(
+                        TwoFactorRequest(method.name, code.trim()),
+                        verificationToken = null
+                    )
+                }
+            }
+        }
+        finalizeLogin(challenge.emailAddress, pendingVaultKey)
+    }
+
     suspend fun logout() = runCatching {
         try {
             apiCall { authApi.logout() }
