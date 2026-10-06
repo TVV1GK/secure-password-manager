@@ -7,6 +7,7 @@
     <string name="action_cancel">Cancel</string>
     <string name="action_show_password">Show password</string>
     <string name="action_hide_password">Hide password</string>
+    <string name="action_logout">Log out</string>
 
     <string name="error_generic">Something went wrong. Please try again.</string>
     <plurals name="error_tries_left">
@@ -63,4 +64,11 @@
     <string name="method_email">Email</string>
     <string name="method_recovery">Recovery code</string>
 
+    <string name="unlock_title">Vault locked</string>
+    <string name="unlock_body">Enter the master password of %1$s.</string>
+    <string name="unlock_action">Unlock</string>
+    <string name="unlock_biometric">Unlock with biometrics</string>
+    <string name="biometric_unlock_title">Unlock vault</string>
+    <string name="biometric_unlock_subtitle">Confirm it\'s you to open your vault</string>
+    <string name="biometric_use_password">Use master password</string>
 </resources>

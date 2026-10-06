@@ -7,6 +7,7 @@
     <string name="action_cancel">Mégse</string>
     <string name="action_show_password">Jelszó megjelenítése</string>
     <string name="action_hide_password">Jelszó elrejtése</string>
+    <string name="action_logout">Kijelentkezés</string>
 
     <string name="error_generic">Hiba történt. Kérlek, próbáld újra.</string>
     <plurals name="error_tries_left">
@@ -63,4 +64,11 @@
     <string name="method_email">E-mail</string>
     <string name="method_recovery">Helyreállító kód</string>
 
+    <string name="unlock_title">A széf zárolva</string>
+    <string name="unlock_body">Add meg a(z) %1$s fiók mesterjelszavát.</string>
+    <string name="unlock_action">Feloldás</string>
+    <string name="unlock_biometric">Feloldás biometrikusan</string>
+    <string name="biometric_unlock_title">Széf feloldása</string>
+    <string name="biometric_unlock_subtitle">Igazold magad a széf megnyitásához</string>
+    <string name="biometric_use_password">Mesterjelszó használata</string>
 </resources>
