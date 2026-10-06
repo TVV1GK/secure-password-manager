@@ -14,6 +14,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hu.urvdvy.android.secure_password_manager.core.session.SessionEndReason
 import hu.urvdvy.android.secure_password_manager.ui.feature.auth.login.LoginScreen
 import hu.urvdvy.android.secure_password_manager.ui.feature.auth.register.RegisterScreen
+import hu.urvdvy.android.secure_password_manager.ui.feature.auth.secondfactor.SecondFactorScreen
 import hu.urvdvy.android.secure_password_manager.ui.feature.restore.RestoreScreen
 
 @Composable
@@ -24,10 +25,10 @@ fun AppRoot(
     val appState by viewModel.appState.collectAsStateWithLifecycle()
 
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        when (appState) {
+        when (val state = appState) {
             AppState.Restoring -> RestoreScreen()
-            is AppState.SignedOut -> SignedOutFlow()
-            is AppState.SecondFactor -> throw NotImplementedError()
+            is AppState.SignedOut -> SignedOutFlow(state.reason)
+            is AppState.SecondFactor -> SecondFactorScreen(challenge = state.challenge)
             is AppState.Locked -> throw NotImplementedError()
             is AppState.Unlocked -> throw NotImplementedError()
         }

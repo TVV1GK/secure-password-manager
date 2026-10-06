@@ -4,6 +4,7 @@
 
     <string name="session_restoring">Munkamenet visszaállítása…</string>
 
+    <string name="action_cancel">Mégse</string>
     <string name="action_show_password">Jelszó megjelenítése</string>
     <string name="action_hide_password">Jelszó elrejtése</string>
 
@@ -49,4 +50,17 @@
     <string name="verify_email_action">Megerősítés</string>
     <string name="resend_code">Kód újraküldése</string>
     <string name="code_sent">Egy új kód lett elküldve a(z) %1$s e-mail-címre.</string>
+
+    <string name="second_factor_title">Kétlépcsős azonosítás</string>
+    <string name="second_factor_body">Igazold magad, hogy befejezd a bejelentkezést (%1$s).</string>
+    <string name="second_factor_totp_hint">Add meg a hitelesítő alkalmazásban látható kódot.</string>
+    <string name="second_factor_email_hint">Egy kód lesz elküldve a(z) %1$s címre.</string>
+    <string name="second_factor_email_send">Kód küldése</string>
+    <string name="second_factor_recovery_hint">Add meg az egyik fel nem használt helyreállító kódodat.</string>
+    <string name="second_factor_no_methods">Ehhez a fiókhoz nem érhető el második azonosítási lépés.</string>
+    <string name="second_factor_authenticate_action">Hitelesítés</string>
+    <string name="method_totp">Hitelesítő</string>
+    <string name="method_email">E-mail</string>
+    <string name="method_recovery">Helyreállító kód</string>
+
 </resources>

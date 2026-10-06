@@ -4,6 +4,7 @@
 
     <string name="session_restoring">Restoring your session…</string>
 
+    <string name="action_cancel">Cancel</string>
     <string name="action_show_password">Show password</string>
     <string name="action_hide_password">Hide password</string>
 
@@ -49,4 +50,17 @@
     <string name="verify_email_action">Verify</string>
     <string name="resend_code">Resend code</string>
     <string name="code_sent">A new code has been sent to %1$s.</string>
+
+    <string name="second_factor_title">Two-factor authentication</string>
+    <string name="second_factor_body">Confirm it\'s you to finish logging in as %1$s.</string>
+    <string name="second_factor_totp_hint">Enter the code from your authenticator app.</string>
+    <string name="second_factor_email_hint">A code will be sent to %1$s.</string>
+    <string name="second_factor_email_send">Send code</string>
+    <string name="second_factor_recovery_hint">Enter one of your unused recovery codes.</string>
+    <string name="second_factor_no_methods">No second factor is available for this account.</string>
+    <string name="second_factor_authenticate_action">Authenticate</string>
+    <string name="method_totp">Authenticator</string>
+    <string name="method_email">Email</string>
+    <string name="method_recovery">Recovery code</string>
+
 </resources>
