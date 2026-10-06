@@ -82,7 +82,7 @@ class AuthRepository @Inject constructor(
 
         val init = apiCall { authApi.loginInit(LoginInitRequest(email)) }
         val saltHex = init.salt.lowercase(Locale.ROOT).padStart(SrpClient.SALT_HEX_LENGTH, '0')
-        val salt = runCatching { Hex.decode(saltHex) }
+        val salt = runCatching { Hex.decodeStrict(saltHex) }
             .getOrElse { throw AppException.Local(LocalFailure.SERVER_NOT_AUTHENTICATED) }
         val keys = withContext(Dispatchers.Default) { keyDerivation.derive(password, salt) }
         try {
