@@ -27,6 +27,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import hu.urvdvy.android.secure_password_manager.R
+import hu.urvdvy.android.secure_password_manager.ui.feature.settings.SettingsScreen
 import kotlinx.serialization.Serializable
 import kotlin.reflect.KClass
 
@@ -96,7 +97,7 @@ fun MainScreen(modifier: Modifier = Modifier) {
         ) {
             composable<VaultRoute> { throw NotImplementedError() }
             composable<AddItemRoute> { throw NotImplementedError() }
-            composable<SettingsRoute> { throw NotImplementedError() }
+            composable<SettingsRoute> { SettingsScreen(snackbarHostState = snackbarHostState) }
             composable<ItemDetailRoute> { throw NotImplementedError() }
             composable<EditItemRoute> { throw NotImplementedError() }
         }

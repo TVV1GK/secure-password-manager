@@ -1,0 +1,211 @@
+package hu.urvdvy.android.secure_password_manager.ui.feature.settings
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import hu.urvdvy.android.secure_password_manager.R
+import hu.urvdvy.android.secure_password_manager.api.auth.AuthRepository
+import hu.urvdvy.android.secure_password_manager.api.twofactor.TotpEnrollmentResponse
+import hu.urvdvy.android.secure_password_manager.api.twofactor.TwoFactorRepository
+import hu.urvdvy.android.secure_password_manager.api.twofactor.TwoFactorSettingsDto
+import hu.urvdvy.android.secure_password_manager.core.security.SensitiveClipboard
+import hu.urvdvy.android.secure_password_manager.core.session.SecondFactorChallenge
+import hu.urvdvy.android.secure_password_manager.core.session.SessionManager
+import hu.urvdvy.android.secure_password_manager.core.session.SessionState
+import hu.urvdvy.android.secure_password_manager.ui.common.UiText
+import hu.urvdvy.android.secure_password_manager.ui.common.toUiText
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+sealed interface TwoFactorState {
+    data object Loading : TwoFactorState
+    data class Loaded(val settings: TwoFactorSettingsDto) : TwoFactorState {
+        fun anyMethod(): Boolean = settings.totp || settings.email
+    }
+
+    data class Unavailable(val error: UiText) : TwoFactorState
+}
+
+sealed interface SettingsDialog {
+    data class TotpEnrollment(
+        val enrollment: TotpEnrollmentResponse,
+        val code: String = "",
+        val inProgress: Boolean = false,
+        val error: UiText? = null,
+    ) : SettingsDialog
+
+    data class EmailEnrollment(
+        val token: String,
+        val code: String = "",
+        val inProgress: Boolean = false,
+        val error: UiText? = null,
+        val info: UiText? = null,
+    ) : SettingsDialog
+
+    data class RecoveryCodes(val codes: List<String>) : SettingsDialog
+    data class ConfirmDisable(val method: SecondFactorChallenge.Method) : SettingsDialog
+    data object ConfirmRegenerate : SettingsDialog
+}
+
+@HiltViewModel
+class SettingsViewModel @Inject constructor(
+    sessionManager: SessionManager,
+    private val twoFactorRepository: TwoFactorRepository,
+    private val authRepository: AuthRepository,
+    private val clipboard: SensitiveClipboard,
+) : ViewModel() {
+
+    val email: StateFlow<String> = sessionManager.state
+        .map { state -> (state as? SessionState.SignedIn)?.email.orEmpty() }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, "")
+
+    private val _twoFactor = MutableStateFlow<TwoFactorState>(TwoFactorState.Loading)
+    val twoFactor: StateFlow<TwoFactorState> = _twoFactor.asStateFlow()
+
+    private val _dialog = MutableStateFlow<SettingsDialog?>(null)
+    val dialog: StateFlow<SettingsDialog?> = _dialog.asStateFlow()
+
+    private val _busy = MutableStateFlow(false)
+    val busy: StateFlow<Boolean> = _busy.asStateFlow()
+
+    private val _messages = Channel<UiText>(Channel.BUFFERED)
+    val messages: Flow<UiText> = _messages.receiveAsFlow()
+
+    init {
+        loadTwoFactor()
+    }
+
+    fun loadTwoFactor() {
+        _twoFactor.value = TwoFactorState.Loading
+        viewModelScope.launch {
+            _twoFactor.value = runCatching {
+                TwoFactorState.Loaded(twoFactorRepository.settings())
+            }.getOrElse { e -> TwoFactorState.Unavailable(e.toUiText()) }
+        }
+    }
+
+    fun onTotpToggle(enable: Boolean) {
+        if (!enable) {
+            _dialog.value = SettingsDialog.ConfirmDisable(SecondFactorChallenge.Method.TOTP)
+        } else {
+            busy {
+                _dialog.value =
+                    SettingsDialog.TotpEnrollment(twoFactorRepository.beginTotpEnrollment())
+            }
+        }
+    }
+
+    fun onEmailToggle(enable: Boolean) {
+        if (!enable) {
+            _dialog.value = SettingsDialog.ConfirmDisable(SecondFactorChallenge.Method.EMAIL)
+        } else {
+            busy {
+                _dialog.value =
+                    SettingsDialog.EmailEnrollment(twoFactorRepository.beginEmailEnrollment())
+            }
+        }
+    }
+
+    fun onEnrollmentCodeChange(code: String) = _dialog.update { dialog ->
+        when (dialog) {
+            is SettingsDialog.TotpEnrollment -> dialog.copy(
+                code = code.filter(Char::isDigit).take(dialog.enrollment.digits), error = null
+            )
+
+            is SettingsDialog.EmailEnrollment -> dialog.copy(
+                code = code.filter(Char::isDigit).take(6), error = null
+            )
+
+            else -> throw IllegalStateException("Unexpected dialog type: $dialog")
+        }
+    }
+
+    fun confirmTotpEnrollment() = (_dialog.value as? SettingsDialog.TotpEnrollment)?.let { dialog ->
+        _dialog.value = dialog.copy(inProgress = true, error = null)
+        viewModelScope.launch {
+            runCatching {
+                _dialog.value = twoFactorRepository.confirmTotpEnrollment(dialog.code)
+                    .takeIf { codes -> codes.isNotEmpty() }
+                    ?.let(SettingsDialog::RecoveryCodes)
+                loadTwoFactor()
+            }.onFailure { e ->
+                _dialog.value = dialog.copy(inProgress = false, error = e.toUiText())
+            }
+        }
+    }
+
+    fun resendEnrollmentEmail() =
+        (_dialog.value as? SettingsDialog.EmailEnrollment)?.let { dialog ->
+            _dialog.value = dialog.copy(inProgress = true, error = null, info = null)
+            viewModelScope.launch {
+                _dialog.value = runCatching {
+                    authRepository.resendEmailCode(dialog.token)
+                    dialog.copy(inProgress = false, info = UiText.Resource(R.string.code_sent))
+                }.getOrElse { e ->
+                    dialog.copy(inProgress = false, error = e.toUiText())
+                }
+            }
+        }
+
+    fun confirmEmailEnrollment() =
+        (_dialog.value as? SettingsDialog.EmailEnrollment)?.let { dialog ->
+            _dialog.value = dialog.copy(inProgress = true, error = null, info = null)
+            viewModelScope.launch {
+                runCatching {
+                    _dialog.value =
+                        twoFactorRepository.confirmEmailEnrollment(dialog.token, dialog.code)
+                            .takeIf { codes -> codes.isNotEmpty() }
+                            ?.let(SettingsDialog::RecoveryCodes)
+                    loadTwoFactor()
+                }.onFailure { e ->
+                    _dialog.value = dialog.copy(inProgress = false, error = e.toUiText())
+                }
+            }
+        }
+
+    fun confirmDisable(method: SecondFactorChallenge.Method) {
+        _dialog.value = null
+        busy {
+            twoFactorRepository.disable(method)
+            loadTwoFactor()
+        }
+    }
+
+    fun requestRegenerate() {
+        _dialog.value = SettingsDialog.ConfirmRegenerate
+    }
+
+    fun confirmRegenerate() {
+        _dialog.value = null
+        busy {
+            _dialog.value =
+                SettingsDialog.RecoveryCodes(twoFactorRepository.regenerateRecoveryCodes())
+            loadTwoFactor()
+        }
+    }
+
+    fun copySecret(label: String, value: String) = clipboard.copy(label, value)
+
+    fun dismissDialog() {
+        _dialog.value = null
+    }
+
+    private fun busy(block: suspend () -> Unit) {
+        if (_busy.value) return
+        _busy.value = true
+        viewModelScope.launch {
+            runCatching { block() }.onFailure { e -> _messages.send(e.toUiText()) }
+            _busy.value = false
+        }
+    }
+}

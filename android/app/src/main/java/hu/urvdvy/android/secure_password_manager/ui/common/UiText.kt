@@ -1,5 +1,6 @@
 package hu.urvdvy.android.secure_password_manager.ui.common
 
+import android.content.Context
 import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
@@ -22,6 +23,13 @@ sealed interface UiText {
         is Plural -> pluralStringResource(id, count, count)
         is Lines -> @Suppress("SimplifiableCallChain") parts.map { part -> part.resolve() }
             .joinToString(separator = "\n")
+    }
+
+    fun resolve(context: Context): String = when (this) {
+        is Raw -> value
+        is Resource -> context.getString(id, *args)
+        is Plural -> context.resources.getQuantityString(id, count, count)
+        is Lines -> parts.joinToString(separator = "\n") { part -> part.resolve(context) }
     }
 }
 

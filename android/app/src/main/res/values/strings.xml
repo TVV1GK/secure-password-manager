@@ -5,6 +5,8 @@
     <string name="session_restoring">Restoring your session…</string>
 
     <string name="action_cancel">Cancel</string>
+    <string name="action_copy">Copy</string>
+    <string name="action_retry">Retry</string>
     <string name="action_show_password">Show password</string>
     <string name="action_hide_password">Hide password</string>
     <string name="action_logout">Log out</string>
@@ -75,4 +77,35 @@
     <string name="nav_vault">Vault</string>
     <string name="nav_add">Add</string>
     <string name="nav_settings">Settings</string>
+
+    <string name="settings_profile">Profile</string>
+
+    <string name="settings_two_factor">Two-factor authentication</string>
+    <string name="settings_two_factor_unavailable">Two-factor settings can\'t be loaded right now.</string>
+    <string name="two_factor_totp">Authenticator app</string>
+    <string name="two_factor_email">Email</string>
+    <string name="two_factor_recovery">Recovery codes</string>
+    <plurals name="two_factor_recovery_remaining">
+        <item quantity="one">%d unused code left</item>
+        <item quantity="other">%d unused codes left</item>
+    </plurals>
+    <string name="two_factor_recovery_unavailable">Turn on any authentication method first</string>
+    <string name="two_factor_regenerate">Regenerate codes</string>
+    <string name="two_factor_disable_title">Turn off %1$s?</string>
+    <string name="two_factor_disable_body">Your account will be less protected if your master password is ever stolen.</string>
+    <string name="two_factor_disable_action">Turn off</string>
+    <string name="two_factor_regenerate_title">Regenerate recovery codes?</string>
+    <string name="two_factor_regenerate_body">Your current recovery codes will stop working.</string>
+    <string name="totp_enroll_title">Set up authenticator app</string>
+    <string name="totp_enroll_body">Scan the QR code with your authenticator app or enter the setup key, then type the code it shows.</string>
+    <string name="totp_enroll_secret">Setup key</string>
+    <string name="totp_enroll_qr_description">QR code for your authenticator app</string>
+    <string name="enroll_confirm">Turn on</string>
+    <string name="email_enroll_title">Set up authentication by email</string>
+    <string name="email_enroll_body">Enter the code we sent to %1$s.</string>
+    <string name="recovery_codes_title">Your recovery codes</string>
+    <string name="recovery_codes_body">Keep these somewhere safe. Each code works once if you lose access to your other authentication methods. These will not be shown again.</string>
+    <string name="recovery_codes_copy">Copy all</string>
+    <string name="recovery_codes_clipboard_label">Recovery codes</string>
+    <string name="recovery_codes_done">I saved the codes</string>
 </resources>
