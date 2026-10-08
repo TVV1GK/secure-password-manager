@@ -6,6 +6,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import hu.urvdvy.android.secure_password_manager.BuildConfig
 import hu.urvdvy.android.secure_password_manager.api.auth.AuthApi
+import hu.urvdvy.android.secure_password_manager.api.twofactor.TwoFactorApi
 import hu.urvdvy.android.secure_password_manager.core.network.LocaleHeaderInterceptor
 import hu.urvdvy.android.secure_password_manager.core.network.PersistentCookieJar
 import hu.urvdvy.android.secure_password_manager.core.network.UnauthorizedInterceptor
@@ -47,4 +48,9 @@ object NetworkModule {
     @Provides
     @Singleton
     fun provideAuthApi(retrofit: Retrofit): AuthApi = retrofit.create(AuthApi::class.java)
+
+    @Provides
+    @Singleton
+    fun provideTwoFactorApi(retrofit: Retrofit): TwoFactorApi =
+        retrofit.create(TwoFactorApi::class.java)
 }

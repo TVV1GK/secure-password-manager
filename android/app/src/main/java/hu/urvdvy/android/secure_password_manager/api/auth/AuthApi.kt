@@ -1,5 +1,7 @@
 package hu.urvdvy.android.secure_password_manager.api.auth
 
+import hu.urvdvy.android.secure_password_manager.api.twofactor.TwoFactorMethodRequest
+import hu.urvdvy.android.secure_password_manager.api.twofactor.TwoFactorSettingsDto
 import kotlinx.serialization.Serializable
 import okhttp3.ResponseBody
 import retrofit2.Response
@@ -28,14 +30,6 @@ data class LoginInitResponse(val salt: String, val serverPublicValue: String)
 data class LoginCompleteRequest(val clientPublicValue: String, val clientEvidenceMessage: String)
 
 @Serializable
-data class TwoFactorSettingsDto(
-    val totp: Boolean = false,
-    val email: Boolean = false,
-    val recovery: Boolean = false,
-    val recoveryCodesRemaining: Long = 0,
-)
-
-@Serializable
 data class LoginCompleteResponse(
     val serverEvidenceMessage: String,
     val twoFactorRequired: Boolean = false,
@@ -44,9 +38,6 @@ data class LoginCompleteResponse(
 
 @Serializable
 data class TwoFactorRequest(val method: String, val code: String? = null)
-
-@Serializable
-data class TwoFactorMethodRequest(val method: String)
 
 @Serializable
 data class SecondFactorChallengeResponse(val token: String? = null)

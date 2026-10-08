@@ -1,5 +1,6 @@
 package hu.urvdvy.android.secure_password_manager.api.auth
 
+import hu.urvdvy.android.secure_password_manager.api.twofactor.TwoFactorMethodRequest
 import hu.urvdvy.android.secure_password_manager.core.crypto.MasterKeyDerivation
 import hu.urvdvy.android.secure_password_manager.core.crypto.SignedModulusVerifier
 import hu.urvdvy.android.secure_password_manager.core.crypto.SrpClient
