@@ -17,6 +17,7 @@ import hu.urvdvy.android.secure_password_manager.ui.feature.auth.register.Regist
 import hu.urvdvy.android.secure_password_manager.ui.feature.auth.secondfactor.SecondFactorScreen
 import hu.urvdvy.android.secure_password_manager.ui.feature.restore.RestoreScreen
 import hu.urvdvy.android.secure_password_manager.ui.feature.unlock.UnlockScreen
+import hu.urvdvy.android.secure_password_manager.ui.route.main.MainScreen
 
 @Composable
 fun AppRoot(
@@ -31,7 +32,7 @@ fun AppRoot(
             is AppState.SignedOut -> SignedOutFlow(state.reason)
             is AppState.SecondFactor -> SecondFactorScreen(challenge = state.challenge)
             is AppState.Locked -> UnlockScreen(email = state.email)
-            is AppState.Unlocked -> throw NotImplementedError()
+            is AppState.Unlocked -> MainScreen()
         }
     }
 }

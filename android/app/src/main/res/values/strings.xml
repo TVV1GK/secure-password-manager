@@ -71,4 +71,8 @@
     <string name="biometric_unlock_title">Unlock vault</string>
     <string name="biometric_unlock_subtitle">Confirm it\'s you to open your vault</string>
     <string name="biometric_use_password">Use master password</string>
+
+    <string name="nav_vault">Vault</string>
+    <string name="nav_add">Add</string>
+    <string name="nav_settings">Settings</string>
 </resources>
