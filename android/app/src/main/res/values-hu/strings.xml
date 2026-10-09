@@ -126,4 +126,6 @@
     <string name="theme_system">Rendszer alapértelmezése</string>
     <string name="theme_light">Világos</string>
     <string name="theme_dark">Sötét</string>
+
+    <string name="settings_logout_title">Kijelentkezel?</string>
 </resources>

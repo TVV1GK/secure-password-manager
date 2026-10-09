@@ -65,6 +65,7 @@ sealed interface SettingsDialog {
     data object ChooseAutoLock : SettingsDialog
     data object ChooseTheme : SettingsDialog
     data object ChooseLanguage : SettingsDialog
+    data object ConfirmLogout : SettingsDialog
 }
 
 @HiltViewModel
@@ -256,6 +257,11 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun lockNow() = keyHolder.lock()
+
+    fun logout() {
+        _dialog.value = null
+        busy { authRepository.logout() }
+    }
 
     private fun busy(block: suspend () -> Unit) {
         if (_busy.value) return

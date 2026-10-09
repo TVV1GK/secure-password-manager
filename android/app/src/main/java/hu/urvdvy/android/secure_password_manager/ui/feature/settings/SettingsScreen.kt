@@ -17,6 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -194,6 +195,13 @@ fun SettingsScreen(
             onSelect = viewModel::setLanguage,
             onDismiss = viewModel::dismissDialog,
         )
+
+        SettingsDialog.ConfirmLogout -> ConfirmDialog(
+            title = stringResource(R.string.settings_logout_title),
+            confirm = stringResource(R.string.action_logout),
+            onConfirm = viewModel::logout,
+            onDismiss = viewModel::dismissDialog,
+        )
     }
 }
 
@@ -325,6 +333,26 @@ private fun SettingsScreenContent(
                 value = stringResource(themeMode.label()),
                 onClick = { onShowDialog(SettingsDialog.ChooseTheme) },
             )
+
+            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+            ListItem(
+                modifier = Modifier.clickable(enabled = !busy) {
+                    onShowDialog(SettingsDialog.ConfirmLogout)
+                },
+                leadingContent = {
+                    Icon(
+                        painterResource(R.drawable.ic_logout),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error
+                    )
+                },
+                headlineContent = {
+                    Text(
+                        stringResource(R.string.action_logout),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                },
+            )
         }
     }
 }
@@ -415,7 +443,7 @@ private fun <T> ChoiceDialog(
 @Composable
 private fun ConfirmDialog(
     title: String,
-    body: String,
+    body: String? = null,
     confirm: String,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
@@ -423,7 +451,7 @@ private fun ConfirmDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
-        text = { Text(body) },
+        text = { body?.let { b -> Text(b) } },
         confirmButton = { TextButton(onClick = onConfirm) { Text(confirm) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
