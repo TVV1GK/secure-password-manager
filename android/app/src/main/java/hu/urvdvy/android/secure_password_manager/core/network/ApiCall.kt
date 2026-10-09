@@ -49,7 +49,7 @@ class ApiCall @Inject constructor(
         try {
             request().let { response ->
                 if (response.isSuccessful) {
-                    @Suppress("UNCHECKED_CAST")
+                    @Suppress("Unchecked_Cast")
                     (response.body() ?: Unit) as T
                 } else {
                     throw AppException.Api(response.code(), parseError(response))

@@ -109,7 +109,7 @@ class BiometricKeyManager @Inject constructor(
                                     KeyProperties.AUTH_BIOMETRIC_STRONG
                                 )
                             } else {
-                                @Suppress("DEPRECATION")
+                                @Suppress("Deprecation")
                                 setUserAuthenticationValidityDurationSeconds(-1)
                             }
                         }

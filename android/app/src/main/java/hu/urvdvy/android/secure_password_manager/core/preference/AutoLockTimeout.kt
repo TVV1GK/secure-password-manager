@@ -1,6 +1,5 @@
 package hu.urvdvy.android.secure_password_manager.core.preference;
 
-@Suppress("UNUSED")
 enum class AutoLockTimeout(val minutes: Int) {
     ONE_MINUTE(1),
     TWO_MINUTES(2),
