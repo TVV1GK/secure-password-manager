@@ -51,6 +51,8 @@ import com.google.zxing.qrcode.QRCodeWriter
 import hu.urvdvy.android.secure_password_manager.R
 import hu.urvdvy.android.secure_password_manager.api.twofactor.TwoFactorSettingsDto
 import hu.urvdvy.android.secure_password_manager.core.preference.AutoLockTimeout
+import hu.urvdvy.android.secure_password_manager.core.preference.Language
+import hu.urvdvy.android.secure_password_manager.core.preference.ThemeMode
 import hu.urvdvy.android.secure_password_manager.core.session.SecondFactorChallenge
 import hu.urvdvy.android.secure_password_manager.ui.common.CodeField
 import hu.urvdvy.android.secure_password_manager.ui.common.ErrorText
@@ -69,6 +71,7 @@ fun SettingsScreen(
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     val biometricEnabled by viewModel.biometricEnabled.collectAsStateWithLifecycle()
     val autoLock by viewModel.autoLockTimeout.collectAsStateWithLifecycle()
+    val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
 
     MessageEffect(viewModel, snackbarHostState)
 
@@ -84,6 +87,8 @@ fun SettingsScreen(
         biometricAvailable = viewModel.biometricAvailable,
         biometricEnabled = biometricEnabled,
         autoLockTimeout = autoLock,
+        themeMode = themeMode,
+        language = viewModel.language,
         onLoadTwoFactor = viewModel::loadTwoFactor,
         onTotpToggle = viewModel::onTotpToggle,
         onEmailToggle = viewModel::onEmailToggle,
@@ -171,6 +176,24 @@ fun SettingsScreen(
             onSelect = viewModel::setAutoLockTimeout,
             onDismiss = viewModel::dismissDialog,
         )
+
+        SettingsDialog.ChooseTheme -> ChoiceDialog(
+            title = stringResource(R.string.settings_theme),
+            options = ThemeMode.entries,
+            selected = themeMode,
+            label = { option -> stringResource(option.label()) },
+            onSelect = viewModel::setThemeMode,
+            onDismiss = viewModel::dismissDialog,
+        )
+
+        SettingsDialog.ChooseLanguage -> ChoiceDialog(
+            title = stringResource(R.string.settings_language),
+            options = Language.entries,
+            selected = viewModel.language,
+            label = { option -> stringResource(option.label()) },
+            onSelect = viewModel::setLanguage,
+            onDismiss = viewModel::dismissDialog,
+        )
     }
 }
 
@@ -183,6 +206,8 @@ private fun SettingsScreenContent(
     biometricAvailable: Boolean,
     biometricEnabled: Boolean,
     autoLockTimeout: AutoLockTimeout,
+    themeMode: ThemeMode,
+    language: Language,
     onLoadTwoFactor: () -> Unit,
     onTotpToggle: (Boolean) -> Unit,
     onEmailToggle: (Boolean) -> Unit,
@@ -287,6 +312,18 @@ private fun SettingsScreenContent(
                     )
                 },
                 headlineContent = { Text(stringResource(R.string.settings_lock_now)) },
+            )
+
+            SectionHeader(stringResource(R.string.settings_appearance))
+            ChoiceRow(
+                title = stringResource(R.string.settings_language),
+                value = stringResource(language.label()),
+                onClick = { onShowDialog(SettingsDialog.ChooseLanguage) },
+            )
+            ChoiceRow(
+                title = stringResource(R.string.settings_theme),
+                value = stringResource(themeMode.label()),
+                onClick = { onShowDialog(SettingsDialog.ChooseTheme) },
             )
         }
     }
@@ -570,6 +607,18 @@ private fun qrCode(content: String, size: Int = 512): Bitmap {
     return Bitmap.createBitmap(pixels, size, size, Bitmap.Config.ARGB_8888)
 }
 
+private fun Language.label(): Int = when (this) {
+    Language.SYSTEM -> R.string.language_system
+    Language.ENGLISH -> R.string.language_english
+    Language.HUNGARIAN -> R.string.language_hungarian
+}
+
+private fun ThemeMode.label(): Int = when (this) {
+    ThemeMode.SYSTEM -> R.string.theme_system
+    ThemeMode.LIGHT -> R.string.theme_light
+    ThemeMode.DARK -> R.string.theme_dark
+}
+
 @Composable
 private fun PreviewSettingsScreen(
     twoFactor: TwoFactorState = TwoFactorState.Loaded(
@@ -584,6 +633,8 @@ private fun PreviewSettingsScreen(
     biometricAvailable: Boolean = true,
     biometricEnabled: Boolean = false,
     autoLockTimeout: AutoLockTimeout = AutoLockTimeout.DEFAULT,
+    themeMode: ThemeMode = ThemeMode.SYSTEM,
+    language: Language = Language.SYSTEM,
 ) {
     SecurePasswordManagerTheme(dynamicColor = false) {
         SettingsScreenContent(
@@ -593,6 +644,8 @@ private fun PreviewSettingsScreen(
             biometricAvailable = biometricAvailable,
             biometricEnabled = biometricEnabled,
             autoLockTimeout = autoLockTimeout,
+            themeMode = themeMode,
+            language = language,
             onLoadTwoFactor = {},
             onTotpToggle = {},
             onEmailToggle = {},

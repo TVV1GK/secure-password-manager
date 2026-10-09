@@ -9,6 +9,8 @@ import hu.urvdvy.android.secure_password_manager.api.twofactor.TotpEnrollmentRes
 import hu.urvdvy.android.secure_password_manager.api.twofactor.TwoFactorRepository
 import hu.urvdvy.android.secure_password_manager.api.twofactor.TwoFactorSettingsDto
 import hu.urvdvy.android.secure_password_manager.core.preference.AutoLockTimeout
+import hu.urvdvy.android.secure_password_manager.core.preference.Language
+import hu.urvdvy.android.secure_password_manager.core.preference.ThemeMode
 import hu.urvdvy.android.secure_password_manager.core.security.BiometricKeyManager
 import hu.urvdvy.android.secure_password_manager.core.security.SensitiveClipboard
 import hu.urvdvy.android.secure_password_manager.core.security.VaultKeyHolder
@@ -61,6 +63,8 @@ sealed interface SettingsDialog {
     data class ConfirmDisable(val method: SecondFactorChallenge.Method) : SettingsDialog
     data object ConfirmRegenerate : SettingsDialog
     data object ChooseAutoLock : SettingsDialog
+    data object ChooseTheme : SettingsDialog
+    data object ChooseLanguage : SettingsDialog
 }
 
 @HiltViewModel
@@ -82,6 +86,9 @@ class SettingsViewModel @Inject constructor(
     val biometricAvailable: Boolean = biometricKeyManager.isAvailable()
     val biometricEnabled: StateFlow<Boolean> = biometricKeyManager.isEnabled
     val autoLockTimeout: StateFlow<AutoLockTimeout> = settingsStore.autoLockTimeout
+
+    val themeMode: StateFlow<ThemeMode> = settingsStore.themeMode
+    val language: Language = Language.current()
 
     private val _twoFactor = MutableStateFlow<TwoFactorState>(TwoFactorState.Loading)
     val twoFactor: StateFlow<TwoFactorState> = _twoFactor.asStateFlow()
@@ -232,6 +239,16 @@ class SettingsViewModel @Inject constructor(
         _dialog.value = null
     }
 
+    fun setLanguage(language: Language) {
+        _dialog.value = null
+        language.apply()
+    }
+
+    fun setThemeMode(mode: ThemeMode) {
+        _dialog.value = null
+        settingsStore.setThemeMode(mode)
+        mode.apply()
+    }
 
     fun setAutoLockTimeout(timeout: AutoLockTimeout) {
         _dialog.value = null

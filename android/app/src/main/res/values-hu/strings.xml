@@ -118,4 +118,12 @@
         <item quantity="other">%d perc inaktivitás után</item>
     </plurals>
     <string name="settings_lock_now">Zárolás most</string>
+
+    <string name="settings_appearance">Megjelenés</string>
+    <string name="settings_language">Nyelv</string>
+    <string name="language_system">Rendszer alapértelmezése</string>
+    <string name="settings_theme">Téma</string>
+    <string name="theme_system">Rendszer alapértelmezése</string>
+    <string name="theme_light">Világos</string>
+    <string name="theme_dark">Sötét</string>
 </resources>
