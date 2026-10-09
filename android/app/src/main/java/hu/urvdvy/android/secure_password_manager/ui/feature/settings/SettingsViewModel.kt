@@ -8,10 +8,14 @@ import hu.urvdvy.android.secure_password_manager.api.auth.AuthRepository
 import hu.urvdvy.android.secure_password_manager.api.twofactor.TotpEnrollmentResponse
 import hu.urvdvy.android.secure_password_manager.api.twofactor.TwoFactorRepository
 import hu.urvdvy.android.secure_password_manager.api.twofactor.TwoFactorSettingsDto
+import hu.urvdvy.android.secure_password_manager.core.preference.AutoLockTimeout
+import hu.urvdvy.android.secure_password_manager.core.security.BiometricKeyManager
 import hu.urvdvy.android.secure_password_manager.core.security.SensitiveClipboard
+import hu.urvdvy.android.secure_password_manager.core.security.VaultKeyHolder
 import hu.urvdvy.android.secure_password_manager.core.session.SecondFactorChallenge
 import hu.urvdvy.android.secure_password_manager.core.session.SessionManager
 import hu.urvdvy.android.secure_password_manager.core.session.SessionState
+import hu.urvdvy.android.secure_password_manager.core.storage.SettingsStore
 import hu.urvdvy.android.secure_password_manager.ui.common.UiText
 import hu.urvdvy.android.secure_password_manager.ui.common.toUiText
 import kotlinx.coroutines.channels.Channel
@@ -25,6 +29,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import javax.crypto.Cipher
 import javax.inject.Inject
 
 sealed interface TwoFactorState {
@@ -55,6 +60,7 @@ sealed interface SettingsDialog {
     data class RecoveryCodes(val codes: List<String>) : SettingsDialog
     data class ConfirmDisable(val method: SecondFactorChallenge.Method) : SettingsDialog
     data object ConfirmRegenerate : SettingsDialog
+    data object ChooseAutoLock : SettingsDialog
 }
 
 @HiltViewModel
@@ -62,12 +68,20 @@ class SettingsViewModel @Inject constructor(
     sessionManager: SessionManager,
     private val twoFactorRepository: TwoFactorRepository,
     private val authRepository: AuthRepository,
+    private val settingsStore: SettingsStore,
+    private val biometricKeyManager: BiometricKeyManager,
+    private val keyHolder: VaultKeyHolder,
     private val clipboard: SensitiveClipboard,
 ) : ViewModel() {
 
     val email: StateFlow<String> = sessionManager.state
         .map { state -> (state as? SessionState.SignedIn)?.email.orEmpty() }
         .stateIn(viewModelScope, SharingStarted.Eagerly, "")
+
+
+    val biometricAvailable: Boolean = biometricKeyManager.isAvailable()
+    val biometricEnabled: StateFlow<Boolean> = biometricKeyManager.isEnabled
+    val autoLockTimeout: StateFlow<AutoLockTimeout> = settingsStore.autoLockTimeout
 
     private val _twoFactor = MutableStateFlow<TwoFactorState>(TwoFactorState.Loading)
     val twoFactor: StateFlow<TwoFactorState> = _twoFactor.asStateFlow()
@@ -196,9 +210,35 @@ class SettingsViewModel @Inject constructor(
 
     fun copySecret(label: String, value: String) = clipboard.copy(label, value)
 
+    fun biometricEnrollmentCipher(): Cipher? = biometricKeyManager.createEnrollmentCipher()
+
+    fun completeBiometricEnrollment(cipher: Cipher) {
+        val enrolled = keyHolder.withKey { key ->
+            biometricKeyManager.completeEnrollment(cipher, key)
+        } ?: false
+        if (!enrolled) {
+            biometricKeyManager.disable()
+            _messages.trySend(UiText.Resource(R.string.error_biometric_unavailable))
+        }
+    }
+
+    fun disableBiometrics() = biometricKeyManager.disable()
+
+    fun showDialog(dialog: SettingsDialog) {
+        _dialog.value = dialog
+    }
+
     fun dismissDialog() {
         _dialog.value = null
     }
+
+
+    fun setAutoLockTimeout(timeout: AutoLockTimeout) {
+        _dialog.value = null
+        settingsStore.setAutoLockTimeout(timeout)
+    }
+
+    fun lockNow() = keyHolder.lock()
 
     private fun busy(block: suspend () -> Unit) {
         if (_busy.value) return

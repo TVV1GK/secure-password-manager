@@ -108,4 +108,14 @@
     <string name="recovery_codes_copy">Copy all</string>
     <string name="recovery_codes_clipboard_label">Recovery codes</string>
     <string name="recovery_codes_done">I saved the codes</string>
+
+    <string name="settings_security">Security</string>
+    <string name="settings_biometric">Biometric unlock</string>
+    <string name="settings_biometric_unavailable">No strong biometrics are set up on this device</string>
+    <string name="settings_auto_lock">Auto-lock</string>
+    <plurals name="auto_lock_minutes">
+        <item quantity="one">After %d minute of inactivity</item>
+        <item quantity="other">After %d minutes of inactivity</item>
+    </plurals>
+    <string name="settings_lock_now">Lock now</string>
 </resources>

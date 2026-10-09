@@ -108,4 +108,14 @@
     <string name="recovery_codes_copy">Összes másolása</string>
     <string name="recovery_codes_clipboard_label">Helyreállító kódok</string>
     <string name="recovery_codes_done">Elmentettem a kódokat</string>
+
+    <string name="settings_security">Biztonság</string>
+    <string name="settings_biometric">Biometrikus feloldás</string>
+    <string name="settings_biometric_unavailable">Ezen az eszközön nincs beállítva erős biometrikus azonosítás</string>
+    <string name="settings_auto_lock">Automatikus zárolás</string>
+    <plurals name="auto_lock_minutes">
+        <item quantity="one">%d perc inaktivitás után</item>
+        <item quantity="other">%d perc inaktivitás után</item>
+    </plurals>
+    <string name="settings_lock_now">Zárolás most</string>
 </resources>

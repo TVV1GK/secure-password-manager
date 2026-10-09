@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -21,6 +22,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -48,10 +50,12 @@ import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
 import hu.urvdvy.android.secure_password_manager.R
 import hu.urvdvy.android.secure_password_manager.api.twofactor.TwoFactorSettingsDto
+import hu.urvdvy.android.secure_password_manager.core.preference.AutoLockTimeout
 import hu.urvdvy.android.secure_password_manager.core.session.SecondFactorChallenge
 import hu.urvdvy.android.secure_password_manager.ui.common.CodeField
 import hu.urvdvy.android.secure_password_manager.ui.common.ErrorText
 import hu.urvdvy.android.secure_password_manager.ui.common.UiText
+import hu.urvdvy.android.secure_password_manager.ui.common.rememberBiometricPromptLauncher
 import hu.urvdvy.android.secure_password_manager.ui.theme.SecurePasswordManagerTheme
 
 @Composable
@@ -63,17 +67,44 @@ fun SettingsScreen(
     val twoFactor by viewModel.twoFactor.collectAsStateWithLifecycle()
     val dialog by viewModel.dialog.collectAsStateWithLifecycle()
     val busy by viewModel.busy.collectAsStateWithLifecycle()
+    val biometricEnabled by viewModel.biometricEnabled.collectAsStateWithLifecycle()
+    val autoLock by viewModel.autoLockTimeout.collectAsStateWithLifecycle()
 
     MessageEffect(viewModel, snackbarHostState)
+
+    val launcher = rememberBiometricPromptLauncher()
+    val promptTitle = stringResource(R.string.biometric_enable_title)
+    val promptSubtitle = stringResource(R.string.biometric_enable_subtitle)
+    val promptNegative = stringResource(R.string.action_cancel)
 
     SettingsScreenContent(
         email = email,
         twoFactor = twoFactor,
         busy = busy,
+        biometricAvailable = viewModel.biometricAvailable,
+        biometricEnabled = biometricEnabled,
+        autoLockTimeout = autoLock,
         onLoadTwoFactor = viewModel::loadTwoFactor,
         onTotpToggle = viewModel::onTotpToggle,
         onEmailToggle = viewModel::onEmailToggle,
         onRequestRegenerate = viewModel::requestRegenerate,
+        onBiometricToggle = { enable ->
+            if (enable) {
+                viewModel.biometricEnrollmentCipher()?.let { cipher ->
+                    launcher.authenticate(
+                        promptTitle,
+                        promptSubtitle,
+                        promptNegative,
+                        cipher,
+                        onSuccess = viewModel::completeBiometricEnrollment,
+                    )
+                }
+            } else {
+                viewModel.disableBiometrics()
+            }
+        },
+        onShowDialog = viewModel::showDialog,
+        onLockNow = viewModel::lockNow,
     )
 
     when (val current = dialog) {
@@ -125,6 +156,21 @@ fun SettingsScreen(
             onConfirm = viewModel::confirmRegenerate,
             onDismiss = viewModel::dismissDialog,
         )
+
+        SettingsDialog.ChooseAutoLock -> ChoiceDialog(
+            title = stringResource(R.string.settings_auto_lock),
+            options = AutoLockTimeout.entries,
+            selected = autoLock,
+            label = { option ->
+                pluralStringResource(
+                    R.plurals.auto_lock_minutes,
+                    option.minutes,
+                    option.minutes
+                )
+            },
+            onSelect = viewModel::setAutoLockTimeout,
+            onDismiss = viewModel::dismissDialog,
+        )
     }
 }
 
@@ -134,10 +180,16 @@ private fun SettingsScreenContent(
     email: String,
     twoFactor: TwoFactorState,
     busy: Boolean,
+    biometricAvailable: Boolean,
+    biometricEnabled: Boolean,
+    autoLockTimeout: AutoLockTimeout,
     onLoadTwoFactor: () -> Unit,
     onTotpToggle: (Boolean) -> Unit,
     onEmailToggle: (Boolean) -> Unit,
     onRequestRegenerate: () -> Unit,
+    onBiometricToggle: (Boolean) -> Unit,
+    onShowDialog: (SettingsDialog) -> Unit,
+    onLockNow: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
@@ -208,6 +260,34 @@ private fun SettingsScreenContent(
                     )
                 }
             }
+
+            SectionHeader(stringResource(R.string.settings_security))
+            SwitchRow(
+                title = stringResource(R.string.settings_biometric),
+                supporting = if (biometricAvailable) null else stringResource(R.string.settings_biometric_unavailable),
+                checked = biometricEnabled,
+                enabled = biometricAvailable || biometricEnabled,
+                onCheckedChange = onBiometricToggle,
+            )
+            ChoiceRow(
+                title = stringResource(R.string.settings_auto_lock),
+                value = pluralStringResource(
+                    R.plurals.auto_lock_minutes,
+                    autoLockTimeout.minutes,
+                    autoLockTimeout.minutes
+                ),
+                onClick = { onShowDialog(SettingsDialog.ChooseAutoLock) },
+            )
+            ListItem(
+                modifier = Modifier.clickable(onClick = onLockNow),
+                leadingContent = {
+                    Icon(
+                        painterResource(R.drawable.ic_lock),
+                        contentDescription = null
+                    )
+                },
+                headlineContent = { Text(stringResource(R.string.settings_lock_now)) },
+            )
         }
     }
 }
@@ -248,6 +328,50 @@ private fun SwitchRow(
         headlineContent = { Text(title) },
         supportingContent = supporting?.let { text -> { Text(text) } },
         trailingContent = { Switch(checked = checked, onCheckedChange = null, enabled = enabled) },
+    )
+}
+
+@Composable
+private fun ChoiceRow(title: String, value: String, onClick: () -> Unit) {
+    ListItem(
+        modifier = Modifier.clickable(onClick = onClick),
+        headlineContent = { Text(title) },
+        supportingContent = { Text(value) },
+    )
+}
+
+@Composable
+private fun <T> ChoiceDialog(
+    title: String,
+    options: List<T>,
+    selected: T,
+    label: @Composable (T) -> String,
+    onSelect: (T) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column {
+                options.forEach { option ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .selectable(
+                                selected = option == selected,
+                                role = Role.RadioButton
+                            ) { onSelect(option) }
+                            .padding(vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = option == selected, onClick = null)
+                        Text(label(option), modifier = Modifier.padding(start = 16.dp))
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }
 
@@ -457,16 +581,25 @@ private fun PreviewSettingsScreen(
         )
     ),
     busy: Boolean = false,
+    biometricAvailable: Boolean = true,
+    biometricEnabled: Boolean = false,
+    autoLockTimeout: AutoLockTimeout = AutoLockTimeout.DEFAULT,
 ) {
     SecurePasswordManagerTheme(dynamicColor = false) {
         SettingsScreenContent(
             email = "preview@example.com",
             twoFactor = twoFactor,
             busy = busy,
+            biometricAvailable = biometricAvailable,
+            biometricEnabled = biometricEnabled,
+            autoLockTimeout = autoLockTimeout,
             onLoadTwoFactor = {},
             onTotpToggle = {},
             onEmailToggle = {},
             onRequestRegenerate = {},
+            onBiometricToggle = {},
+            onShowDialog = {},
+            onLockNow = {},
         )
     }
 }
@@ -496,3 +629,12 @@ private fun SettingsTwoFactorTwoFactorOnPreview() = PreviewSettingsScreen()
 @Composable
 private fun SettingsInProgressPreview() =
     PreviewSettingsScreen(busy = true)
+
+@Preview(name = "On", group = "Settings - Biometric", showBackground = true)
+@Composable
+private fun SettingsBiometricOnPreview() = PreviewSettingsScreen(biometricEnabled = true)
+
+@Preview(name = "Unavailable", group = "Settings - Biometric", showBackground = true)
+@Composable
+private fun SettingsBiometricUnavailablePreview() =
+    PreviewSettingsScreen(biometricAvailable = false)
