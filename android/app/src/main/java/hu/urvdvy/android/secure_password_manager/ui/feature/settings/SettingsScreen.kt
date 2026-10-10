@@ -73,6 +73,7 @@ fun SettingsScreen(
     val biometricEnabled by viewModel.biometricEnabled.collectAsStateWithLifecycle()
     val autoLock by viewModel.autoLockTimeout.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+    val pendingChanges by viewModel.pendingChanges.collectAsStateWithLifecycle()
 
     MessageEffect(viewModel, snackbarHostState)
 
@@ -198,6 +199,15 @@ fun SettingsScreen(
 
         SettingsDialog.ConfirmLogout -> ConfirmDialog(
             title = stringResource(R.string.settings_logout_title),
+            body = if (pendingChanges > 0) {
+                pluralStringResource(
+                    R.plurals.settings_logout_pending,
+                    pendingChanges,
+                    pendingChanges
+                )
+            } else {
+                null
+            },
             confirm = stringResource(R.string.action_logout),
             onConfirm = viewModel::logout,
             onDismiss = viewModel::dismissDialog,

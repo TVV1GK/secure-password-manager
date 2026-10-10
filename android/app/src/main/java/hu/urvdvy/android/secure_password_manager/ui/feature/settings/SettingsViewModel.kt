@@ -8,6 +8,8 @@ import hu.urvdvy.android.secure_password_manager.api.auth.AuthRepository
 import hu.urvdvy.android.secure_password_manager.api.twofactor.TotpEnrollmentResponse
 import hu.urvdvy.android.secure_password_manager.api.twofactor.TwoFactorRepository
 import hu.urvdvy.android.secure_password_manager.api.twofactor.TwoFactorSettingsDto
+import hu.urvdvy.android.secure_password_manager.api.vault.VaultItem
+import hu.urvdvy.android.secure_password_manager.api.vault.VaultRepository
 import hu.urvdvy.android.secure_password_manager.core.preference.AutoLockTimeout
 import hu.urvdvy.android.secure_password_manager.core.preference.Language
 import hu.urvdvy.android.secure_password_manager.core.preference.ThemeMode
@@ -71,6 +73,7 @@ sealed interface SettingsDialog {
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     sessionManager: SessionManager,
+    vaultRepository: VaultRepository,
     private val twoFactorRepository: TwoFactorRepository,
     private val authRepository: AuthRepository,
     private val settingsStore: SettingsStore,
@@ -83,6 +86,9 @@ class SettingsViewModel @Inject constructor(
         .map { state -> (state as? SessionState.SignedIn)?.email.orEmpty() }
         .stateIn(viewModelScope, SharingStarted.Eagerly, "")
 
+    val pendingChanges: StateFlow<Int> = vaultRepository.items
+        .map { items -> items.count(VaultItem::pendingSync) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
     val biometricAvailable: Boolean = biometricKeyManager.isAvailable()
     val biometricEnabled: StateFlow<Boolean> = biometricKeyManager.isEnabled

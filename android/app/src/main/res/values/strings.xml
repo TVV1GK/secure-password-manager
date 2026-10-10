@@ -78,6 +78,8 @@
     <string name="nav_add">Add</string>
     <string name="nav_settings">Settings</string>
 
+    <string name="vault_conflict_copy_name">%1$s (conflict)</string>
+
     <string name="settings_profile">Profile</string>
 
     <string name="settings_two_factor">Two-factor authentication</string>
@@ -130,4 +132,8 @@
     <string name="theme_dark">Dark</string>
 
     <string name="settings_logout_title">Log out?</string>
+    <plurals name="settings_logout_pending">
+        <item quantity="one">%d change has not been synced yet and will be lost.</item>
+        <item quantity="other">%d changes have not been synced yet and will be lost.</item>
+    </plurals>
 </resources>

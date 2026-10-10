@@ -78,6 +78,8 @@
     <string name="nav_add">Új</string>
     <string name="nav_settings">Beállítások</string>
 
+    <string name="vault_conflict_copy_name">%1$s (ütközés)</string>
+
     <string name="settings_profile">Fiók</string>
 
     <string name="settings_two_factor">Kétlépcsős azonosítás</string>
@@ -128,4 +130,8 @@
     <string name="theme_dark">Sötét</string>
 
     <string name="settings_logout_title">Kijelentkezel?</string>
+    <plurals name="settings_logout_pending">
+        <item quantity="one">%d módosítás még nincs szinkronizálva, és el fog veszni.</item>
+        <item quantity="other">%d módosítás még nincs szinkronizálva, és el fog veszni.</item>
+    </plurals>
 </resources>
