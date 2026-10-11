@@ -114,6 +114,7 @@ dependencies {
 
     implementation(libs.bouncycastle.bcprov)
     implementation(libs.bouncycastle.bcpg)
+    implementation(libs.java.otp)
 
     implementation(libs.zxing.core)
 

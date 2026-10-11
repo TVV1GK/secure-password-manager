@@ -7,11 +7,13 @@
     <string name="action_cancel">Cancel</string>
     <string name="action_copy">Copy</string>
     <string name="action_retry">Retry</string>
+    <string name="action_back">Back</string>
     <string name="action_edit">Edit</string>
     <string name="action_remove">Remove</string>
     <string name="action_show_password">Show password</string>
     <string name="action_hide_password">Hide password</string>
     <string name="action_clear">Clear</string>
+    <string name="action_copied">%1$s copied</string>
     <string name="action_logout">Log out</string>
 
     <string name="error_generic">Something went wrong. Please try again.</string>
@@ -101,6 +103,20 @@
         <item quantity="other">%d changes are waiting to sync.</item>
     </plurals>
     <string name="vault_conflict_copy_name">%1$s (conflict)</string>
+
+    <string name="detail_username">Email or username</string>
+    <string name="detail_password">Password</string>
+    <string name="detail_totp">One-time code</string>
+    <plurals name="detail_totp_expires">
+        <item quantity="one">Expires in %d second</item>
+        <item quantity="other">Expires in %d seconds</item>
+    </plurals>
+    <string name="detail_websites">Websites</string>
+    <string name="detail_url">Website</string>
+    <string name="detail_open">Open website</string>
+    <string name="detail_created">Created %1$s</string>
+    <string name="detail_updated">Last modified %1$s</string>
+    <string name="detail_not_found">This item no longer exists.</string>
 
     <string name="settings_profile">Profile</string>
 

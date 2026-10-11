@@ -7,11 +7,13 @@
     <string name="action_cancel">Mégse</string>
     <string name="action_copy">Másolás</string>
     <string name="action_retry">Újra</string>
+    <string name="action_back">Vissza</string>
     <string name="action_edit">Szerkesztés</string>
     <string name="action_remove">Eltávolítás</string>
     <string name="action_show_password">Jelszó megjelenítése</string>
     <string name="action_hide_password">Jelszó elrejtése</string>
     <string name="action_clear">Törlés</string>
+    <string name="action_copied">%1$s kimásolva</string>
     <string name="action_logout">Kijelentkezés</string>
 
     <string name="error_generic">Hiba történt. Kérlek, próbáld újra.</string>
@@ -101,6 +103,21 @@
         <item quantity="other">%d módosítás szinkronizálásra vár.</item>
     </plurals>
     <string name="vault_conflict_copy_name">%1$s (ütközés)</string>
+
+
+    <string name="detail_username">E-mail-cím vagy felhasználónév</string>
+    <string name="detail_password">Jelszó</string>
+    <string name="detail_totp">Egyszer használatos kód</string>
+    <plurals name="detail_totp_expires">
+        <item quantity="one">%d másodperc múlva lejár</item>
+        <item quantity="other">%d másodperc múlva lejár</item>
+    </plurals>
+    <string name="detail_websites">Weboldalak</string>
+    <string name="detail_url">Weboldal</string>
+    <string name="detail_open">Weboldal megnyitása</string>
+    <string name="detail_created">Létrehozva: %1$s</string>
+    <string name="detail_updated">Utoljára módosítva: %1$s</string>
+    <string name="detail_not_found">Ez az elem már nem létezik.</string>
 
     <string name="settings_profile">Fiók</string>
 
