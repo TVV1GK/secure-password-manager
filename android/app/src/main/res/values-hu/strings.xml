@@ -5,6 +5,7 @@
     <string name="session_restoring">Munkamenet visszaállítása…</string>
 
     <string name="action_cancel">Mégse</string>
+    <string name="action_save">Mentés</string>
     <string name="action_copy">Másolás</string>
     <string name="action_retry">Újra</string>
     <string name="action_back">Vissza</string>
@@ -106,6 +107,26 @@
     </plurals>
     <string name="vault_conflict_copy_name">%1$s (ütközés)</string>
 
+    <string name="editor_add_title">Új elem</string>
+    <string name="editor_edit_title">Elem szerkesztése</string>
+    <string name="field_name">Név</string>
+    <string name="field_username">E-mail-cím vagy felhasználónév</string>
+    <string name="field_password">Jelszó</string>
+    <string name="field_url">Weboldal</string>
+    <string name="field_totp">Hitelesítő kulcs (nem kötelező)</string>
+    <string name="editor_websites">Weboldalak</string>
+    <string name="editor_totp_invalid">Ez nem érvényes hitelesítő kulcs.</string>
+    <string name="editor_name_required">Adj nevet az elemnek.</string>
+    <string name="editor_add_url">Weboldal hozzáadása</string>
+    <string name="editor_remove_url">Weboldal eltávolítása</string>
+    <string name="editor_generate">Jelszó generálása</string>
+    <string name="editor_saved">Elem elmentve</string>
+
+    <string name="generator_title">Jelszó generálása</string>
+    <string name="generator_length">Hossz: %1$d</string>
+    <string name="generator_special">Speciális karakterek használata</string>
+    <string name="generator_regenerate">Új generálása</string>
+    <string name="generator_use">Jelszó használata</string>
 
     <string name="detail_username">E-mail-cím vagy felhasználónév</string>
     <string name="detail_password">Jelszó</string>

@@ -5,6 +5,7 @@
     <string name="session_restoring">Restoring your session…</string>
 
     <string name="action_cancel">Cancel</string>
+    <string name="action_save">Save</string>
     <string name="action_copy">Copy</string>
     <string name="action_retry">Retry</string>
     <string name="action_back">Back</string>
@@ -105,6 +106,27 @@
         <item quantity="other">%d changes are waiting to sync.</item>
     </plurals>
     <string name="vault_conflict_copy_name">%1$s (conflict)</string>
+
+    <string name="editor_add_title">New item</string>
+    <string name="editor_edit_title">Edit item</string>
+    <string name="field_name">Name</string>
+    <string name="field_username">Email or username</string>
+    <string name="field_password">Password</string>
+    <string name="field_url">Website</string>
+    <string name="field_totp">Authenticator key (optional)</string>
+    <string name="editor_websites">Websites</string>
+    <string name="editor_totp_invalid">This is not a valid authenticator key.</string>
+    <string name="editor_name_required">Give the item a name.</string>
+    <string name="editor_add_url">Add website</string>
+    <string name="editor_remove_url">Remove website</string>
+    <string name="editor_generate">Generate password</string>
+    <string name="editor_saved">Item saved</string>
+
+    <string name="generator_title">Generate password</string>
+    <string name="generator_length">Length: %1$d</string>
+    <string name="generator_special">Include special characters</string>
+    <string name="generator_regenerate">Regenerate</string>
+    <string name="generator_use">Use password</string>
 
     <string name="detail_username">Email or username</string>
     <string name="detail_password">Password</string>
