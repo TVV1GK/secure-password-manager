@@ -78,6 +78,8 @@
     <string name="biometric_unlock_title">Széf feloldása</string>
     <string name="biometric_unlock_subtitle">Igazold magad a széf megnyitásához</string>
     <string name="biometric_use_password">Mesterjelszó használata</string>
+    <string name="biometric_enable_title">Biometrikus feloldás bekapcsolása</string>
+    <string name="biometric_enable_subtitle">Igazold magad a biometrikus azonosítás összekapcsolásához</string>
 
     <string name="nav_vault">Széf</string>
     <string name="nav_add">Új</string>
