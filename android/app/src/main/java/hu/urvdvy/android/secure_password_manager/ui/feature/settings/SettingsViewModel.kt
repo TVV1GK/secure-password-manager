@@ -178,7 +178,10 @@ class SettingsViewModel @Inject constructor(
             viewModelScope.launch {
                 _dialog.value = runCatching {
                     authRepository.resendEmailCode(dialog.token)
-                    dialog.copy(inProgress = false, info = UiText.Resource(R.string.code_sent))
+                    dialog.copy(
+                        inProgress = false,
+                        info = UiText.Resource(R.string.code_sent, email)
+                    )
                 }.getOrElse { e ->
                     dialog.copy(inProgress = false, error = e.toUiText())
                 }

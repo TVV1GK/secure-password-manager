@@ -18,7 +18,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -451,11 +450,10 @@ private fun ItemDetailNotFoundPreview() = PreviewItemDetailScreen(item = null)
 @Preview(name = "Dialog", group = "Item detail - Delete", showBackground = true)
 @Composable
 private fun ItemDetailDeleteDialogPreview() = PreviewThemed {
-    Surface(modifier = Modifier.fillMaxSize()) {
-        DeleteItemDialog(
-            itemName = "Test Item",
-            onConfirm = {},
-            onDismiss = {},
-        )
-    }
+    PreviewItemDetailScreen()
+    DeleteItemDialog(
+        itemName = "Test Item",
+        onConfirm = {},
+        onDismiss = {},
+    )
 }

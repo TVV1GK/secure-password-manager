@@ -50,6 +50,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
 import hu.urvdvy.android.secure_password_manager.R
+import hu.urvdvy.android.secure_password_manager.api.twofactor.TotpEnrollmentResponse
 import hu.urvdvy.android.secure_password_manager.api.twofactor.TwoFactorSettingsDto
 import hu.urvdvy.android.secure_password_manager.core.preference.AutoLockTimeout
 import hu.urvdvy.android.secure_password_manager.core.preference.Language
@@ -498,9 +499,7 @@ private fun TotpEnrollmentDialog(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(secretLabel, style = MaterialTheme.typography.labelMedium)
                         Text(
-                            dialog.enrollment.secret
-                                .chunked(dialog.enrollment.digits / 2)
-                                .joinToString(" "),
+                            dialog.enrollment.secret,
                             fontFamily = FontFamily.Monospace
                         )
                     }
@@ -658,6 +657,11 @@ private fun ThemeMode.label(): Int = when (this) {
 }
 
 @Composable
+private fun PreviewThemed(content: @Composable () -> Unit) {
+    SecurePasswordManagerTheme(dynamicColor = false) { content() }
+}
+
+@Composable
 private fun PreviewSettingsScreen(
     twoFactor: TwoFactorState = TwoFactorState.Loaded(
         TwoFactorSettingsDto(
@@ -674,7 +678,7 @@ private fun PreviewSettingsScreen(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
     language: Language = Language.SYSTEM,
 ) {
-    SecurePasswordManagerTheme(dynamicColor = false) {
+    PreviewThemed {
         SettingsScreenContent(
             email = "preview@example.com",
             twoFactor = twoFactor,
@@ -718,8 +722,7 @@ private fun SettingsTwoFactorTwoFactorOnPreview() = PreviewSettingsScreen()
 
 @Preview(name = "In progress", group = "Settings - Two-factor", showBackground = true)
 @Composable
-private fun SettingsInProgressPreview() =
-    PreviewSettingsScreen(busy = true)
+private fun SettingsInProgressPreview() = PreviewSettingsScreen(busy = true)
 
 @Preview(name = "On", group = "Settings - Biometric", showBackground = true)
 @Composable
@@ -729,3 +732,248 @@ private fun SettingsBiometricOnPreview() = PreviewSettingsScreen(biometricEnable
 @Composable
 private fun SettingsBiometricUnavailablePreview() =
     PreviewSettingsScreen(biometricAvailable = false)
+
+private val previewTotpEnrollment = TotpEnrollmentResponse(
+    secret = "ABCDEFGHIJKLMNOP",
+    provisioningUri = "otpauth://totp/Secure%20Password%20Manager:preview@example.com" +
+            "?secret=ABCDEFGHIJKLMNOP&issuer=Secure%20Password%20Manager&algorithm=SHA1&digits=6&period=30",
+)
+
+private val previewRecoveryCodes = listOf(
+    "ABCD0000",
+    "ABCD0001",
+    "ABCD0002",
+    "ABCD0003",
+    "ABCD0004",
+    "ABCD0005",
+    "ABCD0006",
+    "ABCD0007",
+    "ABCD0008",
+    "ABCD0009",
+)
+
+@Preview(
+    name = "Two-factor disable",
+    group = "Settings - Confirmation dialog",
+    showBackground = true
+)
+@Composable
+private fun SettingsConfirmationDialogTwoFactorDisableBodyPreview() = PreviewThemed {
+    PreviewSettingsScreen()
+    ConfirmDialog(
+        title = stringResource(
+            R.string.two_factor_disable_title,
+            stringResource(R.string.two_factor_totp),
+        ),
+        body = stringResource(R.string.two_factor_disable_body),
+        confirm = stringResource(R.string.two_factor_disable_action),
+        onConfirm = {},
+        onDismiss = {},
+    )
+}
+
+@Preview(name = "Logout", group = "Settings - Confirmation dialog", showBackground = true)
+@Composable
+private fun SettingsConfirmationDialogLogoutPreview() = PreviewThemed {
+    PreviewSettingsScreen()
+    ConfirmDialog(
+        title = stringResource(R.string.settings_logout_title),
+        confirm = stringResource(R.string.action_logout),
+        onConfirm = {},
+        onDismiss = {},
+    )
+}
+
+@Preview(name = "Theme", group = "Settings - Choice dialog", showBackground = true)
+@Composable
+private fun SettingsChoiceDialogThemePreview() = PreviewThemed {
+    PreviewSettingsScreen()
+    ChoiceDialog(
+        title = stringResource(R.string.settings_theme),
+        options = ThemeMode.entries,
+        selected = ThemeMode.SYSTEM,
+        label = { option -> stringResource(option.label()) },
+        onSelect = {},
+        onDismiss = {},
+    )
+}
+
+@Preview(name = "Language", group = "Settings - Choice dialog", showBackground = true)
+@Composable
+private fun SettingsChoiceDialogLanguagePreview() = PreviewThemed {
+    PreviewSettingsScreen()
+    ChoiceDialog(
+        title = stringResource(R.string.settings_language),
+        options = Language.entries,
+        selected = Language.SYSTEM,
+        label = { option -> stringResource(option.label()) },
+        onSelect = {},
+        onDismiss = {},
+    )
+}
+
+@Preview(name = "Auto lock", group = "Settings - Choice dialog", showBackground = true)
+@Composable
+private fun SettingsChoiceDialogAutoLockPreview() = PreviewThemed {
+    PreviewSettingsScreen()
+    ChoiceDialog(
+        title = stringResource(R.string.settings_auto_lock),
+        options = AutoLockTimeout.entries,
+        selected = AutoLockTimeout.DEFAULT,
+        label = { option ->
+            pluralStringResource(R.plurals.auto_lock_minutes, option.minutes, option.minutes)
+        },
+        onSelect = {},
+        onDismiss = {},
+    )
+}
+
+@Preview(name = "Empty", group = "Settings - TOTP enrollment", showBackground = true)
+@Composable
+private fun SettingsTotpEnrollmentEmptyPreview() = PreviewThemed {
+    PreviewSettingsScreen()
+    TotpEnrollmentDialog(
+        dialog = SettingsDialog.TotpEnrollment(enrollment = previewTotpEnrollment),
+        onCodeChange = {},
+        onConfirm = {},
+        onCopySecret = { _, _ -> },
+        onDismiss = {},
+    )
+}
+
+@Preview(name = "Filled", group = "Settings - TOTP enrollment", showBackground = true)
+@Composable
+private fun SettingsTotpEnrollmentFilledPreview() = PreviewThemed {
+    PreviewSettingsScreen()
+    TotpEnrollmentDialog(
+        dialog = SettingsDialog.TotpEnrollment(enrollment = previewTotpEnrollment, code = "123456"),
+        onCodeChange = {},
+        onConfirm = {},
+        onCopySecret = { _, _ -> },
+        onDismiss = {},
+    )
+}
+
+@Preview(name = "Error", group = "Settings - TOTP enrollment", showBackground = true)
+@Composable
+private fun SettingsTotpEnrollmentErrorPreview() = PreviewThemed {
+    PreviewSettingsScreen()
+    TotpEnrollmentDialog(
+        dialog = SettingsDialog.TotpEnrollment(
+            enrollment = previewTotpEnrollment,
+            code = "123456",
+            error = UiText.Resource(R.string.error_generic),
+        ),
+        onCodeChange = {},
+        onConfirm = {},
+        onCopySecret = { _, _ -> },
+        onDismiss = {},
+    )
+}
+
+@Preview(name = "In progress", group = "Settings - TOTP enrollment", showBackground = true)
+@Composable
+private fun SettingsTotpEnrollmentInProgressPreview() = PreviewThemed {
+    PreviewSettingsScreen()
+    TotpEnrollmentDialog(
+        dialog = SettingsDialog.TotpEnrollment(
+            enrollment = previewTotpEnrollment,
+            code = "123456",
+            inProgress = true,
+        ),
+        onCodeChange = {},
+        onConfirm = {},
+        onCopySecret = { _, _ -> },
+        onDismiss = {},
+    )
+}
+
+@Preview(name = "Empty", group = "Settings - Email enrollment", showBackground = true)
+@Composable
+private fun SettingsEmailEnrollmentEmptyPreview() = PreviewThemed {
+    PreviewSettingsScreen()
+    EmailEnrollmentDialog(
+        dialog = SettingsDialog.EmailEnrollment(token = "preview-token"),
+        email = "preview@example.com",
+        onCodeChange = {},
+        onConfirm = {},
+        onResend = {},
+        onDismiss = {},
+    )
+}
+
+@Preview(name = "Code resent", group = "Settings - Email enrollment", showBackground = true)
+@Composable
+private fun SettingsEmailEnrollmentCodeResentPreview() = PreviewThemed {
+    PreviewSettingsScreen()
+    EmailEnrollmentDialog(
+        dialog = SettingsDialog.EmailEnrollment(
+            token = "preview-token",
+            code = "1234",
+            info = UiText.Resource(R.string.code_sent, "preview@example.com"),
+        ),
+        email = "preview@example.com",
+        onCodeChange = {},
+        onConfirm = {},
+        onResend = {},
+        onDismiss = {},
+    )
+}
+
+@Preview(name = "Error", group = "Settings - Email enrollment", showBackground = true)
+@Composable
+private fun SettingsEmailEnrollmentErrorPreview() = PreviewThemed {
+    PreviewSettingsScreen()
+    EmailEnrollmentDialog(
+        dialog = SettingsDialog.EmailEnrollment(
+            token = "preview-token",
+            code = "1234",
+            error = UiText.Resource(R.string.error_offline),
+        ),
+        email = "preview@example.com",
+        onCodeChange = {},
+        onConfirm = {},
+        onResend = {},
+        onDismiss = {},
+    )
+}
+
+@Preview(name = "In progress", group = "Settings - Email enrollment", showBackground = true)
+@Composable
+private fun SettingsEmailEnrollmentInProgressPreview() = PreviewThemed {
+    PreviewSettingsScreen()
+    EmailEnrollmentDialog(
+        dialog = SettingsDialog.EmailEnrollment(
+            token = "preview-token",
+            code = "123456",
+            inProgress = true,
+        ),
+        email = "preview@example.com",
+        onCodeChange = {},
+        onConfirm = {},
+        onResend = {},
+        onDismiss = {},
+    )
+}
+
+@Preview(name = "Even code count", group = "Settings - Recovery codes", showBackground = true)
+@Composable
+private fun SettingsRecoveryCodesEvenCodeCountPreview() = PreviewThemed {
+    PreviewSettingsScreen()
+    RecoveryCodesDialog(
+        codes = previewRecoveryCodes,
+        onCopy = { _, _ -> },
+        onDone = {},
+    )
+}
+
+@Preview(name = "Odd code count", group = "Settings - Recovery codes", showBackground = true)
+@Composable
+private fun SettingsRecoveryCodesOddCodeCountPreview() = PreviewThemed {
+    PreviewSettingsScreen()
+    RecoveryCodesDialog(
+        codes = previewRecoveryCodes.take(3),
+        onCopy = { _, _ -> },
+        onDone = {},
+    )
+}

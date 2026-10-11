@@ -461,10 +461,10 @@ private fun VaultSearchActivePreview() = PreviewVaultScreen(
 @Composable
 private fun VaultRefreshingPreview() = PreviewVaultScreen(state = previewState(isRefreshing = true))
 
-@Preview(name = "Remove confirmation dialog", group = "Vault", showBackground = true)
+@Preview(name = "Dialog", group = "Vault - Delete", showBackground = true)
 @Composable
-private fun VaultRemoveConfirmationDialogPreview() = PreviewVaultScreen(
-    pendingRemoval = previewItems[2]
+private fun VaultDeleteDialogPreview() = PreviewVaultScreen(
+    pendingRemoval = previewItems[0]
 )
 
 @Preview(name = "Offline", group = "Vault - Sync banner", showBackground = true)
