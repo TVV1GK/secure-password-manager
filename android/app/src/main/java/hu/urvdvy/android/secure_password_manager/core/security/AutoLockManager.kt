@@ -9,8 +9,6 @@ import hu.urvdvy.android.secure_password_manager.di.ApplicationScope
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
@@ -25,7 +23,7 @@ class AutoLockManager @Inject constructor(
 ) : DefaultLifecycleObserver {
 
     @Volatile
-    private var lastInteraction = SystemClock.elapsedRealtime()
+    private var backgroundedAt: Long? = null
 
     private val started = AtomicBoolean(false)
     private var watchdog: Job? = null
@@ -35,37 +33,35 @@ class AutoLockManager @Inject constructor(
             return
         }
         ProcessLifecycleOwner.get().lifecycle.addObserver(this)
+    }
 
-        scope.launch {
-            keyHolder.isUnlocked.collectLatest { unlocked ->
-                watchdog?.cancel()
-                if (unlocked) {
-                    onUserInteraction()
-                    watchdog = scope.launch {
-                        while (scope.isActive) {
-                            delay(CHECK_INTERVAL_MILLIS)
-                            lockIfIdle()
-                        }
-                    }
-                }
+    override fun onStop(owner: LifecycleOwner) {
+        backgroundedAt = SystemClock.elapsedRealtime()
+        watchdog?.cancel()
+        watchdog = scope.launch {
+            while (keyHolder.isUnlocked.value) {
+                delay(CHECK_INTERVAL)
+                lockIfExpired()
             }
         }
     }
 
-    fun onUserInteraction() {
-        lastInteraction = SystemClock.elapsedRealtime()
+    override fun onStart(owner: LifecycleOwner) {
+        watchdog?.cancel()
+        watchdog = null
+        lockIfExpired()
+        backgroundedAt = null
     }
 
-    override fun onStart(owner: LifecycleOwner) = lockIfIdle()
-
-    private fun lockIfIdle() {
-        val idleFor = SystemClock.elapsedRealtime() - lastInteraction
-        if (keyHolder.isUnlocked.value && idleFor >= settingsStore.autoLockTimeout.value.millis) {
+    private fun lockIfExpired() {
+        val since = backgroundedAt ?: return
+        val backgroundFor = SystemClock.elapsedRealtime() - since
+        if (keyHolder.isUnlocked.value && backgroundFor >= settingsStore.autoLockTimeout.value.millis) {
             keyHolder.lock()
         }
     }
 
     private companion object {
-        val CHECK_INTERVAL_MILLIS = 5.seconds
+        val CHECK_INTERVAL = 5.seconds
     }
 }
