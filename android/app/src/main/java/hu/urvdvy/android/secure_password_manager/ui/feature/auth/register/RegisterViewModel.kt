@@ -67,7 +67,11 @@ class RegisterViewModel @Inject constructor(
         } else {
             launchAction {
                 when (val outcome = authRepository.register(email, password)) {
-                    RegistrationOutcome.Registered -> authRepository.login(email, password)
+                    RegistrationOutcome.Registered -> {
+                        resetState()
+                        authRepository.login(email, password)
+                    }
+
                     is RegistrationOutcome.EmailVerificationRequired -> _state.update { uiState ->
                         uiState.copy(pending = outcome.pending, code = "")
                     }
@@ -82,11 +86,13 @@ class RegisterViewModel @Inject constructor(
         launchAction {
             authRepository.verifyEmailCode(pending.verificationToken, current.code)
             when (authRepository.completeRegistration(pending)) {
-                RegistrationOutcome.Registered ->
+                RegistrationOutcome.Registered -> {
+                    resetState()
                     authRepository.login(
                         current.email,
                         current.password
                     )
+                }
 
                 is RegistrationOutcome.EmailVerificationRequired -> Unit
             }
@@ -117,5 +123,9 @@ class RegisterViewModel @Inject constructor(
                 _state.update { uiState -> uiState.copy(inProgress = false, error = e.toUiText()) }
             }
         }
+    }
+
+    fun resetState() {
+        _state.value = RegisterUiState()
     }
 }

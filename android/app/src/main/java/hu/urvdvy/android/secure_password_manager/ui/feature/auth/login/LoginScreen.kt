@@ -32,7 +32,10 @@ fun LoginScreen(
     LoginScreenContent(
         state = state,
         endReason = endReason,
-        onCreateAccount = onCreateAccount,
+        onCreateAccount = {
+            viewModel.resetState()
+            onCreateAccount()
+        },
         onEmailChange = viewModel::onEmailChange,
         onPasswordChange = viewModel::onPasswordChange,
         onLogin = viewModel::login,

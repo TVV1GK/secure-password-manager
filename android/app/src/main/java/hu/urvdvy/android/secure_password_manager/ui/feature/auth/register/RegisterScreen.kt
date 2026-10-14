@@ -35,12 +35,20 @@ fun RegisterScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     BackHandler(enabled = !state.inProgress) {
-        if (state.pending != null) viewModel.backToForm() else onBackToLogin()
+        if (state.pending != null) {
+            viewModel.backToForm()
+        } else {
+            viewModel.resetState()
+            onBackToLogin()
+        }
     }
 
     RegisterScreenContent(
         state = state,
-        onBackToLogin = onBackToLogin,
+        onBackToLogin = {
+            viewModel.resetState()
+            onBackToLogin()
+        },
         onEmailChange = viewModel::onEmailChange,
         onPasswordChange = viewModel::onPasswordChange,
         onConfirmationChange = viewModel::onConfirmationChange,

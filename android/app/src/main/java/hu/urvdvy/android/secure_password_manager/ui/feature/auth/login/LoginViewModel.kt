@@ -46,7 +46,7 @@ class LoginViewModel @Inject constructor(
                 viewModelScope.launch {
                     runCatching {
                         authRepository.login(email, password)
-                        _state.update { uiState -> uiState.copy(password = "", inProgress = false) }
+                        resetState()
                     }.onFailure { e ->
                         _state.update { uiState ->
                             uiState.copy(
@@ -57,4 +57,8 @@ class LoginViewModel @Inject constructor(
                     }
                 }
             }
+
+    fun resetState() {
+        _state.value = LoginUiState()
+    }
 }
