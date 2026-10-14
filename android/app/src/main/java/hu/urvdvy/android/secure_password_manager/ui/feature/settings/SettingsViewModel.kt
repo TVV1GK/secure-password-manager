@@ -65,8 +65,8 @@ sealed interface SettingsDialog {
     data class ConfirmDisable(val method: SecondFactorChallenge.Method) : SettingsDialog
     data object ConfirmRegenerate : SettingsDialog
     data object ChooseAutoLock : SettingsDialog
-    data object ChooseTheme : SettingsDialog
     data object ChooseLanguage : SettingsDialog
+    data object ChooseTheme : SettingsDialog
     data object ConfirmLogout : SettingsDialog
 }
 
@@ -94,8 +94,10 @@ class SettingsViewModel @Inject constructor(
     val biometricEnabled: StateFlow<Boolean> = biometricKeyManager.isEnabled
     val autoLockTimeout: StateFlow<AutoLockTimeout> = settingsStore.autoLockTimeout
 
+    private val _language = MutableStateFlow(Language.current())
+    val language: StateFlow<Language> = _language.asStateFlow()
+
     val themeMode: StateFlow<ThemeMode> = settingsStore.themeMode
-    val language: Language = Language.current()
 
     private val _twoFactor = MutableStateFlow<TwoFactorState>(TwoFactorState.Loading)
     val twoFactor: StateFlow<TwoFactorState> = _twoFactor.asStateFlow()
@@ -252,6 +254,7 @@ class SettingsViewModel @Inject constructor(
     fun setLanguage(language: Language) {
         _dialog.value = null
         language.apply()
+        _language.value = language
     }
 
     fun setThemeMode(mode: ThemeMode) {

@@ -73,6 +73,7 @@ fun SettingsScreen(
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     val biometricEnabled by viewModel.biometricEnabled.collectAsStateWithLifecycle()
     val autoLock by viewModel.autoLockTimeout.collectAsStateWithLifecycle()
+    val language by viewModel.language.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val pendingChanges by viewModel.pendingChanges.collectAsStateWithLifecycle()
 
@@ -90,8 +91,8 @@ fun SettingsScreen(
         biometricAvailable = viewModel.biometricAvailable,
         biometricEnabled = biometricEnabled,
         autoLockTimeout = autoLock,
+        language = language,
         themeMode = themeMode,
-        language = viewModel.language,
         onLoadTwoFactor = viewModel::loadTwoFactor,
         onTotpToggle = viewModel::onTotpToggle,
         onEmailToggle = viewModel::onEmailToggle,
@@ -180,21 +181,21 @@ fun SettingsScreen(
             onDismiss = viewModel::dismissDialog,
         )
 
+        SettingsDialog.ChooseLanguage -> ChoiceDialog(
+            title = stringResource(R.string.settings_language),
+            options = Language.entries,
+            selected = language,
+            label = { option -> stringResource(option.label()) },
+            onSelect = viewModel::setLanguage,
+            onDismiss = viewModel::dismissDialog,
+        )
+
         SettingsDialog.ChooseTheme -> ChoiceDialog(
             title = stringResource(R.string.settings_theme),
             options = ThemeMode.entries,
             selected = themeMode,
             label = { option -> stringResource(option.label()) },
             onSelect = viewModel::setThemeMode,
-            onDismiss = viewModel::dismissDialog,
-        )
-
-        SettingsDialog.ChooseLanguage -> ChoiceDialog(
-            title = stringResource(R.string.settings_language),
-            options = Language.entries,
-            selected = viewModel.language,
-            label = { option -> stringResource(option.label()) },
-            onSelect = viewModel::setLanguage,
             onDismiss = viewModel::dismissDialog,
         )
 
@@ -225,8 +226,8 @@ private fun SettingsScreenContent(
     biometricAvailable: Boolean,
     biometricEnabled: Boolean,
     autoLockTimeout: AutoLockTimeout,
-    themeMode: ThemeMode,
     language: Language,
+    themeMode: ThemeMode,
     onLoadTwoFactor: () -> Unit,
     onTotpToggle: (Boolean) -> Unit,
     onEmailToggle: (Boolean) -> Unit,
@@ -675,8 +676,8 @@ private fun PreviewSettingsScreen(
     biometricAvailable: Boolean = true,
     biometricEnabled: Boolean = false,
     autoLockTimeout: AutoLockTimeout = AutoLockTimeout.DEFAULT,
-    themeMode: ThemeMode = ThemeMode.SYSTEM,
     language: Language = Language.SYSTEM,
+    themeMode: ThemeMode = ThemeMode.SYSTEM,
 ) {
     PreviewThemed {
         SettingsScreenContent(
@@ -686,8 +687,8 @@ private fun PreviewSettingsScreen(
             biometricAvailable = biometricAvailable,
             biometricEnabled = biometricEnabled,
             autoLockTimeout = autoLockTimeout,
-            themeMode = themeMode,
             language = language,
+            themeMode = themeMode,
             onLoadTwoFactor = {},
             onTotpToggle = {},
             onEmailToggle = {},
@@ -784,15 +785,17 @@ private fun SettingsConfirmationDialogLogoutPreview() = PreviewThemed {
     )
 }
 
-@Preview(name = "Theme", group = "Settings - Choice dialog", showBackground = true)
+@Preview(name = "Auto lock", group = "Settings - Choice dialog", showBackground = true)
 @Composable
-private fun SettingsChoiceDialogThemePreview() = PreviewThemed {
+private fun SettingsChoiceDialogAutoLockPreview() = PreviewThemed {
     PreviewSettingsScreen()
     ChoiceDialog(
-        title = stringResource(R.string.settings_theme),
-        options = ThemeMode.entries,
-        selected = ThemeMode.SYSTEM,
-        label = { option -> stringResource(option.label()) },
+        title = stringResource(R.string.settings_auto_lock),
+        options = AutoLockTimeout.entries,
+        selected = AutoLockTimeout.DEFAULT,
+        label = { option ->
+            pluralStringResource(R.plurals.auto_lock_minutes, option.minutes, option.minutes)
+        },
         onSelect = {},
         onDismiss = {},
     )
@@ -812,17 +815,15 @@ private fun SettingsChoiceDialogLanguagePreview() = PreviewThemed {
     )
 }
 
-@Preview(name = "Auto lock", group = "Settings - Choice dialog", showBackground = true)
+@Preview(name = "Theme", group = "Settings - Choice dialog", showBackground = true)
 @Composable
-private fun SettingsChoiceDialogAutoLockPreview() = PreviewThemed {
+private fun SettingsChoiceDialogThemePreview() = PreviewThemed {
     PreviewSettingsScreen()
     ChoiceDialog(
-        title = stringResource(R.string.settings_auto_lock),
-        options = AutoLockTimeout.entries,
-        selected = AutoLockTimeout.DEFAULT,
-        label = { option ->
-            pluralStringResource(R.plurals.auto_lock_minutes, option.minutes, option.minutes)
-        },
+        title = stringResource(R.string.settings_theme),
+        options = ThemeMode.entries,
+        selected = ThemeMode.SYSTEM,
+        label = { option -> stringResource(option.label()) },
         onSelect = {},
         onDismiss = {},
     )
