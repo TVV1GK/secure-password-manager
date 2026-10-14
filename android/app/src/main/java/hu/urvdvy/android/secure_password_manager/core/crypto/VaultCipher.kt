@@ -19,7 +19,7 @@ class VaultCipher @Inject constructor(
     fun encrypt(key: ByteArray, plaintext: ByteArray, associatedData: String): String {
         val nonce = ByteArray(NONCE_LENGTH_BYTES).also(secureRandom::nextBytes)
         val cipher = newCipher(forEncryption = true, key, nonce, associatedData)
-        val output = ByteArray(cipher.getOutputSize(plaintext.size))
+        val output = ByteArray(NONCE_LENGTH_BYTES + cipher.getOutputSize(plaintext.size))
         nonce.copyInto(output)
         val written = cipher.processBytes(plaintext, 0, plaintext.size, output, NONCE_LENGTH_BYTES)
         cipher.doFinal(output, NONCE_LENGTH_BYTES + written)

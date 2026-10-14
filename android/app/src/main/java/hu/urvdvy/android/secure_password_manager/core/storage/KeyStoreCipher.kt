@@ -4,7 +4,6 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import java.security.KeyStore
-import java.security.SecureRandom
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -13,21 +12,11 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class KeyStoreCipher @Inject constructor(
-    private val secureRandom: SecureRandom,
-) {
+class KeyStoreCipher @Inject constructor() {
 
     fun encrypt(keyAlias: String, plaintext: ByteArray): String? = runCatching {
-        Cipher.getInstance(TRANSFORMATION).apply {
-            init(
-                Cipher.ENCRYPT_MODE,
-                secretKey(keyAlias),
-                GCMParameterSpec(
-                    TAG_LENGTH_BITS,
-                    ByteArray(IV_LENGTH_BYTES).also(secureRandom::nextBytes)
-                )
-            )
-        }
+        Cipher.getInstance(TRANSFORMATION)
+            .apply { init(Cipher.ENCRYPT_MODE, secretKey(keyAlias)) }
             .let { cipher -> cipher.iv + cipher.doFinal(plaintext) }
             .let { input -> Base64.encodeToString(input, Base64.NO_WRAP) }
     }.getOrNull()
