@@ -44,6 +44,9 @@ public class SecurityConfig {
     private static final PathPatternRequestMatcher TWO_FACTOR_ENDPOINTS = PathPatternRequestMatcher
             .pathPattern("/api/v1/auth/2fa/**");
 
+	private static final PathPatternRequestMatcher LOGOUT_ENDPOINT = PathPatternRequestMatcher
+            .pathPattern(HttpMethod.DELETE, "/api/v1/logout");
+
     private static final PathPatternRequestMatcher AUTH_ENDPOINTS = PathPatternRequestMatcher
             .pathPattern("/api/v1/auth/**");
 
@@ -77,6 +80,8 @@ public class SecurityConfig {
 
                         .requestMatchers(TWO_FACTOR_SETTINGS).authenticated()
                         .requestMatchers(TWO_FACTOR_ENDPOINTS).fullyAuthenticated()
+
+						.requestMatchers(LOGOUT_ENDPOINT).authenticated()
 
                         .requestMatchers(AUTH_ENDPOINTS).permitAll()
 
