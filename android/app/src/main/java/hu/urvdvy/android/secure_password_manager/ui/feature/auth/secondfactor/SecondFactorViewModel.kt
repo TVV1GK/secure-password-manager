@@ -62,7 +62,13 @@ class SecondFactorViewModel @Inject constructor(
 
     fun resendEmailCode(email: String): Unit = _state.value.emailToken?.let { token ->
         launchAction {
-            authRepository.resendEmailCode(token)
+            runCatching {
+                authRepository.resendEmailCode(token)
+            }.onFailure { e ->
+                if (e is AppException.Api && e.status == HTTP_FORBIDDEN) {
+                    _state.update { uiState -> uiState.copy(emailToken = null, code = "") }
+                }
+            }.getOrThrow()
             _state.update { uiState ->
                 uiState.copy(info = UiText.Resource(R.string.code_sent, email))
             }
@@ -83,12 +89,11 @@ class SecondFactorViewModel @Inject constructor(
                 }.onFailure { e ->
                     if (e is AppException.Api &&
                         method == SecondFactorChallenge.Method.EMAIL &&
-                        e.status == HTTP_TOO_MANY_REQUESTS
+                        e.status in DEAD_EMAIL_TOKEN_STATUSES
                     ) {
                         _state.update { uiState -> uiState.copy(emailToken = null, code = "") }
                     }
-                    throw e
-                }
+                }.getOrThrow()
             }
         }
 
@@ -123,6 +128,9 @@ class SecondFactorViewModel @Inject constructor(
     private companion object {
         const val MAX_CODE_LENGTH = 32
         const val HTTP_UNAUTHORIZED = 401
+        const val HTTP_FORBIDDEN = 403
         const val HTTP_TOO_MANY_REQUESTS = 429
+
+        val DEAD_EMAIL_TOKEN_STATUSES = setOf(HTTP_FORBIDDEN, HTTP_TOO_MANY_REQUESTS)
     }
 }

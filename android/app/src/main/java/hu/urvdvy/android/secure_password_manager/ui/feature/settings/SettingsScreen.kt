@@ -551,42 +551,49 @@ private fun EmailEnrollmentDialog(
         title = { Text(stringResource(R.string.email_enroll_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    text = stringResource(R.string.email_enroll_body, email),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-                ErrorText(dialog.error)
-                dialog.info?.let { info ->
+                if (dialog.token != null) {
                     Text(
-                        text = info.resolve(),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        text = stringResource(R.string.email_enroll_body, email),
                         style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
-                        modifier = modifier.fillMaxWidth(),
                     )
                 }
-                CodeField(
-                    value = dialog.code,
-                    onValueChange = onCodeChange,
-                    enabled = !dialog.inProgress,
-                    onDone = onConfirm,
-                )
-                TextButton(
-                    onClick = onResend,
-                    enabled = !dialog.inProgress
-                ) {
-                    Text(stringResource(R.string.resend_code))
+                ErrorText(dialog.error)
+                if (dialog.token != null) {
+                    dialog.info?.let { info ->
+                        Text(
+                            text = info.resolve(),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodyMedium,
+                            textAlign = TextAlign.Center,
+                            modifier = modifier.fillMaxWidth(),
+                        )
+                    }
+
+                    CodeField(
+                        value = dialog.code,
+                        onValueChange = onCodeChange,
+                        enabled = !dialog.inProgress,
+                        onDone = onConfirm,
+                    )
+                    TextButton(
+                        onClick = onResend,
+                        enabled = !dialog.inProgress
+                    ) {
+                        Text(stringResource(R.string.resend_code))
+                    }
                 }
             }
         },
         confirmButton = {
-            TextButton(
-                onClick = onConfirm,
-                enabled = dialog.code.length == 6 && !dialog.inProgress
-            ) {
-                Text(stringResource(R.string.enroll_confirm))
+            if (dialog.token != null) {
+                TextButton(
+                    onClick = onConfirm,
+                    enabled = dialog.code.length == 6 && !dialog.inProgress
+                ) {
+                    Text(stringResource(R.string.enroll_confirm))
+                }
             }
         },
         dismissButton = {
@@ -948,6 +955,23 @@ private fun SettingsEmailEnrollmentInProgressPreview() = PreviewThemed {
             token = "preview-token",
             code = "123456",
             inProgress = true,
+        ),
+        email = "preview@example.com",
+        onCodeChange = {},
+        onConfirm = {},
+        onResend = {},
+        onDismiss = {},
+    )
+}
+
+@Preview(name = "Token rejected", group = "Settings - Email enrollment", showBackground = true)
+@Composable
+private fun SettingsEmailEnrollmentTokenRejectedPreview() = PreviewThemed {
+    PreviewSettingsScreen()
+    EmailEnrollmentDialog(
+        dialog = SettingsDialog.EmailEnrollment(
+            token = null,
+            error = UiText.Resource(R.string.error_offline),
         ),
         email = "preview@example.com",
         onCodeChange = {},

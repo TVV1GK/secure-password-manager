@@ -233,7 +233,7 @@ public class EmailVerificationServiceImpl implements EmailVerificationService, S
         EmailVerificationToken token = emailVerificationTokenRepository
                 .findByTokenHashAndExpiresAtAfter(secretGeneratorService.hash(rawToken), Instant.now())
                 .orElseThrow(() -> new ApiException(
-                        HttpStatus.BAD_REQUEST, ls.t("error.emailVerification.token.invalidOrExpired")));
+                        HttpStatus.FORBIDDEN, ls.t("error.emailVerification.token.invalidOrExpired")));
 
         if (!token.getSessionId().equals(session.getId())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.emailVerification.token.differentSession"));

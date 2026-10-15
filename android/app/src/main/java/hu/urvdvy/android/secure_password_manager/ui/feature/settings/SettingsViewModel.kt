@@ -10,6 +10,7 @@ import hu.urvdvy.android.secure_password_manager.api.twofactor.TwoFactorReposito
 import hu.urvdvy.android.secure_password_manager.api.twofactor.TwoFactorSettingsDto
 import hu.urvdvy.android.secure_password_manager.api.vault.VaultItem
 import hu.urvdvy.android.secure_password_manager.api.vault.VaultRepository
+import hu.urvdvy.android.secure_password_manager.core.network.AppException
 import hu.urvdvy.android.secure_password_manager.core.preference.AutoLockTimeout
 import hu.urvdvy.android.secure_password_manager.core.preference.Language
 import hu.urvdvy.android.secure_password_manager.core.preference.ThemeMode
@@ -54,7 +55,7 @@ sealed interface SettingsDialog {
     ) : SettingsDialog
 
     data class EmailEnrollment(
-        val token: String,
+        val token: String?,
         val code: String = "",
         val inProgress: Boolean = false,
         val error: UiText? = null,
@@ -178,44 +179,50 @@ class SettingsViewModel @Inject constructor(
             }
         }
 
-    fun resendEnrollmentEmail() = (_dialog.value as? SettingsDialog.EmailEnrollment)
-        ?.let { dialog ->
-            dialog.copy(inProgress = true, error = null, info = null).also { newDialog ->
-                _dialog.value = newDialog
-            }
-        }?.let { dialog ->
-            viewModelScope.launch {
-                _dialog.value = runCatching {
-                    authRepository.resendEmailCode(dialog.token)
-                    dialog.copy(
-                        inProgress = false,
-                        error = null,
-                        info = UiText.Resource(R.string.code_sent, email.value)
-                    )
-                }.getOrElse { e ->
-                    dialog.copy(inProgress = false, error = e.toUiText())
-                }
+    fun resendEnrollmentEmail() {
+        val dialog = _dialog.value as? SettingsDialog.EmailEnrollment ?: return
+        val token = dialog.token ?: return
+        val pending = dialog.copy(inProgress = true, error = null, info = null)
+        _dialog.value = pending
+        viewModelScope.launch {
+            _dialog.value = runCatching {
+                authRepository.resendEmailCode(token)
+                pending.copy(
+                    inProgress = false,
+                    info = UiText.Resource(R.string.code_sent, email.value)
+                )
+            }.getOrElse { e ->
+                pending.copy(
+                    token = token.takeUnless { e is AppException.Api && e.status == HTTP_FORBIDDEN },
+                    inProgress = false,
+                    error = e.toUiText(),
+                )
             }
         }
+    }
 
-    fun confirmEmailEnrollment() = (_dialog.value as? SettingsDialog.EmailEnrollment)
-        ?.let { dialog ->
-            dialog.copy(inProgress = true, error = null, info = null).also { newDialog ->
-                _dialog.value = newDialog
-            }
-        }?.let { dialog ->
-            viewModelScope.launch {
-                runCatching {
-                    _dialog.value =
-                        twoFactorRepository.confirmEmailEnrollment(dialog.token, dialog.code)
-                            .takeIf { codes -> codes.isNotEmpty() }
-                            ?.let(SettingsDialog::RecoveryCodes)
-                    loadTwoFactor()
-                }.onFailure { e ->
-                    _dialog.value = dialog.copy(inProgress = false, error = e.toUiText())
-                }
+    fun confirmEmailEnrollment() {
+        val dialog = _dialog.value as? SettingsDialog.EmailEnrollment ?: return
+        val token = dialog.token ?: return
+        val pending = dialog.copy(inProgress = true, error = null, info = null)
+        _dialog.value = pending
+        viewModelScope.launch {
+            runCatching {
+                _dialog.value = twoFactorRepository.confirmEmailEnrollment(token, dialog.code)
+                    .takeIf { codes -> codes.isNotEmpty() }
+                    ?.let(SettingsDialog::RecoveryCodes)
+                loadTwoFactor()
+            }.onFailure { e ->
+                val isTokenDead = e is AppException.Api && e.status in DEAD_EMAIL_TOKEN_STATUSES
+                _dialog.value = pending.copy(
+                    token = token.takeUnless { isTokenDead },
+                    code = if (isTokenDead) "" else pending.code,
+                    inProgress = false,
+                    error = e.toUiText(),
+                )
             }
         }
+    }
 
     fun confirmDisable(method: SecondFactorChallenge.Method) {
         _dialog.value = null
@@ -293,5 +300,12 @@ class SettingsViewModel @Inject constructor(
             runCatching { block() }.onFailure { e -> _messages.send(e.toUiText()) }
             _busy.value = false
         }
+    }
+
+    private companion object {
+        const val HTTP_FORBIDDEN = 403
+        const val HTTP_TOO_MANY_REQUESTS = 429
+
+        val DEAD_EMAIL_TOKEN_STATUSES = setOf(HTTP_FORBIDDEN, HTTP_TOO_MANY_REQUESTS)
     }
 }
