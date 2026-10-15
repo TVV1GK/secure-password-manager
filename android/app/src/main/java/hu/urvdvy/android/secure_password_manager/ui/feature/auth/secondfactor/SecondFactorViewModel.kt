@@ -65,7 +65,7 @@ class SecondFactorViewModel @Inject constructor(
         }
     } ?: sendEmailCode()
 
-    fun submit(challenge: SecondFactorChallenge, method: SecondFactorChallenge.Method) {
+    fun submit(challenge: SecondFactorChallenge, method: SecondFactorChallenge.Method) =
         _state.value.takeIf { uiState -> uiState.code.isNotBlank() }?.let { current ->
             launchAction {
                 runCatching {
@@ -75,6 +75,7 @@ class SecondFactorViewModel @Inject constructor(
                         current.code,
                         current.emailToken
                     )
+                    resetState()
                 }.onFailure { e ->
                     if (e is AppException.Api &&
                         method == SecondFactorChallenge.Method.EMAIL &&
@@ -86,9 +87,15 @@ class SecondFactorViewModel @Inject constructor(
                 }
             }
         }
+
+    fun cancel() = launchAction {
+        authRepository.logout()
+        resetState()
     }
 
-    fun cancel() = launchAction { authRepository.logout() }
+    fun resetState() {
+        _state.value = SecondFactorUiState()
+    }
 
     private fun launchAction(block: suspend () -> Unit) {
         if (_state.value.inProgress) return
