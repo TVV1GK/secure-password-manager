@@ -160,29 +160,37 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun confirmTotpEnrollment() = (_dialog.value as? SettingsDialog.TotpEnrollment)?.let { dialog ->
-        _dialog.value = dialog.copy(inProgress = true, error = null)
-        viewModelScope.launch {
-            runCatching {
-                _dialog.value = twoFactorRepository.confirmTotpEnrollment(dialog.code)
-                    .takeIf { codes -> codes.isNotEmpty() }
-                    ?.let(SettingsDialog::RecoveryCodes)
-                loadTwoFactor()
-            }.onFailure { e ->
-                _dialog.value = dialog.copy(inProgress = false, error = e.toUiText())
+    fun confirmTotpEnrollment() = (_dialog.value as? SettingsDialog.TotpEnrollment)
+        ?.let { dialog ->
+            dialog.copy(inProgress = true, error = null).also { newDialog ->
+                _dialog.value = newDialog
+            }
+        }?.let { dialog ->
+            viewModelScope.launch {
+                runCatching {
+                    _dialog.value = twoFactorRepository.confirmTotpEnrollment(dialog.code)
+                        .takeIf { codes -> codes.isNotEmpty() }
+                        ?.let(SettingsDialog::RecoveryCodes)
+                    loadTwoFactor()
+                }.onFailure { e ->
+                    _dialog.value = dialog.copy(inProgress = false, error = e.toUiText())
+                }
             }
         }
-    }
 
-    fun resendEnrollmentEmail() =
-        (_dialog.value as? SettingsDialog.EmailEnrollment)?.let { dialog ->
-            _dialog.value = dialog.copy(inProgress = true, error = null, info = null)
+    fun resendEnrollmentEmail() = (_dialog.value as? SettingsDialog.EmailEnrollment)
+        ?.let { dialog ->
+            dialog.copy(inProgress = true, error = null, info = null).also { newDialog ->
+                _dialog.value = newDialog
+            }
+        }?.let { dialog ->
             viewModelScope.launch {
                 _dialog.value = runCatching {
                     authRepository.resendEmailCode(dialog.token)
                     dialog.copy(
                         inProgress = false,
-                        info = UiText.Resource(R.string.code_sent, email)
+                        error = null,
+                        info = UiText.Resource(R.string.code_sent, email.value)
                     )
                 }.getOrElse { e ->
                     dialog.copy(inProgress = false, error = e.toUiText())
@@ -190,9 +198,12 @@ class SettingsViewModel @Inject constructor(
             }
         }
 
-    fun confirmEmailEnrollment() =
-        (_dialog.value as? SettingsDialog.EmailEnrollment)?.let { dialog ->
-            _dialog.value = dialog.copy(inProgress = true, error = null, info = null)
+    fun confirmEmailEnrollment() = (_dialog.value as? SettingsDialog.EmailEnrollment)
+        ?.let { dialog ->
+            dialog.copy(inProgress = true, error = null, info = null).also { newDialog ->
+                _dialog.value = newDialog
+            }
+        }?.let { dialog ->
             viewModelScope.launch {
                 runCatching {
                     _dialog.value =
