@@ -21,8 +21,13 @@ sealed interface AppState {
     data object Restoring : AppState
     data class SignedOut(val reason: SessionEndReason?) : AppState
     data class SecondFactor(val challenge: SecondFactorChallenge) : AppState
-    data class Locked(val email: String) : AppState
-    data class Unlocked(val email: String) : AppState
+
+    sealed interface SignedIn : AppState {
+        val email: String
+    }
+
+    data class Locked(override val email: String) : SignedIn
+    data class Unlocked(override val email: String) : SignedIn
 }
 
 @HiltViewModel
