@@ -85,17 +85,6 @@ private fun SecondFactorScreenContent(
                 }
             }
 
-            ErrorText(state.error)
-            state.info?.let { info ->
-                Text(
-                    text = info.resolve(),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium,
-                    textAlign = TextAlign.Center,
-                    modifier = modifier.fillMaxWidth(),
-                )
-            }
-
             val needsEmailCode =
                 method == SecondFactorChallenge.Method.EMAIL && state.emailToken == null
             Text(
@@ -113,6 +102,17 @@ private fun SecondFactorScreenContent(
                 textAlign = TextAlign.Center,
                 modifier = modifier.fillMaxWidth(),
             )
+
+            ErrorText(state.error)
+            state.info?.let { info ->
+                Text(
+                    text = info.resolve(),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center,
+                    modifier = modifier.fillMaxWidth(),
+                )
+            }
 
             if (needsEmailCode) {
                 ProgressButton(
