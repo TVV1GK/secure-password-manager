@@ -69,14 +69,14 @@ public class TwoFactorServiceImpl implements TwoFactorService {
     public List<String> syncRecoveryCodes(Account account, boolean shouldTryRegenerate) {
         TwoFactorMethod recoveryCodes = registry.require(TwoFactorMethodRegistry.RECOVERY_CODE_METHOD_NAME);
         List<TwoFactorMethod> enabledMethods = registry.enabledFor(account);
+
         if (enabledMethods.size() == 1 && enabledMethods.contains(recoveryCodes)) {
             recoveryCodes.disable(account);
-            enabledMethods = List.of();
+        } else if (shouldTryRegenerate && !enabledMethods.isEmpty() && !enabledMethods.contains(recoveryCodes)) {
+            return recoveryCodeService.regenerate(account);
         }
 
-        return shouldTryRegenerate && !enabledMethods.isEmpty()
-                ? recoveryCodeService.regenerate(account)
-                : null;
+        return null;
     }
 
     @Override
