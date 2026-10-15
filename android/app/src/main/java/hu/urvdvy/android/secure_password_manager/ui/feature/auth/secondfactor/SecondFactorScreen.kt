@@ -60,7 +60,7 @@ private fun SecondFactorScreenContent(
     onCancel: () -> Unit,
 ) {
     val methods = challenge.availableMethods
-    val method = state.method ?: methods.firstOrNull()
+    val method = state.method ?: methods.firstOrNull()?.also { method -> onSelectMethod(method) }
 
     FormScreen(
         icon = R.drawable.ic_key,
@@ -122,17 +122,20 @@ private fun SecondFactorScreenContent(
                     inProgress = state.inProgress,
                 )
             } else {
+                val isNumeric = method != SecondFactorChallenge.Method.RECOVERY_CODE
+                val isProgressEnabled = state.code.isNotBlank() &&
+                        (method != SecondFactorChallenge.Method.EMAIL || state.code.length == 6)
                 CodeField(
                     value = state.code,
                     onValueChange = onCodeChange,
-                    numeric = method != SecondFactorChallenge.Method.RECOVERY_CODE,
+                    numeric = isNumeric,
                     enabled = !state.inProgress,
                     onDone = { onSubmit(method) },
                 )
                 ProgressButton(
                     text = stringResource(R.string.second_factor_authenticate_action),
                     onClick = { onSubmit(method) },
-                    enabled = state.code.isNotBlank(),
+                    enabled = isProgressEnabled,
                     inProgress = state.inProgress,
                 )
                 if (method == SecondFactorChallenge.Method.EMAIL) {

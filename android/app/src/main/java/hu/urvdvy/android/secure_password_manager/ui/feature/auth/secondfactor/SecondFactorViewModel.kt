@@ -42,8 +42,14 @@ class SecondFactorViewModel @Inject constructor(
         )
     }
 
-    fun onCodeChange(value: String) = _state.update { uiState ->
-        uiState.copy(code = value.take(MAX_CODE_LENGTH), error = null)
+    fun onCodeChange(code: String) = _state.update { uiState ->
+        when (uiState.method) {
+            SecondFactorChallenge.Method.EMAIL -> uiState.copy(
+                code = code.filter(Char::isDigit).take(6), error = null
+            )
+
+            else -> uiState.copy(code = code.take(MAX_CODE_LENGTH), error = null)
+        }
     }
 
     fun sendEmailCode() = launchAction {
