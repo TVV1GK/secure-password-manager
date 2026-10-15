@@ -109,13 +109,20 @@ class SecondFactorViewModel @Inject constructor(
                 block()
                 _state.update { uiState -> uiState.copy(inProgress = false) }
             }.onFailure { e ->
-                _state.update { uiState -> uiState.copy(inProgress = false, error = e.toUiText()) }
+                if (e is AppException.Api && e.status == HTTP_UNAUTHORIZED) {
+                    resetState()
+                } else {
+                    _state.update { uiState ->
+                        uiState.copy(inProgress = false, error = e.toUiText())
+                    }
+                }
             }
         }
     }
 
     private companion object {
         const val MAX_CODE_LENGTH = 32
+        const val HTTP_UNAUTHORIZED = 401
         const val HTTP_TOO_MANY_REQUESTS = 429
     }
 }
