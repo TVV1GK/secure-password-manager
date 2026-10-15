@@ -41,7 +41,7 @@ fun SecondFactorScreen(
         onSelectMethod = viewModel::selectMethod,
         onCodeChange = viewModel::onCodeChange,
         onSendEmailCode = viewModel::sendEmailCode,
-        onResendEmailCode = viewModel::resendEmailCode,
+        onResendEmailCode = { email -> viewModel.resendEmailCode(email) },
         onSubmit = { method -> viewModel.submit(challenge, method) },
         onCancel = viewModel::cancel,
     )
@@ -55,7 +55,7 @@ private fun SecondFactorScreenContent(
     onSelectMethod: (SecondFactorChallenge.Method) -> Unit,
     onCodeChange: (String) -> Unit,
     onSendEmailCode: () -> Unit,
-    onResendEmailCode: () -> Unit,
+    onResendEmailCode: (String) -> Unit,
     onSubmit: (SecondFactorChallenge.Method) -> Unit,
     onCancel: () -> Unit,
 ) {
@@ -90,10 +90,11 @@ private fun SecondFactorScreenContent(
             Text(
                 text = when (method) {
                     SecondFactorChallenge.Method.TOTP -> stringResource(R.string.second_factor_totp_hint)
-                    SecondFactorChallenge.Method.EMAIL -> stringResource(
-                        R.string.second_factor_email_hint,
-                        challenge.emailAddress
-                    )
+                    SecondFactorChallenge.Method.EMAIL -> if (needsEmailCode) {
+                        stringResource(R.string.second_factor_email_hint, challenge.emailAddress)
+                    } else {
+                        stringResource(R.string.email_enroll_body, challenge.emailAddress)
+                    }
 
                     SecondFactorChallenge.Method.RECOVERY_CODE -> stringResource(R.string.second_factor_recovery_hint)
                 },
@@ -135,7 +136,10 @@ private fun SecondFactorScreenContent(
                     inProgress = state.inProgress,
                 )
                 if (method == SecondFactorChallenge.Method.EMAIL) {
-                    TextButton(onClick = onResendEmailCode, enabled = !state.inProgress) {
+                    TextButton(
+                        onClick = { onResendEmailCode(challenge.emailAddress) },
+                        enabled = !state.inProgress
+                    ) {
                         Text(stringResource(R.string.resend_code))
                     }
                 }

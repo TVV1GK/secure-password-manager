@@ -49,18 +49,16 @@ class SecondFactorViewModel @Inject constructor(
     fun sendEmailCode() = launchAction {
         authRepository.initSecondFactorChallenge(SecondFactorChallenge.Method.EMAIL)
             .token?.let { token ->
-                _state.update { uiState ->
-                    uiState.copy(emailToken = token, info = UiText.Resource(R.string.code_sent))
-                }
-                resendEmailCode()
+                _state.update { uiState -> uiState.copy(emailToken = token) }
+                authRepository.resendEmailCode(token)
             }
     }
 
-    fun resendEmailCode(): Unit = _state.value.emailToken?.let { token ->
+    fun resendEmailCode(email: String): Unit = _state.value.emailToken?.let { token ->
         launchAction {
             authRepository.resendEmailCode(token)
             _state.update { uiState ->
-                uiState.copy(info = UiText.Resource(R.string.code_sent))
+                uiState.copy(info = UiText.Resource(R.string.code_sent, email))
             }
         }
     } ?: sendEmailCode()
