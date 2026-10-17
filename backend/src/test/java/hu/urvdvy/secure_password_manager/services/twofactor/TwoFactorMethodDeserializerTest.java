@@ -65,7 +65,6 @@ public class TwoFactorMethodDeserializerTest {
         LocalizationService ls = mock(LocalizationService.class);
         when(ls.t("error.twoFactor.methodNotSupported")).thenReturn("Unknown method.");
 
-        // A registry only accepts another method next to the recovery code fallback.
         List<TwoFactorMethod> registered = new ArrayList<>(List.of(methods));
         boolean recoveryCodeIsRegistered = registered.stream()
                 .anyMatch(method -> TwoFactorMethodRegistry.RECOVERY_CODE_METHOD_NAME.equals(method.getMethodName()));
