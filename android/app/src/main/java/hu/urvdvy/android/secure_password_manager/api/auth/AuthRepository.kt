@@ -226,7 +226,12 @@ class AuthRepository @Inject constructor(
         apiCall { authApi.signedModulus() }
             .use { body -> body.string() }
             .let { armored -> modulusVerifier.verify(armored) }
-    }.getOrElse { throw AppException.Local(LocalFailure.UNTRUSTED_SERVER) }
+    }.onFailure { e ->
+        if (e !is AppException.Offline) {
+            throw AppException.Local(LocalFailure.UNTRUSTED_SERVER)
+        }
+        throw e
+    }
 
     private companion object {
         const val HTTP_UNPROCESSABLE_CONTENT = 422
