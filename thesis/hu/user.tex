@@ -1,0 +1,34 @@
+\chapter{Felhasználói dokumentáció}
+\label{ch:user}
+
+Ebben a fejezetben bemutatom, hogyan telepíthető és használható a jelszókezelő Android alkalmazás. A rendszer szerveroldali komponensét a szolgáltatás üzemeltetője futtatja, így a felhasználónak ezzel nincs teendője.
+
+\section{Rendszerkövetelmények}
+\label{sec:user:requirements}
+
+Az alkalmazás futtatásához szükséges feltételeket az alábbi táblázat foglalja össze. Ezek megállapításához az Android Studio által nyújtott „Profiler”-t és az Android SDK verziókiadási gyűjteményt~\cite{android-sdk-platforms} vettem igénybe.
+
+\begin{table}[H]
+	\centering
+	\begin{tabular}{|p{0.27\linewidth}|p{0.67\linewidth}|}
+		\hline
+		\textbf{Követelmény} & \textbf{Leírás} \\
+		\hline
+		Operációs rendszer & Android 10 vagy újabb verzió \\
+		\hline
+		Szabad memória & legalább 100 MB \\
+		\hline
+		Szabad tárhely & legalább 60 MB \\
+		\hline
+		Internetkapcsolat & a regisztrációhoz, a bejelentkezéshez és a széf szinkronizálásához szükséges, a már letöltött széf offline is elérhető \\
+		\hline
+		Biometrikus érzékelő (opcionális) & az erős (\emph{Class 3}) besorolású ujjlenyomat- vagy arcfelismerő érzékelővel a széf biometrikusan is feloldható \\
+		\hline
+		Hitelesítő alkalmazás (opcionális) & a kétfaktoros hitelesítés TOTP alapú módszeréhez szükséges (például \href{https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2}{Google Hitelesítő}) \\
+		\hline
+	\end{tabular}
+	\caption{Az alkalmazás rendszerkövetelményei}
+	\label{tab:user:requirements}
+\end{table}
+
+Az alkalmazás felülete magyar és angol nyelven érhető el. Alapértelmezetten a készülék nyelvét követi (vagy az angolt, ha a készülék nyelvén fordítás nem elérhető), de az alkalmazás beállításaiban ez módosítható.
