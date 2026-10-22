@@ -32,3 +32,38 @@ Az alkalmazás futtatásához szükséges feltételeket az alábbi táblázat fo
 \end{table}
 
 Az alkalmazás felülete magyar és angol nyelven érhető el. Alapértelmezetten a készülék nyelvét követi (vagy az angolt, ha a készülék nyelvén fordítás nem elérhető), de az alkalmazás beállításaiban ez módosítható.
+
+\section{Telepítés}
+\label{sec:user:install}
+
+Az alkalmazás egy APK\nomenclature{APK}{Android alkalmazáscsomag (\emph{Android Package})} fájl formájában érhető el, amelyet a dolgozathoz mellékeltem. A telepítés lépései a következők:
+
+\begin{enumerate}
+	\item Másoljuk át az APK fájlt a készülékre, vagy töltsük le rá közvetlenül.
+	\item Nyissuk meg a fájlt egy fájlkezelő alkalmazással vagy a letöltések listájából.
+	\begin{itemize}
+		\item Ha a rendszer erre figyelmeztet, engedélyezzük az ismeretlen alkalmazások telepítését annak az alkalmazásnak, amelyből a fájlt megnyitottuk (\ref{fig:user:install}.~ábra, bal oldal). Ez a beállítás a telepítés után vissza is vonható.
+	\end{itemize}
+	\item A megjelenő párbeszédablakban válasszuk a „Telepítés” lehetőséget (\ref{fig:user:install}.~ábra, jobb oldal).
+\end{enumerate}
+
+\begin{figure}[H]
+	\centering
+	\begin{subfigure}{0.4\linewidth}
+		\centering
+		\includegraphics[width=\linewidth]{placeholder.png}
+		\caption[Ismeretlen alkalmazások telepítésének engedélyezése]{Ismeretlen alkalmazások telepítésének engedélyezése.}
+		\label{fig:user:install:unknown}
+	\end{subfigure}
+	\hspace{1cm}
+	\begin{subfigure}{0.4\linewidth}
+		\centering
+		\includegraphics[width=\linewidth]{placeholder.png}
+		\caption[A telepítés megerősítése]{A telepítés megerősítése.}
+		\label{fig:user:install:confirm}
+	\end{subfigure}
+	\caption{Az alkalmazás telepítése APK fájlból}
+	\label{fig:user:install}
+\end{figure}
+
+A telepítés befejezése után az alkalmazás „Biztonságos Jelszókezelő” néven megjelenik az eszköz alkalmazásai között. Angol nyelvű rendszeren a neve „Secure Password Manager”.
