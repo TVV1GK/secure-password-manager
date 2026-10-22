@@ -67,3 +67,43 @@ Az alkalmazás egy APK\nomenclature{APK}{Android alkalmazáscsomag (\emph{Androi
 \end{figure}
 
 A telepítés befejezése után az alkalmazás „Biztonságos Jelszókezelő” néven megjelenik az eszköz alkalmazásai között. Angol nyelvű rendszeren a neve „Secure Password Manager”.
+
+\section{Indítás}
+\label{sec:user:start}
+
+Az alkalmazás a kezdőképernyőn vagy az alkalmazáslistában található ikonjára koppintva indítható (\ref{fig:user:start:icon}.~ábra).
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.6\linewidth]{placeholder.png}
+	\caption[Az alkalmazás ikonja a kezdőképernyőn]{Az alkalmazás ikonja a kezdőképernyőn.}
+	\label{fig:user:start:icon}
+\end{figure}
+
+Indításkor az alkalmazás először megpróbálja visszaállítani a korábbi munkamenetet, ezalatt rövid ideig a „Munkamenet visszaállítása…” felirat látható. Ezután az alkalmazás attól függően folytatódik, hogy a felhasználó korábban bejelentkezett-e:
+
+\begin{itemize}
+	\item \textbf{Első indításkor} vagy kijelentkezés után a bejelentkezési képernyő jelenik meg (\ref{fig:user:start:screens}.~ábra, bal oldal). Itt az e-mail-címünk és a mesterjelszavunk megadásával bejelentkezhetünk, vagy a „Fiók létrehozása” gombbal új fiókot regisztrálhatunk.
+	\item \textbf{Korábbi bejelentkezés esetén} a munkamenet megmarad, de a széf zárolt állapotban indul (\ref{fig:user:start:screens}.~ábra, jobb oldal). A feloldáshoz meg kell adni a mesterjelszót. Ha a biometrikus feloldást korábban bekapcsoltuk, a rendszer azonnal felkínálja az ujjlenyomattal vagy arcfelismeréssel történő azonosítást, amelyet a „Mesterjelszó használata” gombbal kihagyhatunk, később pedig a „Feloldás biometrikusan” gombbal újra elindíthatunk. A „Kijelentkezés” gombbal a munkamenet lezárható, ekkor a bejelentkezési képernyő jelenik meg.
+\end{itemize}
+
+\begin{figure}[H]
+	\centering
+	\begin{subfigure}{0.3\linewidth}
+		\centering
+		\includegraphics[width=\linewidth]{placeholder.png}
+		\caption[Bejelentkezési képernyő]{Bejelentkezési képernyő.}
+		\label{fig:user:start:login}
+	\end{subfigure}
+	\hspace{1cm}
+	\begin{subfigure}{0.3\linewidth}
+		\centering
+		\includegraphics[width=\linewidth]{placeholder.png}
+		\caption[Zárolt széf feloldása]{Zárolt széf feloldása.}
+		\label{fig:user:start:unlock}
+	\end{subfigure}
+	\caption{Az alkalmazás indítás utáni képernyői}
+	\label{fig:user:start:screens}
+\end{figure}
+
+A regisztráció, a bejelentkezés és a széf feloldásának részleteit a következő szekciók ismertetik.
