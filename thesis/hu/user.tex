@@ -107,3 +107,39 @@ Indításkor az alkalmazás először megpróbálja visszaállítani a korábbi 
 \end{figure}
 
 A regisztráció, a bejelentkezés és a széf feloldásának részleteit a következő szekciók ismertetik.
+
+\section{Regisztráció}
+\label{sec:user:register}
+
+Új fiókot a bejelentkezési képernyő „Fiók létrehozása” gombjával hozhatunk létre (\ref{fig:user:register}.~ábra, bal oldal). A regisztrációhoz a következő adatokat kell megadni:
+
+\begin{itemize}
+	\item \textbf{E-mail-cím:} ezzel azonosít minket a rendszer a későbbi bejelentkezéseknél, és erre a címre érkeznek a megerősítő kódok is.
+	\item \textbf{Mesterjelszó:} legalább 8 karakter hosszú jelszó, amely a széf titkosítására szolgál.
+	\item \textbf{Mesterjelszó megerősítése:} a mesterjelszó ismételt megadása az elgépelések elkerülése érdekében.
+\end{itemize}
+
+Ha valamelyik mező nem felel meg a feltételeknek, az alkalmazás a mező alatt jelzi a hibát (például „Adj meg egy érvényes e-mail-címet.” vagy „A jelszavak nem egyeznek.”). A „Már van fiókom” gombbal visszatérhetünk a bejelentkezési képernyőre.
+
+A mesterjelszó megválasztásakor különösen körültekintően kell eljárni. A széf tartalmát kizárólag a mesterjelszóból előállított kulcs képes visszafejteni, és ezt a jelszót a szerver sem ismeri. Emiatt egy elfelejtett mesterjelszó nem állítható vissza: elvesztése a széfben tárolt összes adat elvesztését jelenti. Erre a regisztrációs képernyő is figyelmeztet.
+
+Ha a szolgáltatás megköveteli az e-mail-cím megerősítését, a „Fiók létrehozása” gomb megnyomása után egy hatjegyű kódot kapunk a megadott címre. Ezt a megjelenő „E-mail-cím megerősítése” képernyőn kell beírni, majd a „Megerősítés” gombot választani (\ref{fig:user:register}.~ábra, jobb oldal). Ha a kód nem érkezett meg vagy lejárt, a „Kód újraküldése” gombbal újat kérhetünk (két kód kérése között legalább 30 másodperc kell, hogy elteljen). Sikeres regisztráció után az alkalmazás automatikusan bejelentkeztet.
+
+\begin{figure}[H]
+	\centering
+	\begin{subfigure}{0.3\linewidth}
+		\centering
+		\includegraphics[width=\linewidth]{placeholder.png}
+		\caption{Regisztrációs űrlap}
+		\label{fig:user:register:form}
+	\end{subfigure}
+	\hspace{1cm}
+	\begin{subfigure}{0.3\linewidth}
+		\centering
+		\includegraphics[width=\linewidth]{placeholder.png}
+		\caption{E-mail-cím megerősítése}
+		\label{fig:user:register:verify}
+	\end{subfigure}
+	\caption{A regisztráció lépései}
+	\label{fig:user:register}
+\end{figure}
