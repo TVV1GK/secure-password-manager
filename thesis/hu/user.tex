@@ -183,3 +183,55 @@ Sikeres bejelentkezés után a főképernyő jelenik meg. Az alkalmazás fő ré
 	\item \textbf{Új:} új elem felvétele a széfbe (\ref{sec:user:vault:editor}.~szekció).
 	\item \textbf{Beállítások:} a fiók, a biztonsági és a megjelenési beállítások (\ref{sec:user:settings}.~szekció).
 \end{itemize}
+
+\section{A széf kezelése}
+\label{sec:user:vault}
+
+A széf bejelentkezési adatok tárolására szolgál. Egy elem a következő adatokat tartalmazhatja: az elem neve, e-mail-cím vagy felhasználónév, jelszó, egy vagy több weboldal, valamint egy hitelesítő kulcs, amelyből az alkalmazás TOTP kódokat állít elő.
+
+\subsection{Az elemek listája}
+\label{sec:user:vault:list}
+
+A „Széf” fülön a széfben tárolt elemek listája látható (\ref{fig:user:vault:list:items}.~ábra). Minden elemnél megjelenik a neve és a hozzá tartozó felhasználónév. Ha egy elemhez nem adtunk meg felhasználónevet, ezt a „Nincs felhasználónév” felirat jelzi. Egy elemre koppintva megnyílik annak részletes nézete, az elem melletti menüből („További lehetőségek”) pedig közvetlenül szerkeszthetjük vagy eltávolíthatjuk.
+
+A lista tetején található „Keresés a széfben” mezőbe írva az alkalmazás azokra az elemekre szűri a listát, amelyeknek a neve, a felhasználóneve vagy valamelyik weboldala tartalmazza a beírt szöveget. A keresés nem különbözteti meg a kis- és nagybetűket, a mező tartalma a „Törlés” gombbal üríthető ki. Ha egyetlen elem sem felel meg a keresésnek, a „Nincs a keresésnek megfelelő elem.” felirat jelenik meg.
+
+A „Rendezés” gombbal az elemek sorrendje állítható be. A választható lehetőségeket a \ref{tab:user:vault:sort}.~táblázat foglalja össze.
+
+\begin{table}[H]
+	\centering
+	\begin{tabular}{|p{0.3\linewidth}|p{0.64\linewidth}|}
+		\hline
+		\textbf{Rendezés} & \textbf{Leírás} \\
+		\hline
+		Név (A–Z) & az elemek neve szerint, ábécérendben \\
+		\hline
+		Név (Z–A) & az elemek neve szerint, fordított ábécérendben \\
+		\hline
+		Legutóbb módosított & a legutoljára módosított elemek kerülnek előre \\
+		\hline
+		Legutóbb létrehozott & a legutoljára létrehozott elemek kerülnek előre \\
+		\hline
+	\end{tabular}
+	\caption{Az elemek rendezési lehetőségei}
+	\label{tab:user:vault:sort}
+\end{table}
+
+\begin{figure}[H]
+	\centering
+	\begin{subfigure}{0.4\linewidth}
+		\centering
+		\includegraphics[width=\linewidth]{placeholder.png}
+		\caption{Az elemek listája}
+		\label{fig:user:vault:list:items}
+	\end{subfigure}
+	\hspace{1cm}
+	\begin{subfigure}{0.4\linewidth}
+		\centering
+		\includegraphics[width=\linewidth]{placeholder.png}
+		\caption{Rendezési lehetőségek}
+		\label{fig:user:vault:list:sort}
+	\end{subfigure}
+	\caption{A széf elemeinek listája}
+	\label{fig:user:vault:list}
+\end{figure}
