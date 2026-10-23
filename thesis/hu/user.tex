@@ -42,9 +42,9 @@ Az alkalmazás egy APK\nomenclature{APK}{Android alkalmazáscsomag (\emph{Androi
 	\item Másoljuk át az APK fájlt a készülékre, vagy töltsük le rá közvetlenül.
 	\item Nyissuk meg a fájlt egy fájlkezelő alkalmazással vagy a letöltések listájából.
 	\begin{itemize}
-		\item Ha a rendszer erre figyelmeztet, engedélyezzük az ismeretlen alkalmazások telepítését annak az alkalmazásnak, amelyből a fájlt megnyitottuk (\ref{fig:user:install}.~ábra, bal oldal). Ez a beállítás a telepítés után vissza is vonható.
+		\item Ha a rendszer erre figyelmeztet, engedélyezzük az ismeretlen alkalmazások telepítését annak az alkalmazásnak, amelyből a fájlt megnyitottuk (\ref{fig:user:install:unknown}.~ábra). Ez a beállítás a telepítés után vissza is vonható.
 	\end{itemize}
-	\item A megjelenő párbeszédablakban válasszuk a „Telepítés” lehetőséget (\ref{fig:user:install}.~ábra, jobb oldal).
+	\item A megjelenő párbeszédablakban válasszuk a „Telepítés” lehetőséget (\ref{fig:user:install:confirm}.~ábra).
 \end{enumerate}
 
 \begin{figure}[H]
@@ -83,8 +83,8 @@ Az alkalmazás a kezdőképernyőn vagy az alkalmazáslistában található ikon
 Indításkor az alkalmazás először megpróbálja visszaállítani a korábbi munkamenetet, ezalatt rövid ideig a „Munkamenet visszaállítása…” felirat látható. Ezután az alkalmazás attól függően folytatódik, hogy a felhasználó korábban bejelentkezett-e:
 
 \begin{itemize}
-	\item \textbf{Első indításkor} vagy kijelentkezés után a bejelentkezési képernyő jelenik meg (\ref{fig:user:start:screens}.~ábra, bal oldal). Itt az e-mail-címünk és a mesterjelszavunk megadásával bejelentkezhetünk, vagy a „Fiók létrehozása” gombbal új fiókot regisztrálhatunk.
-	\item \textbf{Korábbi bejelentkezés esetén} a munkamenet megmarad, de a széf zárolt állapotban indul (\ref{fig:user:start:screens}.~ábra, jobb oldal). A feloldáshoz meg kell adni a mesterjelszót. Ha a biometrikus feloldást korábban bekapcsoltuk, a rendszer azonnal felkínálja az ujjlenyomattal vagy arcfelismeréssel történő azonosítást, amelyet a „Mesterjelszó használata” gombbal kihagyhatunk, később pedig a „Feloldás biometrikusan” gombbal újra elindíthatunk. A „Kijelentkezés” gombbal a munkamenet lezárható, ekkor a bejelentkezési képernyő jelenik meg.
+	\item \textbf{Első indításkor} vagy kijelentkezés után a bejelentkezési képernyő jelenik meg (\ref{fig:user:start:login}.~ábra). Itt az e-mail-címünk és a mesterjelszavunk megadásával bejelentkezhetünk, vagy a „Fiók létrehozása” gombbal új fiókot regisztrálhatunk.
+	\item \textbf{Korábbi bejelentkezés esetén} a munkamenet megmarad, de a széf zárolt állapotban indul (\ref{fig:user:start:unlock}.~ábra). A feloldáshoz meg kell adni a mesterjelszót. Ha a biometrikus feloldást korábban bekapcsoltuk, a rendszer azonnal felkínálja az ujjlenyomattal vagy arcfelismeréssel történő azonosítást, amelyet a „Mesterjelszó használata” gombbal kihagyhatunk, később pedig a „Feloldás biometrikusan” gombbal újra elindíthatunk. A „Kijelentkezés” gombbal a munkamenet lezárható, ekkor a bejelentkezési képernyő jelenik meg.
 \end{itemize}
 
 \begin{figure}[H]
@@ -111,7 +111,7 @@ A regisztráció, a bejelentkezés és a széf feloldásának részleteit a köv
 \section{Regisztráció}
 \label{sec:user:register}
 
-Új fiókot a bejelentkezési képernyő „Fiók létrehozása” gombjával hozhatunk létre (\ref{fig:user:register}.~ábra, bal oldal). A regisztrációhoz a következő adatokat kell megadni:
+Új fiókot a bejelentkezési képernyő „Fiók létrehozása” gombjával hozhatunk létre (\ref{fig:user:register:form}.~ábra). A regisztrációhoz a következő adatokat kell megadni:
 
 \begin{itemize}
 	\item \textbf{E-mail-cím:} ezzel azonosít minket a rendszer a későbbi bejelentkezéseknél, és erre a címre érkeznek a megerősítő kódok is.
@@ -123,7 +123,7 @@ Ha valamelyik mező nem felel meg a feltételeknek, az alkalmazás a mező alatt
 
 A mesterjelszó megválasztásakor különösen körültekintően kell eljárni. A széf tartalmát kizárólag a mesterjelszóból előállított kulcs képes visszafejteni, és ezt a jelszót a szerver sem ismeri. Emiatt egy elfelejtett mesterjelszó nem állítható vissza: elvesztése a széfben tárolt összes adat elvesztését jelenti. Erre a regisztrációs képernyő is figyelmeztet.
 
-Ha a szolgáltatás megköveteli az e-mail-cím megerősítését, a „Fiók létrehozása” gomb megnyomása után egy hatjegyű kódot kapunk a megadott címre. Ezt a megjelenő „E-mail-cím megerősítése” képernyőn kell beírni, majd a „Megerősítés” gombot választani (\ref{fig:user:register}.~ábra, jobb oldal). Ha a kód nem érkezett meg vagy lejárt, a „Kód újraküldése” gombbal újat kérhetünk (két kód kérése között legalább 30 másodperc kell, hogy elteljen). Sikeres regisztráció után az alkalmazás automatikusan bejelentkeztet.
+Ha a szolgáltatás megköveteli az e-mail-cím megerősítését, a „Fiók létrehozása” gomb megnyomása után egy hatjegyű kódot kapunk a megadott címre. Ezt a megjelenő „E-mail-cím megerősítése” képernyőn kell beírni, majd a „Megerősítés” gombot választani (\ref{fig:user:register:verify}.~ábra). Ha a kód nem érkezett meg vagy lejárt, a „Kód újraküldése” gombbal újat kérhetünk (két kód kérése között legalább 30 másodperc kell, hogy elteljen). Sikeres regisztráció után az alkalmazás automatikusan bejelentkeztet.
 
 \begin{figure}[H]
 	\centering
