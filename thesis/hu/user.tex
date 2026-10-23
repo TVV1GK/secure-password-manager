@@ -143,3 +143,32 @@ Ha a szolgáltatás megköveteli az e-mail-cím megerősítését, a „Fiók l�
 	\caption{A regisztráció lépései}
 	\label{fig:user:register}
 \end{figure}
+
+\section{Bejelentkezés}
+\label{sec:user:login}
+
+Bejelentkezéshez a bejelentkezési képernyőn (\ref{fig:user:start:login}.~ábra) adjuk meg az e-mail-címünket és a mesterjelszavunkat, majd válasszuk a „Bejelentkezés” gombot. A bejelentkezés során az alkalmazás letölti a széf titkosított tartalmát, és biztonságosan eltárolja azt az eszközön (ezt a „Széfed lekérése és biztonságos tárolása…” felirat jelzi). A bejelentkezéshez internetkapcsolat szükséges.
+
+A mesterjelszó a bejelentkezés során sem jut el a szerverhez: az alkalmazás és a szerver egy olyan protokollal igazolják egymást, amelyben a jelszó helyett csak abból származtatott értékek közlekednek. Ha a szerver nem tudja igazolni a saját azonosságát, az alkalmazás biztonsági okokból megszakítja a bejelentkezést.
+
+Ha a munkamenet lejárt, például mert hosszabb ideig nem használtuk az alkalmazást, a bejelentkezési képernyő ezt egy „A munkamenet lejárt. Kérlek, jelentkezz be újra.” üzenettel jelzi.
+
+\subsection{Kétlépcsős azonosítás}
+\label{sec:user:login:2fa}
+
+Ha a fiókunkhoz bekapcsoltuk a kétlépcsős azonosítást (lásd \ref{sec:user:settings:2fa}.~szekció), a mesterjelszó megadása után egy második azonosítási lépés is következik (\ref{fig:user:login:2fa}.~ábra). A képernyő felső részén választhatunk a fiókhoz beállított módszerek közül:
+
+\begin{itemize}
+	\item \textbf{Hitelesítő:} a hitelesítő alkalmazásban megjelenő hatjegyű kódot kell beírni.
+	\item \textbf{E-mail:} a „Kód küldése” gomb megnyomása után a regisztrált e-mail-címre érkező kódot kell beírni.
+	\item \textbf{Helyreállító kód:} az egyik korábban elmentett, még fel nem használt helyreállító kódot kell megadni. Ez akkor hasznos, ha a többi módszerhez már nem férünk hozzá, például elveszett a telefonunk.
+\end{itemize}
+
+A kód beírása után a „Hitelesítés” gombbal fejezhetjük be a bejelentkezést. Hibás kód esetén az alkalmazás kiírja, hány próbálkozásunk maradt. A második lépésre korlátozott idő áll rendelkezésre, ennek letelte után a bejelentkezést elölről kell kezdeni.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.6\linewidth]{placeholder.png}
+	\caption{Kétlépcsős azonosítás bejelentkezéskor}
+	\label{fig:user:login:2fa}
+\end{figure}
