@@ -235,3 +235,27 @@ A „Rendezés” gombbal az elemek sorrendje állítható be. A választható l
 	\caption{A széf elemeinek listája}
 	\label{fig:user:vault:list}
 \end{figure}
+
+\subsection{Egy elem megtekintése}
+\label{sec:user:vault:detail}
+
+Egy elemre koppintva megnyílik annak részletes nézete (\ref{fig:user:vault:detail}.~ábra). Itt a következő műveletek érhetők el:
+
+\begin{itemize}
+	\item A felhasználónév, a jelszó és az egyszer használatos kód a mellettük lévő „Másolás” gombbal a vágólapra másolható.
+	\item A jelszó alapértelmezetten rejtve jelenik meg, a „Jelszó megjelenítése” gombbal tehető láthatóvá.
+	\item Ha az elemhez hitelesítő kulcsot adtunk meg, az „Egyszer használatos kód” mezőben az aktuális TOTP kód látható, alatta pedig az, hogy hány másodperc múlva jár le. A kód lejáratkor automatikusan frissül.
+	\item Az elemhez tartozó weboldalak a „Weboldal megnyitása” gombbal az alapértelmezett böngészőben megnyithatók.
+	\item Az elem alján látható, hogy mikor hoztuk létre és mikor módosítottuk utoljára.
+\end{itemize}
+
+A képernyő tetején található gombokkal az elem szerkeszthető („Szerkesztés”) vagy eltávolítható („Eltávolítás”).
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.6\linewidth]{placeholder.png}
+	\caption{Egy elem részletes nézete}
+	\label{fig:user:vault:detail}
+\end{figure}
+
+A vágólapra másolt érzékeny adatok (jelszavak, kódok) egy perc elteltével automatikusan törlődnek a vágólapról, ha addig nem másoltunk oda mást. Az alkalmazás az ilyen tartalmat érzékenyként jelöli meg, így egyes képernyőbillentyűzetek (például \href{https://play.google.com/store/apps/details?id=com.google.android.inputmethod.latin&hl=hu}{Gboard}) a vágólap előnézetében sem jelenítik meg.
