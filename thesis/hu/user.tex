@@ -259,3 +259,51 @@ A képernyő tetején található gombokkal az elem szerkeszthető („Szerkeszt
 \end{figure}
 
 A vágólapra másolt érzékeny adatok (jelszavak, kódok) egy perc elteltével automatikusan törlődnek a vágólapról, ha addig nem másoltunk oda mást. Az alkalmazás az ilyen tartalmat érzékenyként jelöli meg, így egyes képernyőbillentyűzetek (például \href{https://play.google.com/store/apps/details?id=com.google.android.inputmethod.latin&hl=hu}{Gboard}) a vágólap előnézetében sem jelenítik meg.
+
+\subsection{Új elem felvétele és szerkesztése}
+\label{sec:user:vault:editor}
+
+Új elemet az alsó navigációs sáv „Új” gombjával vehetünk fel, egy meglévő elemet pedig a „Szerkesztés” gombbal módosíthatunk. Mindkét esetben ugyanaz az űrlap jelenik meg (\ref{fig:user:vault:editor:form}.~ábra), amely a következő mezőket tartalmazza:
+
+\begin{itemize}
+	\item \textbf{Név:} az elem megnevezése, például a szolgáltatás neve. Ez az egyetlen kötelező mező.
+	\item \textbf{E-mail-cím vagy felhasználónév:} az azonosító, amellyel az adott szolgáltatásba bejelentkezünk.
+	\item \textbf{Jelszó:} a szolgáltatáshoz tartozó jelszó, amelyet kézzel is megadhatunk, vagy a „Jelszó generálása” gombbal előállíthatunk (\ref{sec:user:vault:editor:generator}.~szekció).
+	\item \textbf{Weboldalak:} a szolgáltatás címe. A „Weboldal hozzáadása” gombbal több cím is megadható, a felesleges címek a „Weboldal eltávolítása” gombbal törölhetők.
+	\item \textbf{Hitelesítő kulcs:} ha a szolgáltatás támogatja a kétlépcsős azonosítást, az ott kapott beállítási kulcsot itt adhatjuk meg. Az alkalmazás elfogadja a kulcsot önmagában és \texttt{otpauth://} kezdetű hivatkozásként is. Érvénytelen kulcs esetén az „Ez nem érvényes hitelesítő kulcs.” hibaüzenet jelenik meg.
+\end{itemize}
+
+Az elemet a „Mentés” gombbal menthetjük el, ezt az „Elem elmentve” üzenet nyugtázza. A „Vissza” gombbal mentés nélkül léphetünk ki az űrlapról.
+
+\subsubsection{Jelszógenerálás}
+\setcounter{secnumdepth}{4}
+\setcounter{tocdepth}{4}
+\label{sec:user:vault:editor:generator}
+
+Az elem szerkesztésekor a „Jelszó generálása” gombbal véletlenszerű, erős jelszót állíttathatunk elő (\ref{fig:user:vault:editor:generator}.~ábra). A megjelenő ablakban a következő beállítások érhetők el:
+
+\begin{itemize}
+	\item \textbf{Hossz:} a csúszkával 8 és 32 karakter között állítható, alapértéke 12 karakter.
+	\item \textbf{Speciális karakterek használata:} bekapcsolva a jelszó a kis- és nagybetűk, valamint a számjegyek mellett speciális karaktereket (például \texttt{!}, \texttt{\#}, \texttt{@}) is tartalmaz.
+\end{itemize}
+
+Ha a generált jelszó nem tetszik, az „Új generálása” gombbal újat kérhetünk. A „Jelszó használata” gomb a jelszót beírja az űrlap „Jelszó” mezőjébe.
+
+\begin{figure}[H]
+	\centering
+	\begin{subfigure}{0.4\linewidth}
+		\centering
+		\includegraphics[width=\linewidth]{placeholder.png}
+		\caption{Az elem szerkesztése}
+		\label{fig:user:vault:editor:form}
+	\end{subfigure}
+	\hspace{1cm}
+	\begin{subfigure}{0.4\linewidth}
+		\centering
+		\includegraphics[width=\linewidth]{placeholder.png}
+		\caption{Jelszógenerálás}
+		\label{fig:user:vault:editor:generator}
+	\end{subfigure}
+	\caption{Elem szerkesztése és jelszógenerálás}
+	\label{fig:user:vault:editor}
+\end{figure}

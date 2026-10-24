@@ -113,7 +113,7 @@
     <string name="field_username">E-mail-cím vagy felhasználónév</string>
     <string name="field_password">Jelszó</string>
     <string name="field_url">Weboldal</string>
-    <string name="field_totp">Hitelesítő kulcs (nem kötelező)</string>
+    <string name="field_totp">Hitelesítő kulcs</string>
     <string name="editor_websites">Weboldalak</string>
     <string name="editor_totp_invalid">Ez nem érvényes hitelesítő kulcs.</string>
     <string name="editor_name_required">Adj nevet az elemnek.</string>

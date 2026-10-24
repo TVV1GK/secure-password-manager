@@ -152,7 +152,7 @@ private fun ItemEditorScreenContent(
             OutlinedTextField(
                 value = state.name,
                 onValueChange = onNameChange,
-                label = { Text(stringResource(R.string.field_name)) },
+                label = { Text(stringResource(R.string.field_name) + " *") },
                 singleLine = true,
                 isError = nameError,
                 supportingText = if (nameError) {

@@ -113,7 +113,7 @@
     <string name="field_username">Email or username</string>
     <string name="field_password">Password</string>
     <string name="field_url">Website</string>
-    <string name="field_totp">Authenticator key (optional)</string>
+    <string name="field_totp">Authenticator key</string>
     <string name="editor_websites">Websites</string>
     <string name="editor_totp_invalid">This is not a valid authenticator key.</string>
     <string name="editor_name_required">Give the item a name.</string>
