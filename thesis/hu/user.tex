@@ -373,3 +373,24 @@ Egy módszer kikapcsolása előtt az alkalmazás megerősítést kér, és figye
 	\caption{A kétlépcsős azonosítás beállítása}
 	\label{fig:user:settings:2fa}
 \end{figure}
+
+\subsection{Biztonság}
+\label{sec:user:settings:security}
+
+A „Biztonság” részben az eszközön érvényes biztonsági beállítások találhatók. Ezek eszközönként külön állíthatók be, és nem szinkronizálódnak.
+
+\begin{itemize}
+	\item \textbf{Biometrikus feloldás:} bekapcsolása után a zárolt széf ujjlenyomattal vagy arcfelismeréssel is feloldható (lásd \ref{sec:user:start}.~szekció). A bekapcsoláshoz egyszer biometrikusan azonosítanunk kell magunkat. A beállítás csak akkor érhető el, ha az eszközön be van állítva erős biometrikus azonosítás, ellenkező esetben az „Ezen az eszközön nincs beállítva erős biometrikus azonosítás” felirat látható.
+	\item \textbf{Automatikus zárolás:} megadja, hogy az alkalmazás háttérbe kerülése után mennyi idővel zárolja a széfet. Választható értékei 1, 2, 5, 10 és 15 perc, az alapértelmezés 5 perc. A zárolt széf ismételt megnyitásához újra meg kell adni a mesterjelszót vagy biometrikusan azonosítani kell magunkat.
+	\item \textbf{Zárolás most:} a széf azonnali zárolása, például ha rövid időre másnak adjuk át a telefonunkat.
+\end{itemize}
+
+\subsection{Megjelenés}
+\label{sec:user:settings:appearance}
+
+A „Megjelenés” részben az alkalmazás nyelve (magyar, angol vagy a rendszer alapértelmezése) és témája (világos, sötét vagy a rendszer alapértelmezése) állítható be.
+
+\subsection{Kijelentkezés}
+\label{sec:user:settings:logout}
+
+A beállítások alján található „Kijelentkezés” gombbal léphetünk ki a fiókból. Kijelentkezéskor az alkalmazás törli az eszközön tárolt széfet, ezért ha vannak még nem szinkronizált módosítások, az alkalmazás figyelmeztet, hogy ezek el fognak veszni. Ilyenkor érdemes előbb helyreállítani az internetkapcsolatot és megvárni a szinkronizálást.
