@@ -312,3 +312,19 @@ Ha a generált jelszó nem tetszik, az „Új generálása” gombbal újat kér
 \label{sec:user:vault:delete}
 
 Egy elemet a részletes nézet vagy a lista menüjének „Eltávolítás” gombjával törölhetünk. A törlés előtt az alkalmazás megerősítést kér, mivel az elem a fiókhoz tartozó összes eszközről törlődik, és utólag nem állítható vissza.
+
+\section{Szinkronizáció és offline mód}
+\label{sec:user:sync}
+
+Az alkalmazás a széf tartalmát az eszközön is eltárolja, és a változásokat automatikusan szinkronizálja a szerverrel. Így ugyanaz a széf több eszközről is elérhető, és egy eszközön végzett módosítás a többin is megjelenik. A szinkronizációt a lista lehúzásával kézzel is elindíthatjuk.
+
+Internetkapcsolat hiányában az alkalmazás offline módban működik, ezt a lista tetején megjelenő „Offline mód. Az eszközön tárolt másolat látható.” felirat jelzi. Offline módban is lehetséges a széf feloldása, az elemek megtekintése, másolása, valamint új elemek felvétele, szerkesztése és törlése. A még nem szinkronizált módosításokat az alkalmazás megjegyzi és a „Még nincs szinkronizálva” ikon látható. A kapcsolat helyreállása után a módosítások automatikusan feltöltődnek a szerverre. Ha a szinkronizálás nem sikerül, a „Húzd le az újrapróbáláshoz” üzenet jelenik meg.
+
+Előfordulhat, hogy egy elemet offline módosítunk, miközben egy másik eszközről ugyanezt az elemet törölték. Ilyenkor az alkalmazás nem veti el a módosításainkat, hanem azokat egy új elemként menti el, amelynek nevét az „(ütközés)” utótag egészíti ki. Az ütköző elemet ezután szabadon megtarthatjuk vagy eltávolíthatjuk.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.6\linewidth]{placeholder.png}
+	\caption{A széf offline módban}
+	\label{fig:user:sync:offline}
+\end{figure}
