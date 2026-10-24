@@ -340,3 +340,36 @@ A „Beállítások” fülön a fiókkal, a biztonsággal és a megjelenéssel 
 	\caption{A beállítások képernyő}
 	\label{fig:user:settings}
 \end{figure}
+
+\subsection{Kétlépcsős azonosítás}
+\label{sec:user:settings:2fa}
+
+A „Kétlépcsős azonosítás” részben kapcsolhatjuk be és ki a bejelentkezéskor használható második azonosítási módszereket. Két módszer közül választhatunk, amelyek egyszerre is bekapcsolhatók:
+
+\begin{itemize}
+	\item \textbf{Hitelesítő alkalmazás:} bekapcsoláskor az alkalmazás egy QR-kódot és egy beállítási kulcsot jelenít meg (\ref{fig:user:settings:2fa:totp}.~ábra). A QR-kódot a hitelesítő alkalmazással beolvasva, vagy a beállítási kulcsot kézzel megadva a hitelesítő alkalmazás kódokat kezd generálni. Az egyik ilyen kódot beírva és a „Bekapcsolás” gombot választva a módszer aktívvá válik.
+	\item \textbf{E-mail:} bekapcsoláskor az alkalmazás egy kódot küld a regisztrált e-mail-címre, amelyet beírva és a „Bekapcsolás” gombot választva a módszer aktívvá válik.
+\end{itemize}
+
+Az első módszer bekapcsolásakor az alkalmazás tíz \textbf{helyreállító kódot} is megjelenít (\ref{fig:user:settings:2fa:recovery}.~ábra). Ezek bármelyike egyszer használható bejelentkezéskor, ha a többi módszerhez már nem férünk hozzá. A kódok csak ekkor láthatók, ezért fontos, hogy biztonságos helyen eltároljuk őket. Ebben az „Összes másolása” gomb segít. A kódok elmentése után az „Elmentettem a kódokat” gombbal zárhatjuk be az ablakot. A beállítások között mindig látható, hány fel nem használt kód maradt, és az „Új kódok generálása” gombbal új kódokat kérhetünk. Ilyenkor a korábbi kódok érvénytelenné válnak.
+
+Egy módszer kikapcsolása előtt az alkalmazás megerősítést kér, és figyelmeztet arra, hogy a fiók kevésbé lesz védett, ha a mesterjelszó valaha kiszivárog.
+
+\begin{figure}[H]
+	\centering
+	\begin{subfigure}{0.4\linewidth}
+		\centering
+		\includegraphics[width=\linewidth]{placeholder.png}
+		\caption{Hitelesítő alkalmazás beállítása}
+		\label{fig:user:settings:2fa:totp}
+	\end{subfigure}
+	\hspace{1cm}
+	\begin{subfigure}{0.4\linewidth}
+		\centering
+		\includegraphics[width=\linewidth]{placeholder.png}
+		\caption{Helyreállító kódok}
+		\label{fig:user:settings:2fa:recovery}
+	\end{subfigure}
+	\caption{A kétlépcsős azonosítás beállítása}
+	\label{fig:user:settings:2fa}
+\end{figure}
