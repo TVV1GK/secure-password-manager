@@ -3,6 +3,7 @@ package hu.urvdvy.android.secure_password_manager.ui.feature.unlock
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -15,6 +16,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -69,7 +71,9 @@ fun UnlockScreen(
         onPasswordChange = viewModel::onPasswordChange,
         onUnlock = viewModel::unlockWithPassword,
         onBiometricClick = promptBiometrics,
-        onLogout = viewModel::logout,
+        onLogout = viewModel::requestLogout,
+        onConfirmLogout = viewModel::logout,
+        onDismissLogout = viewModel::dismissLogout,
     )
 }
 
@@ -82,7 +86,27 @@ private fun UnlockScreenContent(
     onUnlock: () -> Unit,
     onBiometricClick: () -> Unit,
     onLogout: () -> Unit,
+    onConfirmLogout: () -> Unit,
+    onDismissLogout: () -> Unit,
 ) {
+    state.confirmLogoutPending?.let { pending ->
+        AlertDialog(
+            onDismissRequest = onDismissLogout,
+            title = { Text(stringResource(R.string.settings_logout_title)) },
+            text = {
+                if (pending > 0) {
+                    Text(pluralStringResource(R.plurals.settings_logout_pending, pending, pending))
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = onConfirmLogout) { Text(stringResource(R.string.action_logout)) }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismissLogout) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
+    }
+
     FormScreen(
         icon = R.drawable.ic_lock,
         title = stringResource(R.string.unlock_title),
@@ -143,6 +167,8 @@ private fun PreviewUnlockScreen(
             onUnlock = {},
             onBiometricClick = {},
             onLogout = {},
+            onConfirmLogout = {},
+            onDismissLogout = {},
         )
     }
 }
@@ -176,6 +202,18 @@ private fun UnlockWrongPasswordPreview() = PreviewUnlockScreen(
 @Composable
 private fun UnlockServerErrorPreview() = PreviewUnlockScreen(
     UnlockUiState(error = UiText.Resource(R.string.error_offline))
+)
+
+@Preview(name = "Logout", group = "Unlock", showBackground = true)
+@Composable
+private fun UnlockLogoutPreview() = PreviewUnlockScreen(
+    UnlockUiState(confirmLogoutPending = 0)
+)
+
+@Preview(name = "Logout with pending changes", group = "Unlock", showBackground = true)
+@Composable
+private fun UnlockLogoutWithPendingChangesPreview() = PreviewUnlockScreen(
+    UnlockUiState(confirmLogoutPending = 3)
 )
 
 @Preview(name = "Available", group = "Unlock - Biometrics", showBackground = true)

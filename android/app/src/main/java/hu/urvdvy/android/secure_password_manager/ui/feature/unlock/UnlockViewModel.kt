@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import hu.urvdvy.android.secure_password_manager.api.auth.AuthRepository
+import hu.urvdvy.android.secure_password_manager.api.vault.VaultRepository
 import hu.urvdvy.android.secure_password_manager.core.security.BiometricKeyManager
 import hu.urvdvy.android.secure_password_manager.core.security.VaultUnlocker
 import hu.urvdvy.android.secure_password_manager.ui.common.UiText
@@ -20,6 +21,7 @@ data class UnlockUiState(
     val password: String = "",
     val inProgress: Boolean = false,
     val error: UiText? = null,
+    val confirmLogoutPending: Int? = null,
 )
 
 @HiltViewModel
@@ -27,6 +29,7 @@ class UnlockViewModel @Inject constructor(
     private val unlocker: VaultUnlocker,
     private val biometricKeyManager: BiometricKeyManager,
     private val authRepository: AuthRepository,
+    private val vaultRepository: VaultRepository,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(UnlockUiState())
@@ -59,8 +62,16 @@ class UnlockViewModel @Inject constructor(
         unlocker.unlockWithBiometrics(cipher)
     }.onFailure { e -> _state.update { uiState -> uiState.copy(error = e.toUiText()) } }
 
+    fun requestLogout() = viewModelScope.launch {
+        vaultRepository.pendingItemCount().let { pending ->
+            _state.update { uiState -> uiState.copy(confirmLogoutPending = pending) }
+        }
+    }
+
+    fun dismissLogout() = _state.update { uiState -> uiState.copy(confirmLogoutPending = null) }
+
     fun logout() {
-        _state.update { uiState -> uiState.copy(inProgress = true) }
+        _state.update { uiState -> uiState.copy(inProgress = true, confirmLogoutPending = null) }
         viewModelScope.launch { authRepository.logout() }
     }
 }

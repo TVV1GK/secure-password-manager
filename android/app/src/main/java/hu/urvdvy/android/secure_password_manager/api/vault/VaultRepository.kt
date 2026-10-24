@@ -83,6 +83,9 @@ class VaultRepository @Inject constructor(
 
     fun item(id: String): VaultItem? = _items.value.firstOrNull { item -> item.id == id }
 
+    suspend fun pendingItemCount(): Int =
+        readCache().pending.distinctBy(PendingOperation::itemId).size
+
     suspend fun create(content: VaultItemContent): String =
         UUID.randomUUID().toString().also { id ->
             enqueue(PendingOperationType.CREATE, id, encrypt(id, content))
