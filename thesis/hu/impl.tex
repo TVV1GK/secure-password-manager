@@ -95,3 +95,147 @@ A konténerek indítása előtt a gyökérkönyvtárban létre kell hozni a \tex
 docker compose up -d
 docker compose down
 \end{lstlisting}
+
+\section{Szerveroldal}
+\label{sec:impl:backend}
+
+\subsection{Mappaszerkezet}
+\label{sec:impl:backend:structure}
+
+A szerveroldal egy szabványos felépítésű Maven projekt a \texttt{backend/} könyvtárban. A forráskód a \texttt{src/main/java}, a tesztek a \texttt{src/test/java} könyvtárban találhatók, a \texttt{hu.urvdvy.secure\_password\_manager} csomagon belül. A csomagok rétegek szerint tagolódnak, ezeket a \ref{tab:impl:backend:packages}.~táblázat mutatja be.
+
+\begin{table}[H]
+	\centering
+	\begin{tabular}{|p{0.27\linewidth}|p{0.67\linewidth}|}
+		\hline
+		\textbf{Csomag} & \textbf{Tartalom} \\
+		\hline
+		\texttt{controllers} & a REST végpontokat definiáló vezérlők \\
+		\hline
+		\texttt{services} & az üzleti logika, funkciónként alcsomagokra bontva (például \texttt{login}, \texttt{twofactor}, \texttt{vault}) \\
+		\hline
+		\texttt{repositories} & a Spring Data JPA adatelérési interfészei \\
+		\hline
+		\texttt{entities} & az adatbázistáblákat leképező JPA entitások \\
+		\hline
+		\texttt{dtos} & a kérések és válaszok adatátviteli objektumai \\
+		\hline
+		\texttt{configurations} & a Spring konfigurációs osztályai: biztonság, ütemezett feladatok, típusos beállítások \\
+		\hline
+		\texttt{exceptions} & az alkalmazás kivételei és a hibákat egységes válasszá alakító kezelő \\
+		\hline
+		\texttt{validators} & a saját bemeneti validációs annotációk és azok ellenőrzői \\
+		\hline
+		\texttt{helpers} & kisebb, több helyen használt segédosztályok \\
+		\hline
+	\end{tabular}
+	\caption{A szerveroldal csomagjai}
+	\label{tab:impl:backend:packages}
+\end{table}
+
+Az alkalmazás erőforrásai a \texttt{src/main/resources} könyvtárban találhatók. A könyvtár tartalmát a \ref{tab:impl:backend:resources}.~táblázat foglalja össze.
+
+\begin{table}[H]
+	\centering
+	\begin{tabular}{|p{0.32\linewidth}|p{0.62\linewidth}|}
+		\hline
+		\textbf{Elem} & \textbf{Tartalom} \\
+		\hline
+		\texttt{application.properties} & az alkalmazás beállításai \\
+		\hline
+		\texttt{application-dev.}\newline\texttt{properties} & a \texttt{dev} profil kiegészítő beállításai \\
+		\hline
+		\texttt{db/migration} & a Flyway által sorrendben lefuttatott SQL migrációk, amelyek az adatbázissémát felépítik \\
+		\hline
+		\texttt{messages} & a kliensnek visszaküldött hibaüzenetek és az e-mailek szövegei angol (\texttt{messages.properties}) és magyar (\texttt{messages\_hu.properties}) nyelven \\
+		\hline
+		\texttt{templates} & a kiküldött e-mailek FreeMarker sablonjai HTML (\texttt{html}) és csak szöveges (\texttt{plain-text}) változatban \\
+		\hline
+		\texttt{META-INF/}\newline\texttt{spring.factories} & a \texttt{ProfileValidator} regisztrálása, hogy a profilok ellenőrzése még az alkalmazás konfigurálása előtt lefusson \\
+		\hline
+		\texttt{META-INF/}\newline\texttt{additional-spring-}\newline\texttt{configuration-}\newline\texttt{metadata.json} & a saját (\texttt{spm.} előtagú) beállítások típusa és leírása, amelyet a fejlesztőkörnyezet automatikus kiegészítéshez és dokumentációhoz használ \\
+		\hline
+	\end{tabular}
+	\caption{A szerveroldal erőforrásai}
+	\label{tab:impl:backend:resources}
+\end{table}
+
+A tesztek erőforrásai a \texttt{src/test/resources} könyvtárban találhatók. Az itt lévő \texttt{application-test.properties} a \texttt{test} profil beállításait tartalmazza: a tesztadatbázis elérését, a kikapcsolt levelezést és ütemezett feladatokat, valamint a csak tesztelésre szolgáló titkos kulcsokat.
+
+\section{Android}
+\label{sec:impl:android}
+
+\subsection{Mappaszerkezet}
+\label{sec:impl:android:structure}
+
+Az Android alkalmazás egy egymodulos Gradle projekt az \texttt{android/} könyvtárban, amelynek egyetlen modulja az \texttt{app}. A forráskód az \texttt{app/src/main/java}, a tesztek az \texttt{app/src/test/java} könyvtárban találhatók, a \texttt{hu.urvdvy.android.secure\_password\_manager} csomagon belül. A csomagok felépítését a \ref{tab:impl:android:packages}.~táblázat mutatja be.
+
+\begin{table}[H]
+	\centering
+	\begin{tabular}{|p{0.27\linewidth}|p{0.67\linewidth}|}
+		\hline
+		\textbf{Csomag} & \textbf{Tartalom} \\
+		\hline
+		\texttt{api} & a szerver végpontjait leíró Retrofit interfészek és az azokat használó repository osztályok, funkciónként (\texttt{auth}, \texttt{twofactor}, \texttt{vault}) \\
+		\hline
+		\texttt{core.crypto} & a kriptográfiai műveletek: kulcsszármaztatás, a széf titkosítása, SRP kliens, TOTP, jelszógenerálás \\
+		\hline
+		\texttt{core.network} & a hálózati réteg kiegészítései: hibakezelés, sütik tárolása, kapcsolat figyelése \\
+		\hline
+		\texttt{core.security} & a széf kulcsának kezelése, a biometrikus feloldás, az automatikus zárolás és a vágólap védelme \\
+		\hline
+		\texttt{core.session} & a munkamenet állapotának kezelése \\
+		\hline
+		\texttt{core.storage} & az eszközön tárolt adatok (munkamenet, beállítások, a széf másolata) titkosított tárolása \\
+		\hline
+		\texttt{core.preference} & a felhasználói beállítások típusai (nyelv, téma, zárolási idő) \\
+		\hline
+		\texttt{di} & a Hilt függőséginjektálás moduljai \\
+		\hline
+		\texttt{ui.feature} & a képernyők, funkciónként külön csomagban (például \texttt{auth.login}, \texttt{vault}, \texttt{settings}) \\
+		\hline
+		\texttt{ui.route} & a képernyők közötti navigáció \\
+		\hline
+		\texttt{ui.common} & közös felületi elemek \\
+		\hline
+		\texttt{ui.theme} & az alkalmazás alapértelmezett színei, betűtípusa és témája \\
+		\hline
+	\end{tabular}
+	\caption{Az Android alkalmazás csomagjai}
+	\label{tab:impl:android:packages}
+\end{table}
+
+Az alkalmazás erőforrásai az \texttt{app/src/main/res} könyvtárban találhatók. Az Android az erőforrás-könyvtárak nevéhez fűzött minősítők (például \texttt{-hu}, \texttt{-night}, \texttt{-hdpi}) alapján futás közben választja ki az eszköz nyelvének, témájának és képernyősűrűségének megfelelő változatot. A könyvtárak tartalmát a \ref{tab:impl:android:resources}.~táblázat foglalja össze.
+
+\begin{table}[H]
+	\centering
+	\begin{tabular}{|p{0.27\linewidth}|p{0.67\linewidth}|}
+		\hline
+		\textbf{Elem} & \textbf{Tartalom} \\
+		\hline
+		\texttt{values} & az angol nyelvű szövegek (\texttt{strings.xml}), valamint a színek és az alkalmazás alaptémája \\
+		\hline
+		\texttt{values-hu} & a szövegek magyar fordítása \\
+		\hline
+		\texttt{values-night} & az alaptéma sötét módú változata \\
+		\hline
+		\texttt{values-v23} & az alaptéma 23-as API szinttől érvényes változata \\
+		\hline
+		\texttt{drawable} & a felületen használt vektoros ikonok, valamint az alkalmazásikon előtere és háttere \\
+		\hline
+		\texttt{mipmap-*} & az alkalmazás ikonja különböző képernyősűrűségekhez \\
+		\hline
+		\texttt{xml/}\newline\texttt{locales\_config.xml} & a támogatott nyelvek listája \\
+		\hline
+		\texttt{xml/}\newline\texttt{backup\_rules.xml}, \texttt{xml/}\newline\texttt{data\_extraction\_}\newline\texttt{rules.xml} & a biztonsági mentés szabályai \\
+		\hline
+	\end{tabular}
+	\caption{Az Android alkalmazás erőforrás-könyvtárai}
+	\label{tab:impl:android:resources}
+\end{table}
+
+A felületen megjelenő összes szöveg mindkét nyelven szerepel (kivéve a nyelvválasztóban megjelenő nyelvneveket). A biztonsági mentés szabályai az alkalmazás minden adatát kizárják az Android felhőalapú mentéséből és az eszközök közötti adatátvitelből, így a széf helyi másolata és a titkosított kulcsok nem kerülhetnek ki az eszközről.
+
+Az \texttt{app/src/debug} könyvtár a hibakereső változatra vonatkozó kiegészítéseket tartalmazza. Az itt található manifest a helyi hálózat elérésére kér engedélyt, és egy hálózatbiztonsági beállítást (\texttt{network\_security\_config.xml}) csatol, amely titkosítatlan HTTP kapcsolatot is engedélyez. Erre azért van szükség, mert a fejlesztői gépen futó szerver HTTPS nélkül érhető el. Mivel ezek a fájlok csak a hibakereső változatba kerülnek be, a kiadott alkalmazásra nem vonatkoznak.
+
+Az \texttt{app/src/main/keepRules/rules.keep} fájl az R8 kódoptimalizáló megőrzési szabályainak helye, a jelenlegi projekt azonban nem használja (a fájl csak a projektsablonból származó megjegyzéseket tartalmazza).
