@@ -28,3 +28,33 @@ A commit üzeneteket angol nyelven, felszólító módban, egy rövid összefogl
 A tároló gyökerében található \texttt{.gitattributes} fájl gondoskodik arról, hogy a szöveges fájlok sorvégjelei a tárolóban egységesek legyenek, a \texttt{.sh} kiterjesztésű szkriptek pedig minden operációs rendszeren Unix-stílusú sorvéggel kerüljenek ki. Erre azért volt szükség, mert a fejlesztés Windows rendszeren történt, a szkriptek viszont Linux alapú konténerekben futnak.
 
 A titkos adatokat tartalmazó fájlokat (\texttt{.env}, \texttt{local.properties}, PGP kulcsfájlok), a fordítási kimeneteket és a fejlesztőkörnyezetek lokális beállításait a \texttt{.gitignore} fájlok kizárják a verziókezelésből. A szükséges beállítások mintáit \texttt{.example} végződésű fájlok tartalmazzák.
+
+\section{A forráskód gyökérkönyvtára}
+\label{sec:impl:root}
+
+A tároló gyökérkönyvtárának tartalmát a \ref{tab:impl:root}.~táblázat foglalja össze.
+
+\begin{table}[H]
+	\centering
+	\begin{tabular}{|p{0.3\linewidth}|p{0.64\linewidth}|}
+		\hline
+		\textbf{Elem} & \textbf{Leírás} \\
+		\hline
+		\texttt{android/} & az Android alkalmazás Gradle projektje \\
+		\hline
+		\texttt{backend/} & a szerveroldali alkalmazás Maven projektje \\
+		\hline
+		\texttt{thesis/} & a szakdolgozat \LaTeX{} forrása \\
+		\hline
+		\texttt{docker-compose.yaml} & a Docker Compose által használt konfigurációs fájl \\
+		\hline
+		\texttt{.env.example} & a Docker Compose által használt környezeti változók mintafájlja \\
+		\hline
+		\texttt{.gitattributes}, \texttt{.gitignore} & a verziókezelés beállításai \\
+		\hline
+		\texttt{README.md} & a projekt rövid leírása a GitHub számára \\
+		\hline
+	\end{tabular}
+	\caption{A tároló gyökérkönyvtárának tartalma}
+	\label{tab:impl:root}
+\end{table}
