@@ -2,3 +2,29 @@
 \label{ch:impl}
 
 Ebben a fejezetben a rendszer fejlesztéséhez szükséges ismereteket mutatom be.
+
+\section{A forráskód megszerzése}
+\label{sec:impl:source}
+
+A projekt teljes forráskódját, beleértve a szerveroldalt, az Android alkalmazást és a dolgozat \LaTeX{} forrását is, mellékeltem a dolgozathoz, és egy Git tárolóban is megtalálható, amely a GitHub oldalán érhető el:
+
+\begin{center}
+	\url{https://github.com/TVV1GK/secure-password-manager}
+\end{center}
+
+A tároló az alábbi paranccsal klónozható, amelyhez a Git~\cite{git} verziókezelő telepítése szükséges:
+
+\begin{lstlisting}[language=bash]
+git clone https://github.com/TVV1GK/secure-password-manager.git
+\end{lstlisting}
+
+\subsection{Verziókezelés}
+\label{sec:impl:source:vcs}
+
+A fejlesztés során a Git elosztott verziókezelő rendszert használtam, a távoli tároló a GitHub-on található. Mivel a projekten egyedül dolgoztam, ezért a fejlesztés egyetlen, \texttt{main} nevű ágon zajlott, így külön ágakkal nem foglalkoztam.
+
+A commit üzeneteket angol nyelven, felszólító módban, egy rövid összefoglaló sorral írtam (például \emph{„Add two factor setup documentation”} vagy \emph{„Reset second factor state if its session has expired”}).
+
+A tároló gyökerében található \texttt{.gitattributes} fájl gondoskodik arról, hogy a szöveges fájlok sorvégjelei a tárolóban egységesek legyenek, a \texttt{.sh} kiterjesztésű szkriptek pedig minden operációs rendszeren Unix-stílusú sorvéggel kerüljenek ki. Erre azért volt szükség, mert a fejlesztés Windows rendszeren történt, a szkriptek viszont Linux alapú konténerekben futnak.
+
+A titkos adatokat tartalmazó fájlokat (\texttt{.env}, \texttt{local.properties}, PGP kulcsfájlok), a fordítási kimeneteket és a fejlesztőkörnyezetek lokális beállításait a \texttt{.gitignore} fájlok kizárják a verziókezelésből. A szükséges beállítások mintáit \texttt{.example} végződésű fájlok tartalmazzák.
