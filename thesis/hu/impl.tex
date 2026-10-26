@@ -58,3 +58,40 @@ A tároló gyökérkönyvtárának tartalmát a \ref{tab:impl:root}.~táblázat 
 	\caption{A tároló gyökérkönyvtárának tartalma}
 	\label{tab:impl:root}
 \end{table}
+
+\section{Konténerizált környezet (Docker)}
+\label{sec:impl:docker}
+
+A szerveroldal fejlesztéséhez szükséges szolgáltatásokat Docker~\cite{docker} konténerekben futtatom, amelyeket a Docker Compose~\cite{docker-compose} eszköz a gyökérkönyvtárban található \texttt{docker-compose.yaml} fájl alapján egyetlen paranccsal elindít. Ennek előnye, hogy a fejlesztői gépre nem kell külön telepíteni az adatbázis-kezelőt és a levelezőszervert, a környezet bármely gépen azonos módon reprodukálható, és nem keveredik a gépen futó egyéb szolgáltatásokkal. A környezetet alkotó szolgáltatásokat a \ref{tab:impl:docker:services}.~táblázat foglalja össze.
+
+\begin{table}[H]
+	\centering
+	\begin{tabular}{|p{0.17\linewidth}|p{0.38\linewidth}|p{0.35\linewidth}|}
+		\hline
+		\textbf{Szolgáltatás} & \textbf{Képfájl} & \textbf{Feladat} \\
+		\hline
+		\texttt{db} & \texttt{postgres:18.6-alpine3.24} & a fejlesztői PostgreSQL adatbázis \\
+		\hline
+		\texttt{test-db} & \texttt{postgres:18.6-alpine3.24} & a tesztek által használt, a fejlesztői adatoktól elkülönített adatbázis \\
+		\hline
+		\texttt{backend} & \texttt{maven:3.9.16-eclipse-}\newline\texttt{temurin-25-alpine} & a szerveroldali alkalmazás fordítása és futtatása \\
+		\hline
+		\texttt{adminer} & \texttt{adminer:6.0.1} & webes felület az adatbázisok tartalmának megtekintéséhez \\
+		\hline
+		\texttt{mailpit} & \texttt{axllent/mailpit:v1.31.1} & a kimenő leveleket elfogó SMTP szerver webes felülettel \\
+		\hline
+	\end{tabular}
+	\caption{A konténerizált környezet szolgáltatásai}
+	\label{tab:impl:docker:services}
+\end{table}
+
+A \texttt{backend} konténer nem egy előre elkészített képfájlból indul, hanem a gazdagépen lévő \texttt{backend/} könyvtárat csatolja, és abban a Maven segítségével fordítja és futtatja az alkalmazást. A letöltött Maven függőségek egy külön kötetben (\texttt{m2}) tárolódnak, így azokat csak az első indításkor kell letölteni. A konténer a Java hibakereső protokollját (Java Debug Wire Protocol~\cite{java-debug-wire-protocol}) is elérhetővé teszi, így a fejlesztőkörnyezet hibakeresője csatlakoztatható a futó alkalmazáshoz.
+
+A szolgáltatások három hálózatra vannak osztva. Az adatbázisok egy-egy belső (\emph{internal}) hálózaton érhetők el, amelyhez csak a \texttt{backend} és az \texttt{adminer} csatlakozik, a gazdagép felé pedig csak a szükséges portok vannak kivezetve. A \texttt{backend} csak azután indul el, hogy mindkét adatbázis állapotellenőrzése (\emph{healthcheck}) sikeres volt, így az alkalmazás indulásakor az adatbázis már biztosan fogad kapcsolatokat.
+
+A konténerek indítása előtt a gyökérkönyvtárban létre kell hozni a \texttt{.env} fájlt a \texttt{.env.example} alapján. Ebben kell megadni az adatbázis nevét, felhasználóját és jelszavát (\texttt{POSTGRES\_DB}, \texttt{POSTGRES\_USER}, \texttt{POSTGRES\_PASSWORD}), valamint a gazdagépen kivezetett portokat (\texttt{BACKEND\_PORT}, \texttt{DEBUG\_PORT}, \texttt{ADMINER\_PORT}, \texttt{MAILPIT\_UI\_PORT}). Ezután a környezet az alábbi paranccsal indítható el, illetve állítható le:
+
+\begin{lstlisting}[language=bash]
+docker compose up -d
+docker compose down
+\end{lstlisting}
