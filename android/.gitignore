@@ -4,3 +4,6 @@ build/
 # Local files
 .gradle
 local.properties
+
+# Local PGP secret key
+*.asc
