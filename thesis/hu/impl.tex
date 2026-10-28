@@ -235,6 +235,45 @@ A szerveroldal fejlesztése során a következő konvenciókat követtem:
 	\item A kliensnek szóló szövegek nem szerepelnek a kódban, hanem a \texttt{messages/messages\_<nyelvkód>.properties} erőforrásfájlokban. Minden kulcs angol és magyar fordítással is rendelkezik.
 \end{itemize}
 
+\subsection{Fejlesztői környezet}
+\label{sec:impl:backend:env}
+
+A szerveroldal fejlesztéséhez a Docker és a Docker Compose telepítése alapvetően elegendő, mert a Java fejlesztőkészletet és a Mavent a \texttt{backend} konténer tartalmazza. A konténerek indítása előtt a következő lépéseket kell elvégezni:
+
+\begin{enumerate}
+	\item A gyökérkönyvtárban hozzuk létre a \texttt{.env} fájlt a \texttt{.env.example} alapján (lásd \ref{sec:impl:docker}.~szekció).
+	\item A \texttt{backend/} könyvtárban hozzuk létre a \texttt{.env} fájlt a \texttt{.env.docker.example} alapján. Ebben kell megadni az alkalmazás titkos kulcsait, valamint a levelezés, a bejelentkezés és a kétlépcsős azonosítás beállításait. Az adatbázis elérését a Docker Compose állítja be, a levelek pedig a \texttt{mailpit} szolgáltatáshoz érkeznek.
+	\item Hozzunk létre egy OpenPGP kulcspárt, amellyel a szerver majd aláírja a hitelesítéshez használt biztonsági paramétereit. Ehhez a GnuPG~\cite{gnupg} (\texttt{gpg}) parancssori eszközt használom. A kulcspár elkészítésének lépései:
+	\begin{enumerate}
+		\item Indítsuk el a kulcsgenerálást:
+		\begin{lstlisting}[language=bash]
+		gpg --full-generate-key
+		\end{lstlisting}
+		A program kérdéseire válaszolva válasszuk az \emph{RSA and RSA} kulcstípust 4096 bites kulcsmérettel, adjuk meg a lejárati időt, egy nevet és egy e-mail-címet (például \texttt{SPM Local Server <server@spm.local>}), végül egy jelmondatot, amely a titkos kulcsot védi.
+		\item Kérdezzük le az elkészült kulcs azonosítóját, amely a \texttt{sec} kezdetű sorban közvetlenül az \texttt{rsa4096/} után található:
+		\begin{lstlisting}[language=bash]
+		gpg --list-secret-keys --keyid-format long
+		\end{lstlisting}
+		\item Exportáljuk a titkos kulcsot ASCII formátumban a \texttt{backend/} könyvtárban (a \texttt{gpg} ekkor a jelmondatot is bekéri):
+		\begin{lstlisting}[language=bash]
+		gpg --armor --export-secret-keys <azonosito> > kulcs.asc
+		\end{lstlisting}
+		\item A \texttt{backend/.env} fájlban adjuk meg a \texttt{SPM\_PGP\_SECRET\_KEY\_FILE\_PATH} változónak a kulcsfájl konténeren belüli relatív vagy abszolút elérési útját (például \texttt{kulcs.asc} vagy \texttt{/app/kulcs.asc}), a \texttt{SPM\_PGP\_SECRET\_KEY\_PASSPHRASE}-nek pedig a kulcs jelmondatát. A szerver induláskor ellenőrzi, hogy a kulcs a megadott jelmondattal feloldható-e, és ha nem, nem indul el.
+		\item Exportáljuk a nyilvános kulcsot is, amelyre az Android alkalmazás fordításakor lesz szükség (\ref{sec:impl:android:env}.~szekció):
+		\begin{lstlisting}[language=bash]
+		gpg --armor --export <azonosito> > android/kulcs.pub.asc
+		\end{lstlisting}
+	\end{enumerate}
+\end{enumerate}
+
+Ezek után a \texttt{docker compose up -d} paranccsal elindul a teljes környezet. Az alkalmazás a \texttt{BACKEND\_PORT}, a hibakereső a \texttt{DEBUG\_PORT}, az Adminer a \texttt{ADMINER\_PORT}, a Mailpit webes felülete pedig a \texttt{MAILPIT\_UI\_PORT} változóban megadott porton érhető el a gazdagépen. A szerveroldal futása a konténer naplójában követhető:
+
+\begin{lstlisting}[language=bash]
+docker compose logs -f backend
+\end{lstlisting}
+
+A forráskód szerkesztéséhez az olyan fejlesztőkörnyezetek ajánlottak, amelyek támogatják a Maven projekteket és a Lombok annotációfeldolgozóját (például az IntelliJ IDEA vagy a Visual Studio Code Java bővítményekkel), ezekhez viszont telepíteni kell a JDK 25 fejlesztői készletet~\cite{jdk-25}. A futó alkalmazáshoz a fejlesztőkörnyezet hibakeresője távoli hibakeresésként csatlakoztatható a \texttt{localhost:DEBUG\_PORT} címen.
+
 \section{Android}
 \label{sec:impl:android}
 
@@ -379,3 +418,22 @@ Az Android alkalmazás fejlesztése során a következő konvenciókat követtem
 	\item A függőségek konstruktoron keresztül, a Hilt \texttt{@Inject} annotációjával kerülnek az osztályokba, az alkalmazás egészében egy példányban létező szolgáltatások \texttt{@Singleton} hatókörűek.
 	\item A hosszan tartó műveletek (hálózati kérések, kulcsszármaztatás) korutinokban, a fő szálon kívül futnak, hogy ne blokkolják a felületet.
 \end{itemize}
+
+\subsection{Fejlesztői környezet}
+\label{sec:impl:android:env}
+
+Az Android alkalmazás fejlesztéséhez az Android Studio használata erősen javasolt, amely tartalmazza az Android SDK-t, az emulátort és a Gradle integrációt. A fordításhoz a JDK 25 fejlesztői készlet~\cite{jdk-25} szükséges, az alkalmazás a 37-es API szintre fordul, és a 29-es API szinttől (Android 10) fut.\nomenclature{SDK}{szoftverfejlesztő készlet (\emph{Software Development Kit})}
+
+A fordítás előtt az \texttt{android/local.properties} fájlban a következő beállításokat kell megadni:
+
+\begin{itemize}
+	\item \texttt{sdk.dir}: az Android SDK helye. Ezt az Android Studio a projekt első megnyitásakor automatikusan kitölti.
+	\item \texttt{spm.api.base-url}: a szerveroldal címe. Alapértéke \texttt{http://10.0.2.2:8080}.
+	\item \texttt{spm.pgp.public-key-file-path}: a szerver OpenPGP nyilvános kulcsát tartalmazó fájl (\ref{sec:impl:backend:env}.~szekció) elérési útja, abszolút vagy az \texttt{android/} könyvtárhoz viszonyított relatív formában (például \texttt{kulcs.pub.asc}). A Gradle a fájlt a fordításkor beolvassa és beépíti az alkalmazásba. Ha a beállítás hiányzik, vagy a fájl nem létezik, a Gradle hibaüzenettel leállítja a fordítást.
+\end{itemize}
+
+Az alkalmazás az Android Studióból közvetlenül futtatható emulátoron, USB-n keresztül vagy vezeték nélkül csatlakoztatott eszközön. Parancssorból a hibakereső változat APK fájlja az alábbi paranccsal készíthető el, amely ezután az \texttt{app/build/outputs/apk/debug} könyvtárban található:
+
+\begin{lstlisting}[language=bash]
+./gradlew assembleDebug
+\end{lstlisting}
