@@ -219,6 +219,22 @@ A projekt függőségeit a Maven kezeli a \texttt{pom.xml} fájl alapján. A Spr
 
 A projekt a Maven Wrappert (\texttt{mvnw}, \texttt{mvnw.cmd}) is tartalmazza, így a fordításhoz nem szükséges a Maven külön telepítése, a megfelelő verziót a szkript automatikusan letölti.
 
+\subsection{Konvenciók}
+\label{sec:impl:backend:conventions}
+
+A szerveroldal fejlesztése során a következő konvenciókat követtem:
+
+\begin{itemize}
+	\item A forráskódban minden azonosító és megjegyzés angol nyelvű, az elnevezések a Java szabványos konvencióit követik: az osztályok \texttt{PascalCase}, a metódusok és változók \texttt{camelCase}, a konstansok \texttt{UPPER\_SNAKE\_CASE} formájúak.
+	\item A szolgáltatások egy interfészből és egy \texttt{Impl} utótagú megvalósításból állnak (például \texttt{VaultService} és \texttt{VaultServiceImpl}). A többi osztály mindig az interfészre hivatkozik.
+	\item A függőségeket konstruktoron keresztül injektálom: az osztályok \texttt{final} mezőkben tárolják a függőségeiket, a konstruktort pedig (alapesetben) a Lombok \texttt{@RequiredArgsConstructor} annotációja generálja.
+	\item Az adatátviteli objektumok megváltoztathatatlan Java rekordok (\texttt{record}), a kérések validációja a mezőkre helyezett annotációkkal történik.
+	\item A REST végpontok a \texttt{/api/v1} előtag alatt érhetők el, így egy későbbi, nem kompatibilis API-változás új verziószám alatt vezethető be.\nomenclature{API}{alkalmazásprogramozási felület (\emph{Application Programming Interface})}\nomenclature{REST}{reprezentációs állapotátvitel (\emph{Representational State Transfer})}
+	\item Az adatbázisséma kizárólag Flyway~\cite{flyway} migrációkon keresztül változik. A migrációs fájlok neve \texttt{V<sorszám>\_\_<leírás>.sql} formájú, egy már lefuttatott migrációt nem módosítok, hanem újat hozok létre. A Hibernate csak ellenőrzi, hogy az entitások megfelelnek-e a sémának (\texttt{ddl-auto=validate}), de nem módosítja azt.
+	\item Az alkalmazás beállításai környezeti változókból származnak. A saját beállítások \texttt{spm.} előtagot kapnak, és típusos \texttt{@ConfigurationProperties} osztályokon keresztül érhetők el. Minden új \texttt{spm.} beállításhoz bejegyzést kell felvenni a \texttt{META-INF/additional-spring-configuration-metadata.json} fájlba is (név, típus, leírás), így a fejlesztőkörnyezet a \texttt{.properties} fájlokban felismeri a beállítást.
+	\item A kliensnek szóló szövegek nem szerepelnek a kódban, hanem a \texttt{messages/messages\_<nyelvkód>.properties} erőforrásfájlokban. Minden kulcs angol és magyar fordítással is rendelkezik.
+\end{itemize}
+
 \section{Android}
 \label{sec:impl:android}
 
@@ -350,3 +366,16 @@ A fordításhoz a következő Gradle bővítmények szükségesek: az Android Gr
 
 A projekt a Gradle Wrappert (\texttt{gradlew}, \texttt{gradlew.bat}) is tartalmazza, így a fordításhoz nem szükséges a Gradle külön telepítése, a megfelelő verziót a szkript automatikusan letölti.
 
+\subsection{Konvenciók}
+\label{sec:impl:android:conventions}
+
+Az Android alkalmazás fejlesztése során a következő konvenciókat követtem:
+
+\begin{itemize}
+	\item A kód a Kotlin hivatalos kódolási konvencióit~\cite{kotlin-conventions} követi, ezt a \texttt{gradle.properties} fájl \texttt{kotlin.code.style=official} beállítása a fejlesztőkörnyezet formázója számára is rögzíti. Minden azonosító és megjegyzés angol nyelvű.
+	\item A felületi kód funkciónként csoportosul: minden képernyőnek saját csomagja van, amely a \texttt{<Név>Screen.kt} fájlban a Compose felületet, a \texttt{<Név>ViewModel.kt} fájlban pedig a hozzá tartozó \texttt{ViewModel}-t és állapotosztályt tartalmazza.
+	\item A Compose függvények állapotmentesek: a megjelenítendő állapotot paraméterként kapják, a felhasználói eseményeket pedig visszahívásokon keresztül jelzik a \texttt{ViewModel} felé. Így a képernyők az előnézeti (\texttt{@Preview}) függvényekben tetszőleges állapottal megjeleníthetők.
+	\item A felületen megjelenő szövegek nem szerepelnek a kódban, hanem a \texttt{values-<nyelvkód>/strings.xml} erőforrásfájlokban. Minden kulcs angol és magyar fordítással is rendelkezik (kivéve a nyelvneveket).
+	\item A függőségek konstruktoron keresztül, a Hilt \texttt{@Inject} annotációjával kerülnek az osztályokba, az alkalmazás egészében egy példányban létező szolgáltatások \texttt{@Singleton} hatókörűek.
+	\item A hosszan tartó műveletek (hálózati kérések, kulcsszármaztatás) korutinokban, a fő szálon kívül futnak, hogy ne blokkolják a felületet.
+\end{itemize}
