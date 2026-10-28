@@ -171,6 +171,54 @@ A JVM alapú keretrendszerek közül a Spring Boot~\cite{spring-boot} mellett d�
 
 Adatbázis-kezelőnek a PostgreSQL-t választottam, mivel nyílt forráskódú, széles körben használt relációs adatbázis-kezelő, amely natívan támogatja az UUID típusú azonosítókat.\nomenclature{UUID}{univerzálisan egyedi azonosító (\emph{Universally Unique Identifier})}
 
+\subsection{Függőségek}
+\label{sec:impl:backend:dependencies}
+
+A projekt függőségeit a Maven kezeli a \texttt{pom.xml} fájl alapján. A Spring Boot függőségeinek verzióit a \texttt{spring-boot-starter-parent} (4.1.1) szülőprojekt határozza meg, így ezeknél nem kell külön verziót megadni. A legfontosabb függőségeket a \ref{tab:impl:backend:dependencies}.~táblázat foglalja össze.
+
+\begin{table}[H]
+	\centering
+	\begin{tabular}{|p{0.46\linewidth}|p{0.48\linewidth}|}
+		\hline
+		\textbf{Függőség} & \textbf{Felhasználás} \\
+		\hline
+		\texttt{spring-boot-starter-webmvc} & REST végpontok kiszolgálása \\
+		\hline
+		\texttt{spring-boot-starter-data-jpa}, \texttt{postgresql} & adatelérés és PostgreSQL driver \\
+		\hline
+		\texttt{spring-boot-starter-flyway}, \texttt{flyway-database-postgresql} & adatbázis-migráció \\
+		\hline
+		\texttt{spring-boot-starter-session-jdbc} & munkamenetek tárolása az adatbázisban \\
+		\hline
+		\texttt{spring-boot-starter-security} & hitelesítés és hozzáférés-szabályozás \\
+		\hline
+		\texttt{bcprov}, \texttt{bcpg}, \texttt{bcpkix} (Bouncy Castle 1.85) & kriptográfiai primitívek, protokollok és OpenPGP aláírás \\
+		\hline
+		\texttt{java-otp} (1.0.0) & TOTP kódok ellenőrzése \\
+		\hline
+		\texttt{spring-boot-starter-mail}, \texttt{spring-boot-starter-freemarker} & e-mailek küldése és sablonjaik feldolgozása \\
+		\hline
+		\texttt{spring-boot-starter-actuator} & az alkalmazás állapotának lekérdezése \\
+		\hline
+		\texttt{spring-boot-starter-validation} & a beérkező kérések validációja \\
+		\hline
+		\texttt{commons-lang3} & általános segédfüggvények \\
+		\hline
+		\texttt{springboot4-dotenv} (5.1.0) & környezeti változók betöltése \texttt{.env} fájlból \\
+		\hline
+		\texttt{spring-boot-devtools} & fejlesztést segítő eszközök \\
+		\hline
+		\texttt{lombok} & ismétlődő kódrészletek (konstruktorok, getterek, stb.) generálása fordítási időben \\
+		\hline
+		\texttt{spring-boot-starter-test} & tesztelés \\
+		\hline
+	\end{tabular}
+	\caption{A szerveroldal függőségei}
+	\label{tab:impl:backend:dependencies}
+\end{table}
+
+A projekt a Maven Wrappert (\texttt{mvnw}, \texttt{mvnw.cmd}) is tartalmazza, így a fordításhoz nem szükséges a Maven külön telepítése, a megfelelő verziót a szkript automatikusan letölti.
+
 \section{Android}
 \label{sec:impl:android}
 
@@ -255,3 +303,50 @@ Az \texttt{app/src/main/keepRules/rules.keep} fájl az R8 kódoptimalizáló meg
 Az Android alkalmazás Kotlin nyelven készült, mivel a Google a 2019-es Google I/O konferencián bejelentette, hogy az Android fejlesztés egyre inkább „Kotlin-first” lesz~\cite{kotlin-first-approach}, vagyis az új fejlesztői eszközök, könyvtárak és dokumentációk elsősorban erre a nyelvre készülnek. Ezen kívül az szólt még mellette, hogy a különböző funkciók (például az Android Keystore vagy a biometrikus azonosítás) közvetlenül, köztes réteg nélkül érhetők el.
 
 A felhasználói felületet (UI) a Jetpack Compose~\cite{jetpack-compose} deklaratív keretrendszerrel készítettem el a hagyományos, XML alapú nézetek helyett.\nomenclature{UI}{felhasználói felület (\emph{User Interface})} Compose-ban a felület az állapot függvényeként írható le, így a képernyő automatikusan frissül, amikor az állapot megváltozik, és nem kell külön XML elrendezéseket és azokat kezelő kódot karbantartani. A felület a Material Design 3~\cite{material-design-3} tervezési rendszert követi.
+
+\subsection{Függőségek}
+\label{sec:impl:android:dependencies}
+
+A függőségek verzióit a Gradle verziókatalógusa, az \texttt{android/gradle/libs.versions.toml} fájl tartalmazza egy helyen, a modul \texttt{build.gradle.kts} fájlja pedig ezekre a katalógusbeli nevükkel hivatkozik. A Jetpack Compose könyvtárainak egymással kompatibilis verzióit a Compose BOM (\emph{Bill of Materials}) határozza meg. A legfontosabb függőségeket a \ref{tab:impl:android:dependencies}.~táblázat foglalja össze.
+
+\begin{table}[H]
+	\centering
+	\begin{tabular}{|p{0.4\linewidth}|p{0.54\linewidth}|}
+		\hline
+		\textbf{Függőség} & \textbf{Felhasználás} \\
+		\hline
+		Jetpack Compose, Material 3 & a felhasználói felület \\
+		\hline
+		Lifecycle (ViewModel, Process) & a képernyők állapotának kezelése és az alkalmazás előtérbe/háttérbe kerülésének figyelése \\
+		\hline
+		AppCompat & az alkalmazás nyelvének futás közbeni váltása \\
+		\hline
+		AndroidX Biometric & biometrikus azonosítás \\
+		\hline
+		Navigation Compose & navigáció a képernyők között \\
+		\hline
+		Hilt & függőséginjektálás \\
+		\hline
+		Retrofit, OkHttp & HTTP kommunikáció a szerverrel \\
+		\hline
+		kotlinx.serialization & JSON szerializáció \\
+		\hline
+		kotlinx.coroutines & aszinkron műveletek \\
+		\hline
+		Bouncy Castle (\texttt{bcprov}, \texttt{bcpg}) & kriptográfiai primitívek, protokollok és a szerver OpenPGP aláírásának ellenőrzése \\
+		\hline
+		\texttt{java-otp} & TOTP kódok előállítása \\
+		\hline
+		ZXing & QR-kódok előállítása \\
+		\hline
+		JUnit, AndroidX Test, Espresso & tesztelés \\
+		\hline
+	\end{tabular}
+	\caption{Az Android alkalmazás legfontosabb függőségei}
+	\label{tab:impl:android:dependencies}
+\end{table}
+
+A fordításhoz a következő Gradle bővítmények szükségesek: az Android Gradle Plugin, a Kotlin Compose és Serialization fordítóbővítmények, a KSP (\emph{Kotlin Symbol Processing}), valamint a Hilt Gradle bővítménye.\nomenclature{KSP}{Kotlin szimbólumfeldolgozás (\emph{Kotlin Symbol Processing})}
+
+A projekt a Gradle Wrappert (\texttt{gradlew}, \texttt{gradlew.bat}) is tartalmazza, így a fordításhoz nem szükséges a Gradle külön telepítése, a megfelelő verziót a szkript automatikusan letölti.
+
