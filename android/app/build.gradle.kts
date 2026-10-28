@@ -10,24 +10,17 @@ fun getLocalProperty(key: String): String? = getLocalProperty(key, null)
 
 val apiBaseUrl = getLocalProperty("spm.api.base-url", "http://10.0.2.2:8080")?.trim()
 
-val pgpPublicKey = getLocalProperty("spm.pgp.public-key")?.trim()
-    ?.takeIf { key -> key.isNotEmpty() }
+val pgpPublicKeyFilePath = getLocalProperty("spm.pgp.public-key-file-path")?.trim()
+    ?.takeIf { path -> path.isNotEmpty() }
     ?: throw GradleException(
-        "Set `spm.pgp.public-key` in local.properties to the backend's PGP public key.",
+        "Set `spm.pgp.public-key-file-path` in local.properties to the backend's PGP public key file.",
     )
-val pgpPublicKeyBase64: String =
-    if (pgpPublicKey.startsWith("-----BEGIN PGP PUBLIC KEY BLOCK-----")) {
-        Base64.getEncoder().encodeToString(pgpPublicKey.toByteArray(Charsets.UTF_8))
-    } else {
-        try {
-            Base64.getEncoder().encodeToString(Base64.getDecoder().decode(pgpPublicKey))
-        } catch (e: IllegalArgumentException) {
-            throw GradleException(
-                "`spm.pgp.public-key` is neither an armored key block nor valid Base64.",
-                e
-            )
-        }
-    }
+val pgpPublicKeyFile = rootProject.layout.projectDirectory.file(pgpPublicKeyFilePath)
+val pgpPublicKeyBase64: String = providers.fileContents(pgpPublicKeyFile).asBytes.orNull
+    ?.let { key -> Base64.getEncoder().encodeToString(key) }
+    ?: throw GradleException(
+        "The PGP public key file `${pgpPublicKeyFile.asFile}` does not exist.",
+    )
 
 plugins {
     alias(libs.plugins.android.application)
