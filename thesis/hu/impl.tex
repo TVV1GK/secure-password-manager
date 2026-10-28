@@ -162,6 +162,15 @@ Az alkalmazás erőforrásai a \texttt{src/main/resources} könyvtárban találh
 
 A tesztek erőforrásai a \texttt{src/test/resources} könyvtárban találhatók. Az itt lévő \texttt{application-test.properties} a \texttt{test} profil beállításait tartalmazza: a tesztadatbázis elérését, a kikapcsolt levelezést és ütemezett feladatokat, valamint a csak tesztelésre szolgáló titkos kulcsokat.
 
+\subsection{Keretrendszer választása}
+\label{sec:impl:backend:framework}
+
+A szerveroldali keretrendszer kiválasztásakor a legfontosabb szempont az volt, hogy az Android alkalmazás Kotlin nyelven, vagyis a Java virtuális gépre (JVM) épülő nyelven készül.\nomenclature{JVM}{Java virtuális gép (\emph{Java Virtual Machine})} Ugyanis ha a szerveroldal is JVM alapú, akkor a két oldal ugyanazokat a könyvtárakat használhatja, ami azért fontos, mert a kliens és a szerver kriptográfiai műveleteinek bitre pontosan ugyanazt az eredményt kell produkálniuk. A projektben ezért mindkét oldal a Bouncy Castle~\cite{bouncy-castle} és a \texttt{java-otp}~\cite{java-otp} könyvtárakat használja, így az oldalak közötti eltérések (például a bájtsorrend vagy a paraméterek alapértelmezett értékei) eleve kizárhatók, és a hibakeresést jelentősen felgyorsítják.
+
+A JVM alapú keretrendszerek közül a Spring Boot~\cite{spring-boot} mellett döntöttem, így a szerveroldal Java nyelven valósult meg. A projekt a Java 25-ös verzióját használja, amely egy hosszú távú támogatású (LTS) kiadás.\nomenclature{LTS}{hosszú távú támogatás (\emph{Long-Term Support})}
+
+Adatbázis-kezelőnek a PostgreSQL-t választottam, mivel nyílt forráskódú, széles körben használt relációs adatbázis-kezelő, amely natívan támogatja az UUID típusú azonosítókat.\nomenclature{UUID}{univerzálisan egyedi azonosító (\emph{Universally Unique Identifier})}
+
 \section{Android}
 \label{sec:impl:android}
 
@@ -239,3 +248,10 @@ A felületen megjelenő összes szöveg mindkét nyelven szerepel (kivéve a nye
 Az \texttt{app/src/debug} könyvtár a hibakereső változatra vonatkozó kiegészítéseket tartalmazza. Az itt található manifest a helyi hálózat elérésére kér engedélyt, és egy hálózatbiztonsági beállítást (\texttt{network\_security\_config.xml}) csatol, amely titkosítatlan HTTP kapcsolatot is engedélyez. Erre azért van szükség, mert a fejlesztői gépen futó szerver HTTPS nélkül érhető el. Mivel ezek a fájlok csak a hibakereső változatba kerülnek be, a kiadott alkalmazásra nem vonatkoznak.
 
 Az \texttt{app/src/main/keepRules/rules.keep} fájl az R8 kódoptimalizáló megőrzési szabályainak helye, a jelenlegi projekt azonban nem használja (a fájl csak a projektsablonból származó megjegyzéseket tartalmazza).
+
+\subsection{Programozási nyelv választása}
+\label{sec:impl:android:language}
+
+Az Android alkalmazás Kotlin nyelven készült, mivel a Google a 2019-es Google I/O konferencián bejelentette, hogy az Android fejlesztés egyre inkább „Kotlin-first” lesz~\cite{kotlin-first-approach}, vagyis az új fejlesztői eszközök, könyvtárak és dokumentációk elsősorban erre a nyelvre készülnek. Ezen kívül az szólt még mellette, hogy a különböző funkciók (például az Android Keystore vagy a biometrikus azonosítás) közvetlenül, köztes réteg nélkül érhetők el.
+
+A felhasználói felületet (UI) a Jetpack Compose~\cite{jetpack-compose} deklaratív keretrendszerrel készítettem el a hagyományos, XML alapú nézetek helyett.\nomenclature{UI}{felhasználói felület (\emph{User Interface})} Compose-ban a felület az állapot függvényeként írható le, így a képernyő automatikusan frissül, amikor az állapot megváltozik, és nem kell külön XML elrendezéseket és azokat kezelő kódot karbantartani. A felület a Material Design 3~\cite{material-design-3} tervezési rendszert követi.
