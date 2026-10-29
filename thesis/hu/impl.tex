@@ -274,6 +274,27 @@ docker compose logs -f backend
 
 A forráskód szerkesztéséhez az olyan fejlesztőkörnyezetek ajánlottak, amelyek támogatják a Maven projekteket és a Lombok annotációfeldolgozóját (például az IntelliJ IDEA vagy a Visual Studio Code Java bővítményekkel), ezekhez viszont telepíteni kell a JDK 25 fejlesztői készletet~\cite{jdk-25}. A futó alkalmazáshoz a fejlesztőkörnyezet hibakeresője távoli hibakeresésként csatlakoztatható a \texttt{localhost:DEBUG\_PORT} címen.
 
+\subsection{Architektúra}
+\label{sec:impl:backend:architecture}
+
+A szerveroldal egy rétegelt felépítésű REST API, amelyet kizárólag az Android alkalmazás használ. Egy beérkező kérés a következő rétegeken halad keresztül (\ref{fig:impl:backend:layers}.~ábra):
+
+\begin{enumerate}
+	\item \textbf{Biztonsági szűrőlánc:} a Spring Security szűrői a kéréshez tartozó munkamenet alapján megállapítják, hogy ki küldte a kérést, és hogy az adott végpont elérhető-e számára (\ref{sec:impl:backend:auth}.~szekció).
+	\item \textbf{Vezérlők} (\texttt{controllers}): a kérés törzsét adatátviteli objektummá alakítják, lefuttatják rajta a validációt, majd továbbítják a megfelelő szolgáltatásnak. A vezérlők nem tartalmaznak üzleti logikát.
+	\item \textbf{Szolgáltatások} (\texttt{services}): itt valósul meg az üzleti logika. A szolgáltatások metódusai tranzakcióban (\texttt{@Transactional}) futnak, így egy hiba esetén az adatbázis-módosítások visszagörgetődnek~\cite{spring-docs-@Transactional}.
+	\item \textbf{Adatelérési réteg} (\texttt{repositories}): a Spring Data JPA interfészei, amelyek a metódusnevükből (például \texttt{findAllByAccountAndIdIn}) automatikusan előállítják a szükséges SQL lekérdezéseket~\cite{spring-docs-jpa-query-methods}.
+\end{enumerate}
+
+A rétegeken bárhol keletkező nem kezelt kivételeket egy központi kivételkezelő alakítja egységes formátumú válasszá (\ref{sec:impl:backend:errors}.~szekció).
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=\linewidth]{hu/figures/backend_layers.pdf}
+	\caption{A szerveroldal rétegei és egy kérés útja}
+	\label{fig:impl:backend:layers}
+\end{figure}
+
 \section{Android}
 \label{sec:impl:android}
 

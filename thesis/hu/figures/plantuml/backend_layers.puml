@@ -1,0 +1,30 @@
+@startuml backend_layers
+
+skinparam defaultFontName Courier New
+skinparam defaultFontSize 16
+
+node "Android kliens" as client
+
+rectangle "Szerveroldal (Spring Boot)" {
+  rectangle "Spring Security szűrőlánc" as security
+  rectangle "Vezérlők" as controllers
+  rectangle "Szolgáltatások" as services
+  rectangle "Adatelérési réteg" as repositories
+  rectangle "ApiExceptionHandler\n(hibák egységes\nválasszá alakítása)" as handler
+}
+
+database "PostgreSQL" as db
+
+client -down-> security : HTTP, JSON,\nmunkamenet-süti
+security -down-> controllers
+controllers -down-> services : DTO
+services -down-> repositories : entitás
+repositories -down-> db : SQL
+
+controllers .up.> client : válasz (JSON)
+
+controllers .left.> handler : kivétel
+services .left.> handler : kivétel
+handler .up.> client : egységes hibaválasz
+
+@enduml
