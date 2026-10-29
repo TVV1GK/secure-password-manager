@@ -431,6 +431,24 @@ A munkamenet rögzítéses (\emph{session fixation}) támadások ellen a szerver
 
 A CSRF elleni védelmet kikapcsoltam, mivel ez a támadás a böngészőt használja ki, viszont a szervert kizárólag az Android alkalmazás hívogatja, amely a sütiket maga kezeli, így ez a támadási forma nem áll fenn.\nomenclature{CSRF}{webhelyek közötti kéréshamisítás (\emph{Cross-Site Request Forgery})}
 
+\subsection{Regisztráció}
+\label{sec:impl:backend:register}
+
+A regisztráció során a mesterjelszó nem kerül a szerverhez. Ehelyett a kliens a Secure Remote Password (SRP-6a) protokoll~\cite{rfc2945}\cite{rfc5054} szerint egy véletlenszerű sót (\emph{salt}) választ, és a mesterjelszóból származtatott titkos értékből kiszámítja a fiókhoz tartozó igazolót (\emph{verifier}) ($v = g^x \bmod N$). A szerver csak a sót és az igazolót tárolja.\nomenclature{SRP}{biztonságos távoli jelszó protokoll (\emph{Secure Remote Password})} Ezekből a mesterjelszó nem állítható vissza közvetlenül, egy adatbázis-szivárgás esetén a támadónak minden egyes „jelszójelöltet” egyenként ki kellene próbálnia.
+
+A számításhoz a kliensnek ismernie kell az SRP csoport paramétereit (az $N$ modulust és a $g$ generátort). A szerver az RFC~5054 szabvány 2048 bites csoportját és SHA-256 hash-függvényt használ. A kliens ezeket a \texttt{GET /auth/register/modulus} végponttól kéri le. A válasz egy JSON objektum a paraméterekkel, amelyet a szerver OpenPGP~\cite{rfc9580} formátumban digitálisan aláír. A kliensbe fordításkor beépül a szerver nyilvános kulcsa, így ellenőrizni tudja, hogy a paraméterek valóban a szervertől származnak. Erre azért van szükség, mert egy hálózati támadó gyenge paraméterekkel olyan igazoló előállítására vehetné rá a klienst, amelyből a jelszó könnyen visszafejthető.
+
+Ha a levelezés engedélyezve van, a regisztrációhoz az e-mail-cím megerősítése is szükséges (\ref{sec:impl:backend:emailverification}.~szekció). A szerver a regisztrációt \texttt{409 Conflict} válasszal utasítja el, ha az e-mail-cím már foglalt.
+
+A regisztráció teljes folyamatát a \ref{fig:impl:backend:register}.~ábra szemlélteti.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=\linewidth]{hu/figures/backend_register.pdf}
+	\caption{A regisztráció folyamata}
+	\label{fig:impl:backend:register}
+\end{figure}
+
 \section{Android}
 \label{sec:impl:android}
 

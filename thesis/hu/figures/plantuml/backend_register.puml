@@ -1,0 +1,24 @@
+@startuml backend_register
+
+skinparam defaultFontName Courier New
+skinparam defaultFontSize 16
+skinparam sequenceMessageAlign center
+
+participant "Kliens" as C
+participant "Szerver" as S
+actor "Felhasználó\ne-mail fiókja" as M
+
+C -> S : GET /auth/register/modulus
+S --> C : PGP-vel aláírt\n{modulus, generator, hashAlgorithm, ...}
+
+C -> S : POST /auth/register\n{email, salt, verifier}
+S ->> M : 6 jegyű megerősítő kód
+S --> C : 422 Unprocessable Content\n{verificationToken}
+
+C -> S : POST /auth/email-verification/{token}/verify\n{code}
+S --> C : 200 OK
+
+C -> S : POST /auth/register\n{email, salt, verifier}\nX-SPM-Email-Verification-Token: {token}
+S --> C : 201 Created
+
+@enduml
