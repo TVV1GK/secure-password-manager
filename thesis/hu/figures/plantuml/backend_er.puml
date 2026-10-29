@@ -1,0 +1,118 @@
+@startuml backend_er
+
+skinparam defaultFontName Courier New
+skinparam defaultFontSize 16
+skinparam linetype ortho
+hide circle
+top to bottom direction
+
+entity "accounts" as accounts {
+  * id : UUID <<PK>>
+  --
+  * email : VARCHAR(254) <<UNIQUE>>
+  * srp_salt : VARCHAR(64)
+  * srp_verifier : VARCHAR(512)
+  encrypted_totp_secret : VARCHAR(128)
+  * email_two_factor_enabled : BOOLEAN
+  * created_at : TIMESTAMP
+  * updated_at : TIMESTAMP
+}
+
+entity "vault_items" as vault_items {
+  * id : UUID <<PK>>
+  * account_id : UUID <<PK, FK>>
+  --
+  * data : TEXT
+  * created_at : TIMESTAMP
+  * updated_at : TIMESTAMP
+}
+
+entity "vault_events" as vault_events {
+  * id : UUID <<PK>>
+  * account_id : UUID <<PK, FK>>
+  --
+  * vault_item_id : UUID
+  * action : VARCHAR(32)
+  * version : BIGINT
+  ..
+  UNIQUE (account_id, version)
+}
+
+entity "two_factor_recovery_codes" as two_factor_recovery_codes {
+  * id : UUID <<PK>>
+  --
+  * account_id : UUID <<FK>>
+  * code_hash : VARCHAR(64)
+  used_at : TIMESTAMP
+  ..
+  UNIQUE (account_id, code_hash)
+}
+
+entity "totp_used_time_steps" as totp_used_time_steps {
+  * account_id : UUID <<PK, FK>>
+  * time_step : BIGINT <<PK>>
+  --
+  * created_at : TIMESTAMP
+}
+
+entity "two_factor_failed_attempts" as two_factor_failed_attempts {
+  * id : UUID <<PK>>
+  --
+  * account_id : UUID <<FK>>
+  * method : VARCHAR(32)
+  * created_at : TIMESTAMP
+}
+
+entity "login_attempts" as login_attempts {
+  * id : UUID <<PK>>
+  --
+  * email : VARCHAR(254)
+  * created_at : TIMESTAMP
+}
+
+entity "email_verification_tokens" as email_verification_tokens {
+  * id : UUID <<PK>>
+  --
+  * email : VARCHAR(254)
+  * purpose : VARCHAR(32)
+  * token_hash : VARCHAR(64) <<UNIQUE>>
+  * session_id : VARCHAR(36)
+  * is_verified : BOOLEAN
+  * attempts : INTEGER
+  * expires_at : TIMESTAMP
+}
+
+entity "email_verification_codes" as email_verification_codes {
+  * id : UUID <<PK>>
+  --
+  * email : VARCHAR(254)
+  * code_hash : VARCHAR(64)
+  * expires_at : TIMESTAMP
+  * created_at : TIMESTAMP
+}
+
+entity "spring_session" as spring_session {
+  * primary_id : CHAR(36) <<PK>>
+  --
+  * session_id : CHAR(36) <<UNIQUE>>
+  ...
+}
+
+accounts ||--right-o{ vault_items
+accounts ||--right-o{ vault_events
+accounts ||--right-o{ two_factor_recovery_codes
+accounts ||--right-o{ totp_used_time_steps
+accounts ||--right-o{ two_factor_failed_attempts
+
+vault_items -[hidden]down- vault_events
+vault_events -[hidden]down- two_factor_recovery_codes
+two_factor_recovery_codes -[hidden]down- totp_used_time_steps
+totp_used_time_steps -[hidden]down- two_factor_failed_attempts
+
+email_verification_tokens }o..|| spring_session : session_id
+
+vault_events -[hidden]right- login_attempts
+login_attempts -[hidden]down- email_verification_tokens
+spring_session -[hidden]down- email_verification_codes
+
+@enduml

@@ -295,6 +295,51 @@ A rétegeken bárhol keletkező nem kezelt kivételeket egy központi kivételke
 	\label{fig:impl:backend:layers}
 \end{figure}
 
+\subsection{Adatmodell}
+\label{sec:impl:backend:datamodel}
+
+Az adatbázisséma a Flyway~\cite{flyway} migrációk lefuttatásával jön létre. Az alkalmazás tábláit és azok szerepét a \ref{tab:impl:backend:tables}.~táblázat, a köztük lévő kapcsolatokat a \ref{fig:impl:backend:er}.~ábra mutatja be. Az elsődleges kulcsok UUID típusúak, a fiókhoz tartozó táblák pedig az \texttt{account\_id} idegen kulcson keresztül kapcsolódnak az \texttt{accounts} táblához. Egy fiók törlésekor a hozzá tartozó összes adat is törlődik.
+
+\begin{table}[H]
+	\centering
+	\begin{tabular}{|p{0.4\linewidth}|p{0.54\linewidth}|}
+		\hline
+		\textbf{Tábla} & \textbf{Tartalom} \\
+		\hline
+		\texttt{accounts} & a fiókok: e-mail-cím, az SRP protokoll és a kétlépcsős azonosítás mezői \\
+		\hline
+		\texttt{vault\_items} & a széf elemei a kliens által titkosított formában \\
+		\hline
+		\texttt{vault\_events} & a széf változásainak naplója, a szinkronizációhoz \\
+		\hline
+		\texttt{two\_factor\_recovery\_codes} & a helyreállító kódok lenyomatai és felhasználásuk időpontja \\
+		\hline
+		\texttt{totp\_used\_time\_steps} & a már felhasznált TOTP időablakok, az ismételt felhasználás megakadályozására \\
+		\hline
+		\texttt{two\_factor\_failed\_attempts} & a sikertelen második lépéses próbálkozások módszerenként \\
+		\hline
+		\texttt{login\_attempts} & a sikertelen bejelentkezési próbálkozások e-mail-címenként \\
+		\hline
+		\texttt{email\_verification\_tokens} & a folyamatban lévő e-mail-megerősítések tokenjeinek lenyomatai \\
+		\hline
+		\texttt{email\_verification\_codes} & a kiküldött megerősítő kódok lenyomatai \\
+		\hline
+		\texttt{spring\_session}, \texttt{spring\_session\_attributes} & a munkamenetek és azok attribútumai (a Spring Session kezeli) \\
+		\hline
+	\end{tabular}
+	\caption{Az adatbázis táblái}
+	\label{tab:impl:backend:tables}
+\end{table}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=\linewidth]{hu/figures/backend_er.pdf}
+	\caption{Az adatbázis egyed-kapcsolat diagramja}
+	\label{fig:impl:backend:er}
+\end{figure}
+
+A bejelentkezési próbálkozások és az e-mail-megerősítések nem a fiókhoz, hanem az e-mail-címhez kötődnek, mivel ezek olyan címre is vonatkozhatnak, amelyhez (még) nem tartozik fiók.
+
 \section{Android}
 \label{sec:impl:android}
 
