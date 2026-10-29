@@ -401,6 +401,36 @@ A kliens és a szerver JSON formátumú kérésekkel és válaszokkal kommuniká
 
 A felsoroltakon kívül a Spring Boot Actuator \texttt{GET /actuator/health} végpontja nyilvánosan elérhető, amely a szerver állapotának ellenőrzésére szolgál. A nem létező útvonalakra a szerver bejelentkezés nélkül ugyanazt a \texttt{401 Unauthorized} választ adja, mint a védett végpontokra, bejelentkezve pedig \texttt{403 Forbidden} választ. Így a válaszból nem állapítható meg, hogy egy adott végpont létezik-e.
 
+\subsection{Hitelesítés és munkamenetek}
+\label{sec:impl:backend:auth}
+
+A szerver állapottartó (\emph{stateful}) munkameneteket használ, amelyeket a Spring Session~\cite{spring-session} az adatbázisban tárol. A kliens a munkamenet azonosítóját sütiként kapja meg, és minden kéréssel visszaküldi. A munkamenet alapértelmezett élettartama 30 nap (\texttt{SPRING\_SESSION\_TIMEOUT}).
+
+Egy munkamenet a következő hitelesítési állapotokban lehet:
+
+\begin{itemize}
+	\item \textbf{Vendég:} a munkamenethez nem tartozik fiók. Ebben az állapotban csak a regisztráció, a bejelentkezés és az e-mail-megerősítés végpontjai érhetők el.
+	\item \textbf{Folyamatban lévő kétlépcsős azonosítás:} a felhasználó a mesterjelszavával már igazolta magát, de a kétlépcsős azonosítás még hátravan. Ezt a \texttt{PendingTwoFactorAuthenticationToken} jelöli, amely a \texttt{ROLE\_TWO\_FACTOR\_PENDING} jogosultságot hordozza.
+	\item \textbf{Bejelentkezett:} a felhasználó minden szükséges lépést teljesített, és hozzáfér a széféhez és a beállításaihoz.
+\end{itemize}
+
+A folyamatban lévő állapotot jelző token a Spring Security~\cite{spring-security} \texttt{RememberMeAuthenticationToken} osztályából származik. Ezt azért választottam, mert a keretrendszer a „megjegyzett” hitelesítést megkülönbözteti a teljestől: az \texttt{authenticated()} szabály mindkettőt elfogadja, a \texttt{fullyAuthenticated()} viszont csak a teljeset~\cite{spring-docs-distinguish-session-authority}, így a végpontok hozzáférési szabályai a keretrendszer beépített eszközeivel fejezhetők ki.
+
+A kétlépcsős azonosításra rendelkezésre álló idő a bejelentkezés kezdetétől számítva korlátozott (\texttt{SPM\_LOGIN\_TIMEOUT}, alapértéke 15 perc). Ennek lejártát a \texttt{PendingTwoFactorExpiryFilter} szűrő minden kérésnél ellenőrzi, és lejárt állapot esetén a munkamenetet visszaállítja vendég állapotba.
+
+Egy kérés útját a szűrőláncon keresztül a \ref{fig:impl:backend:security}.~ábra mutatja be. Ha a kérés érvényes munkamenet-sütivel érkezik, a Spring Session betölti a munkamenetet az adatbázisból, majd a Spring Security ebből kiolvassa a hitelesítési állapotot. Ha a kérés süti nélkül, vagy lejárt, illetve ismeretlen sütivel érkezik, vagy a munkamenethez nem tartozik fiók, a kérés anonim tokent kap. Ezután a szerver a végpont hozzáférési szabálya (\ref{tab:impl:backend:endpoints}.~táblázat) alapján dönt. Elutasított kérés esetén a válasz vendég és folyamatban lévő kétlépcsős azonosítás esetén \texttt{401 Unauthorized}, bejelentkezett felhasználónál \texttt{403 Forbidden}.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.7\linewidth]{hu/figures/backend_security.pdf}
+	\caption{Egy kérés útja a Spring Security szűrőláncon}
+	\label{fig:impl:backend:security}
+\end{figure}
+
+A munkamenet rögzítéses (\emph{session fixation}) támadások ellen a szerver minden hitelesítési állapotváltáskor új munkamenet-azonosítót oszt ki (\texttt{SessionResolver.link}), így egy korábban megszerzett azonosító a bejelentkezés után már nem használható.
+
+A CSRF elleni védelmet kikapcsoltam, mivel ez a támadás a böngészőt használja ki, viszont a szervert kizárólag az Android alkalmazás hívogatja, amely a sütiket maga kezeli, így ez a támadási forma nem áll fenn.\nomenclature{CSRF}{webhelyek közötti kéréshamisítás (\emph{Cross-Site Request Forgery})}
+
 \section{Android}
 \label{sec:impl:android}
 

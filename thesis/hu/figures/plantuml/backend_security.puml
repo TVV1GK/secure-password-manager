@@ -1,0 +1,62 @@
+@startuml backend_security
+
+skinparam defaultFontName Courier New
+skinparam defaultFontSize 16
+
+skinparam padding 5
+
+start
+
+:Kérés az Android klienstől;
+
+partition "Spring Session" {
+  :SessionRepositoryFilter;
+  if (érvényes munkamenet-\nsütivel érkezett?) then (igen)
+    :munkamenet betöltése
+    az adatbázisból;
+  else (nem)
+    :nincs munkamenet
+    (vendég);
+  endif
+}
+
+partition "Spring Security szűrőlánc" {
+  :SecurityContextHolderFilter
+  hitelesítési állapot betöltése
+  a munkamenetből;
+
+  :PendingTwoFactorExpiryFilter;
+  if (lejárt a kétlépcsős\nazonosítás ideje?) then (igen)
+    :munkamenet visszaállítása
+    vendég állapotba;
+  else (nem)
+  endif
+
+  :AnonymousAuthenticationFilter
+  vendég esetén anonim token;
+
+  :AuthorizationFilter
+  a végpont hozzáférési
+  szabályának ellenőrzése;
+
+  if (hozzáférés\nengedélyezett?) then (nem)
+    if (vendég vagy folyamatban lévő\nkétlépcsős azonosítás?) then (igen)
+      :ApiAuthenticationEntryPoint
+      401 Unauthorized;
+    else (nem)
+      :ApiAccessDeniedHandler
+      403 Forbidden;
+    endif
+    :SecurityErrorResponder
+    hiba válasszá alakítása;
+    stop
+  else (igen)
+  endif
+}
+
+:DispatcherServlet
+a kérés továbbítása a vezérlőnek;
+
+stop
+
+@enduml
