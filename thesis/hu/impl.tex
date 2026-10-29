@@ -340,6 +340,67 @@ Az adatbázisséma a Flyway~\cite{flyway} migrációk lefuttatásával jön lét
 
 A bejelentkezési próbálkozások és az e-mail-megerősítések nem a fiókhoz, hanem az e-mail-címhez kötődnek, mivel ezek olyan címre is vonatkozhatnak, amelyhez (még) nem tartozik fiók.
 
+\subsection{REST API}
+\label{sec:impl:backend:api}
+
+A kliens és a szerver JSON formátumú kérésekkel és válaszokkal kommunikál. A végpontokat a \ref{tab:impl:backend:endpoints}.~táblázat foglalja össze, ahol az útvonalak a \texttt{/api/v1} előtag nélkül szerepelnek. A \emph{Hozzáférés} oszlop azt jelzi, hogy a végpont milyen hitelesítési állapotban hívható (\ref{sec:impl:backend:auth}.~szekció): \emph{Ny}~--~nyilvános, \emph{V}~--~vendég (bejelentkezés nélküli felhasználó), \emph{F}~--~folyamatban lévő bejelentkezés (kétlépcsős azonosításra vár), \emph{T}~--~teljes bejelentkezés után.
+
+\begin{table}[H]
+	\centering
+	\small
+	\begin{tabular}{|p{0.1\linewidth}|p{0.38\linewidth}|p{0.08\linewidth}|p{0.32\linewidth}|}
+		\hline
+		\textbf{Metódus} & \textbf{Útvonal} & \textbf{Hozzá\-férés} & \textbf{Leírás} \\
+		\hline
+		\texttt{GET} & \texttt{/auth/register/modulus} & Ny & az aláírt SRP paraméterek \\
+		\hline
+		\texttt{POST} & \texttt{/auth/register} & V, F & regisztráció \\
+		\hline
+		\texttt{POST} & \texttt{/auth/email-verification/\newline\{token\}/}\texttt{request-code} & Ny & új megerősítő kód kérése \\
+		\hline
+		\texttt{POST} & \texttt{/auth/email-verification/\newline\{token\}/}\texttt{verify} & Ny & megerősítő kód ellenőrzése \\
+		\hline
+		\texttt{POST} & \texttt{/auth/login/init} & V, F & bejelentkezés első lépése \\
+		\hline
+		\texttt{POST} & \texttt{/auth/login/complete} & V, F & bejelentkezés második lépése \\
+		\hline
+		\texttt{POST} & \texttt{/auth/login/2fa} & F & a második azonosítási lépés kódjának beküldése \\
+		\hline
+		\texttt{POST} & \texttt{/auth/login/2fa/challenge} & F & a második azonosítási lépéshez egy kihívás kérése \\
+		\hline
+		\texttt{GET} & \texttt{/auth/2fa} & F, T & a kétlépcsős azonosítás beállításai \\
+		\hline
+		\texttt{PATCH} & \texttt{/auth/2fa} & T & új helyreállító kódok generálása \\
+		\hline
+		\texttt{DELETE} & \texttt{/auth/2fa} & T & egy módszer kikapcsolása \\
+		\hline
+		\texttt{POST} & \texttt{/auth/2fa/totp/enrollment} & T & TOTP beállításának megkezdése \\
+		\hline
+		\texttt{POST} & \texttt{/auth/2fa/totp/enrollment/}\newline\texttt{confirm} & T & TOTP beállításának megerősítése \\
+		\hline
+		\texttt{POST} & \texttt{/auth/2fa/email/enrollment} & T & e-mailes módszer beállításának megkezdése \\
+		\hline
+		\texttt{POST} & \texttt{/auth/2fa/email/enrollment/}\newline\texttt{confirm} & T & e-mailes módszer beállításának megerősítése \\
+		\hline
+		\texttt{DELETE} & \texttt{/logout} & F, T & kijelentkezés \\
+		\hline
+		\texttt{GET} & \texttt{/vault} & T & a teljes széf lekérése \\
+		\hline
+		\texttt{GET} & \texttt{/vault/sync?lastEventId=\ldots} & T & a változások lekérése \\
+		\hline
+		\texttt{POST} & \texttt{/vault/\{itemId\}} & T & új elem létrehozása \\
+		\hline
+		\texttt{PUT} & \texttt{/vault/\{itemId\}} & T & elem cseréje \\
+		\hline
+		\texttt{DELETE} & \texttt{/vault/\{itemId\}} & T & elem törlése \\
+		\hline
+	\end{tabular}
+	\caption{A szerveroldal végpontjai}
+	\label{tab:impl:backend:endpoints}
+\end{table}
+
+A felsoroltakon kívül a Spring Boot Actuator \texttt{GET /actuator/health} végpontja nyilvánosan elérhető, amely a szerver állapotának ellenőrzésére szolgál. A nem létező útvonalakra a szerver bejelentkezés nélkül ugyanazt a \texttt{401 Unauthorized} választ adja, mint a védett végpontokra, bejelentkezve pedig \texttt{403 Forbidden} választ. Így a válaszból nem állapítható meg, hogy egy adott végpont létezik-e.
+
 \section{Android}
 \label{sec:impl:android}
 
