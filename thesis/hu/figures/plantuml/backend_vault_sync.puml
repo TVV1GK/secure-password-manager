@@ -1,0 +1,36 @@
+@startuml backend_vault_sync
+
+skinparam defaultFontName Courier New
+skinparam defaultFontSize 16
+skinparam sequenceMessageAlign center
+
+participant "Eszköz A" as A
+participant "Szerver" as S
+participant "Eszköz B" as B
+
+note over A, B : mindkét eszköz utolsó ismert eseménye: e1
+
+A -> S : PUT /vault/{id}\n{data, lastEventId = e1}
+note over S
+  az elemet e1 után
+  nem módosította más esemény
+  -> módosítás, új esemény: e2
+end note
+S --> A : 200 OK
+
+B -> S : PUT /vault/{id}\n{data, lastEventId = e1}
+note over S
+  az elemet e1 után
+  módosította az e2 esemény
+end note
+S --> B : 409 Conflict
+
+B -> S : GET /vault/sync\n?lastEventId=e1
+note over S : az e1 utáni események\nösszevonása
+S --> B : {itemsUpdated: [elem],\nlatestEventId: e2,\nfullSync: true}
+
+B -> S : PUT /vault/{id}\n{data, lastEventId = e2}
+note over S : módosítás, új esemény: e3
+S --> B : 200 OK
+
+@enduml

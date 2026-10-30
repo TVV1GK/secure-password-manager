@@ -534,6 +534,24 @@ Az e-mailes módszer az e-mail-megerősítés mechanizmusára épül (\ref{sec:i
 
 Az első módszer bekapcsolásakor a szerver tíz darab nyolckarakteres helyreállító kódot állít elő. A kódok egy olyan 34 karakteres ábécéből állnak, amelyből kimaradt az I és O betűk, mivel az I az eggyel (1), az O pedig a nullával (0) könnyen összetéveszthetők. A szerver csak a kódok lenyomatát tárolja, a kódokat egyetlen alkalommal, a válaszban adja vissza. Egy kód felhasználásakor annak időpontja rögzítésre kerül, így az nem használható fel újra. Ha a felhasználó az utolsó módszert is kikapcsolja, a helyreállító kódok is törlődnek, hiszen egyedül nem nyújtanak második azonosítási lépést.
 
+\subsection{A széf tárolása és szinkronizációja}
+\label{sec:impl:backend:vault}
+
+A széf elemeit a kliens titkosítja, mielőtt elküldi őket, így a szerver számára egy elem csak egy legfeljebb 32~KB méretű szöveg. A méretkorlátot a saját \texttt{@MaxBytes} validációs annotáció ellenőrzi, amely a karakterek helyett a szöveg UTF-8 kódolású bájtjait számolja. Az elemek azonosítóját (UUID) a kliens állítja elő, így egy offline létrehozott elem a szinkronizáció előtt is egyértelműen hivatkozható.
+
+A szinkronizáció egy eseménynaplóra épül. Minden módosítás (létrehozás, csere, törlés) egy eseményt ír a \texttt{vault\_events} táblába, amely fiókonként egy folyamatosan növekvő verziószámot kap. A kliens megjegyzi az utolsó általa ismert esemény azonosítóját, és a \texttt{GET /vault/sync} végponttal az azóta történt változásokat kéri le. A szerver az eseményeket összevonja, így a válasz elemenként csak a végeredményt tartalmazza: például egy létrehozott, majd törölt elem egyáltalán nem szerepel benne, egy létrehozott és módosított elem pedig csak létrehozottként, a legfrissebb tartalommal. Egy válasz legfeljebb 250 eseményt dolgoz fel. Ha ennél több van hátra, a válasz \texttt{fullSync} mezője \texttt{false}, és a kliens a kapott új eseményazonosítóval folytatja a lekérdezést.
+
+Egy elem cseréjekor vagy törlésekor a kliens elküldi az utolsó általa ismert esemény azonosítóját is (\texttt{lastEventId}). Ha az elemet ennél későbbi esemény módosította, vagyis egy másik eszköz időközben megváltoztatta, a szerver a kérést \texttt{409 Conflict} válasszal elutasítja. Ekkor a kliensnek előbb le kell kérnie a változásokat, és csak utána ismételheti meg a módosítást. Ha a kliens egy ismeretlen eseményazonosítóval szinkronizálna, a szerver \texttt{404 Not Found} választ ad, amelyre a kliens a teljes széf újbóli letöltésével reagál. Egy ilyen ütközést és annak feloldását a \ref{fig:impl:backend:vaultsync}.~ábra szemlélteti.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=\linewidth]{hu/figures/backend_vault_sync.pdf}
+	\caption{Ütközés két eszköz módosítása között és feloldása szinkronizációval}
+	\label{fig:impl:backend:vaultsync}
+\end{figure}
+
+A szinkronizációs lekérdezések \texttt{REPEATABLE READ} izolációs szinten futnak, így a válaszban lévő elemek és az eseményazonosító egymással konzisztens állapotot tükröznek akkor is, ha a lekérdezés közben egy másik eszköz módosítja a széfet.
+
 \section{Android}
 \label{sec:impl:android}
 
