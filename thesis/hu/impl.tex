@@ -591,6 +591,18 @@ A kivételeket a \texttt{ApiExceptionHandler} osztály alakítja egységes JSON 
 
 A hibaüzenetek és az e-mailek szövegei a kérés \texttt{Accept-Language} fejléce alapján angol vagy magyar nyelvűek. A szövegeket a \texttt{LocalizationService} keresi ki az erőforrásfájlokból, és az időtartamokat (például egy várakozási időt) is az adott nyelven, olvasható formában illeszti be.
 
+\subsection{E-mailek küldése}
+\label{sec:impl:backend:mail}
+
+Az e-maileket a \texttt{SmtpMailerService} küldi el SMTP protokollon keresztül. Minden e-mail egy HTML és egy egyszerű szöveges változatot is tartalmaz, így olyan levelezőprogramban is olvasható, amely nem jelenít meg HTML tartalmat. Mindkét változat egy-egy FreeMarker~\cite{freemarker} sablonból készül a \texttt{templates/html} és a \texttt{templates/plain-text} könyvtárakban. A levelezés a \texttt{SPM\_MAIL\_ENABLED} beállítással kapcsolható ki. Ekkor az e-mail-megerősítés és az e-mailes kétlépcsős azonosítás sem érhető el, a regisztráció pedig megerősítés nélkül történik.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=\linewidth]{hu/figures/mailpit.png}
+	\caption{Egy megerősítő kódot tartalmazó e-mail a Mailpit felületén}
+	\label{fig:impl:backend:mail}
+\end{figure}
+
 \section{Android}
 \label{sec:impl:android}
 
