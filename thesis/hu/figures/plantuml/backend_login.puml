@@ -1,0 +1,35 @@
+@startuml backend_login
+
+skinparam defaultFontName Courier New
+skinparam defaultFontSize 16
+skinparam sequenceMessageAlign center
+
+actor "Felhasználó" as U
+participant "Kliens" as C
+participant "Szerver" as S
+
+U -> C : e-mail-cím és mesterjelszó
+
+C -> S : POST /auth/login/init\n{email}
+note over S
+  b és B előállítása
+  (ismeretlen e-mail esetén
+  hamis só és igazoló)
+end note
+S --> C : {salt, serverPublicValue = B}
+
+note over C
+  a és A előállítása,
+  S és M1 számítása
+  a mesterjelszóból és a sóból
+end note
+C -> S : POST /auth/login/complete\n{clientPublicValue = A,\nclientEvidenceMessage = M1}
+note over S
+  S számítása,
+  M1 ellenőrzése,
+  M2 számítása
+end note
+S --> C : {serverEvidenceMessage = M2,\ntwoFactorRequired, twoFactor}
+note over C : M2 ellenőrzése
+
+@enduml

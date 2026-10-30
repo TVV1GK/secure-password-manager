@@ -463,6 +463,29 @@ Ha egy végpont megerősítést igényel, de a kérés nem tartalmaz tokent, a s
 
 A tokenek és a kódok egyaránt 15 percig érvényesek (\texttt{SPM\_EMAIL\_VERIFICATION\_TOKEN\_TTL}, \texttt{SPM\_EMAIL\_VERIFICATION\_CODE\_TTL}). Egy tokenhez legfeljebb öt hibás kód adható meg, ezután a token érvénytelenné válik. Új kódot ugyanarra a címre leghamarabb 30 másodperc elteltével lehet kérni, ami megakadályozza, hogy a szerveren keresztül tömegesen küldjenek leveleket egy címre.
 
+\subsection{Bejelentkezés}
+\label{sec:impl:backend:login}
+
+A bejelentkezés az SRP-6a protokoll~\cite{rfc2945}\cite{rfc5054} szerint két lépésben történik (\ref{fig:impl:backend:login}.~ábra). A protokoll végén mindkét fél igazolja a másiknak, hogy ismeri a közös titkot, így nemcsak a kliens bizonyítja a jelszó ismeretét, hanem a szerver is azt, hogy valóban az a szerver, amelynél a felhasználó regisztrált.
+
+\begin{enumerate}
+	\item \textbf{Kezdeményezés} (\texttt{POST /auth/login/init}): a kliens elküldi az e-mail-címet. A szerver előállítja a saját véletlen titkos értékét ($b$) és az ebből számított nyilvános értéket ($B$), majd visszaküldi azt a fiók sójával együtt. A csere állapotát (\texttt{SrpServerExchange}) a munkamenetben tárolja.
+	\item \textbf{Befejezés} (\texttt{POST /auth/login/complete}): a kliens elküldi a saját nyilvános értékét ($A$) és a jelszó ismeretét igazoló üzenetet ($M_1$). A szerver ellenőrzi $M_1$-et, és ha helyes, visszaküldi a saját igazoló üzenetét ($M_2$), amelyet a kliens ellenőriz.
+\end{enumerate}
+
+Ha a fiókhoz be van kapcsolva a kétlépcsős azonosítás, a sikeres befejezés után a munkamenet a folyamatban lévő kétlépcsős azonosítás állapotába kerül, és a válasz jelzi, hogy mely módszerek közül választhat a felhasználó. Ellenkező esetben a munkamenet azonnal bejelentkezett állapotba kerül.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=\linewidth]{hu/figures/backend_login.pdf}
+	\caption{A bejelentkezés folyamata az SRP-6a protokollal (2FA nélkül)}
+	\label{fig:impl:backend:login}
+\end{figure}
+
+Ha a megadott e-mail-címhez nem tartozik fiók, a szerver ezt nem árulja el, hanem egy hamis sóval és igazolóval folytatja a protokollt, amely a befejezésnél ugyanúgy sikertelen lesz, mint egy hibás jelszó esetén. A hamis só az e-mail-cím és egy titkos kulcs (\texttt{SPM\_SECURITY\_FAKE\_SALT\_SECRET\_KEY}) HMAC-SHA256 lenyomata. Így ugyanarra a címre mindig ugyanazt a sót kapja a kérdező, és a válaszokból nem állapítható meg, hogy egy cím regisztrálva van-e.\nomenclature{HMAC}{kulcsolt lenyomaton alapuló üzenethitelesítő kód (\emph{Hash-based Message Authentication Code})}
+
+A jelszavak próbálgatása ellen a szerver e-mail-címenként számolja a sikertelen bejelentkezéseket. Alapértelmezés szerint 20 percen belül legfeljebb 7 sikertelen próbálkozás engedélyezett (\texttt{SPM\_LOGIN\_ATTEMPT\_WINDOW}, \texttt{SPM\_LOGIN\_ATTEMPT\_MAX\_ATTEMPTS}), ezt követően a szerver \texttt{429 Too Many Requests} válasszal elutasítja a további próbálkozásokat, amíg a legrégebbi próbálkozás ki nem esik az időablakból. A hibás próbálkozásokra adott válasz tartalmazza a még hátralévő próbálkozások számát (\texttt{triesLeft}), a korlátozás esetén pedig a várakozási időt is (\texttt{retryAfterMilliseconds}). Sikeres bejelentkezés után a számláló nullázódik.
+
 \section{Android}
 \label{sec:impl:android}
 
