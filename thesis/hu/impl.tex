@@ -552,6 +552,38 @@ Egy elem cseréjekor vagy törlésekor a kliens elküldi az utolsó általa isme
 
 A szinkronizációs lekérdezések \texttt{REPEATABLE READ} izolációs szinten futnak, így a válaszban lévő elemek és az eseményazonosító egymással konzisztens állapotot tükröznek akkor is, ha a lekérdezés közben egy másik eszköz módosítja a széfet.
 
+\subsection{Titkos adatok tárolása}
+\label{sec:impl:backend:secrets}
+
+A szerver egyetlen titkos adatot sem tárol olvasható formában. Az adatok fajtájától függően különböző védelmi módszereket alkalmaztam, ezeket a \ref{tab:impl:backend:secrets}.~táblázat foglalja össze.
+
+\begin{table}[H]
+	\centering
+	\begin{tabular}{|p{0.3\linewidth}|p{0.31\linewidth}|p{0.3\linewidth}|}
+		\hline
+		\textbf{Adat} & \textbf{Tárolás módja} & \textbf{Indoklás} \\
+		\hline
+		Mesterjelszó & nem kerül a szerverhez, csak az SRP igazoló & a szerver nem ismerheti a jelszót \\
+		\hline
+		E-mail-megerősítő token & SHA-256 lenyomat & 256 bites véletlen érték nem próbálgatható végig \\
+		\hline
+		Megerősítő kódok, helyreállító kódok & HMAC-SHA256 lenyomat titkos kulccsal & kulcs nélkül a rövid kódok lenyomata végigpróbálgatható lenne \\
+		\hline
+		TOTP kulcs & AES-256-GCM titkosítás & az ellenőrzéshez a szervernek vissza kell tudnia fejteni \\
+		\hline
+		Széf elemei & a kliens által titkosítva & a szerver nem férhet hozzá a tartalmukhoz \\
+		\hline
+	\end{tabular}
+	\caption{A titkos adatok tárolásának módjai}
+	\label{tab:impl:backend:secrets}
+\end{table}
+
+A rövid kódok kulcsolt lenyomata azért szükséges, mert egy hatjegyű kódnak csak egymillió lehetséges értéke van, így egy adatbázis-szivárgás esetén az egyszerű lenyomatokból a kódok másodpercek alatt visszakereshetők lennének. A HMAC lenyomatok kiszámításához viszont a támadónak a szerver titkos kulcsára (\texttt{SPM\_SECURITY\_SECRET\_HASH\_KEY}) is szüksége van.
+
+A TOTP kulcsokat a \texttt{SecretCipherService} titkosítja AES-256-GCM hitelesített titkosítással. A titkosítási kulcsot a beállított titkos értékből (\texttt{SPM\_SECURITY\_SECRET\_ENCRYPTION\_KEY}) a HKDF~\cite{rfc5869} kulcsszármaztató függvény állítja elő, minden titkosításhoz új, 12 bájtos véletlen nonce készül. A titkosítás kiegészítő hitelesített adatként (\emph{associated data}) a fiók azonosítóját is felhasználja, így ha egy támadó az adatbázisban egy titkosított kulcsot átmásolna egy másik fiókhoz, a visszafejtés sikertelen lenne.\nomenclature{HKDF}{HMAC alapú kulcsszármaztató függvény (\emph{HMAC-based Key Derivation Function})}
+
+Éles (\texttt{prod}) profilban a \texttt{ProdSecretsConfig} osztály induláskor ellenőrzi, hogy a titkos kulcsok és az OpenPGP kulcs jelmondata meg vannak-e adva, és legalább 32 karakter hosszúak-e. Ha nem, a szerver nem indul el, így biztosítva hogy az alkalmazás éles környezetben csak megfelelő erősségű kulcsok birtokában működhessen.
+
 \section{Android}
 \label{sec:impl:android}
 
