@@ -584,6 +584,13 @@ A TOTP kulcsokat a \texttt{SecretCipherService} titkosítja AES-256-GCM hiteles�
 
 Éles (\texttt{prod}) profilban a \texttt{ProdSecretsConfig} osztály induláskor ellenőrzi, hogy a titkos kulcsok és az OpenPGP kulcs jelmondata meg vannak-e adva, és legalább 32 karakter hosszúak-e. Ha nem, a szerver nem indul el, így biztosítva hogy az alkalmazás éles környezetben csak megfelelő erősségű kulcsok birtokában működhessen.
 
+\subsection{Hibakezelés és lokalizáció}
+\label{sec:impl:backend:errors}
+
+A kivételeket a \texttt{ApiExceptionHandler} osztály alakítja egységes JSON válasszá, amely tartalmazza az időbélyeget, a HTTP állapotkódot és a felhasználónak szóló hibaüzenetet. A validációs hibák esetén a válasz mezőnként sorolja fel a hibákat, a próbálkozási korlátokhoz kapcsolódó hibák pedig a hátralévő próbálkozások számát és a várakozási időt is tartalmazzák. Fejlesztői (\texttt{dev}) profilban a válasz a hiba eredeti okát is tartalmazza a hibakeresés megkönnyítésére, a többi profilban ez rejtve marad. A váratlan adatbázishibák a belső részletek kiszivárgásának elkerülése érdekében egy általános hibaüzenettel térnek vissza.
+
+A hibaüzenetek és az e-mailek szövegei a kérés \texttt{Accept-Language} fejléce alapján angol vagy magyar nyelvűek. A szövegeket a \texttt{LocalizationService} keresi ki az erőforrásfájlokból, és az időtartamokat (például egy várakozási időt) is az adott nyelven, olvasható formában illeszti be.
+
 \section{Android}
 \label{sec:impl:android}
 
