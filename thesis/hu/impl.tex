@@ -603,6 +603,30 @@ Az e-maileket a \texttt{SmtpMailerService} küldi el SMTP protokollon keresztül
 	\label{fig:impl:backend:mail}
 \end{figure}
 
+\subsection{Ütemezett feladatok}
+\label{sec:impl:backend:scheduling}
+
+A lejárt vagy már nem szükséges adatokat ütemezett feladatok törlik az adatbázisból. Minden ilyen szolgáltatás a saját \texttt{Scheduling} interfészt valósítja meg, amely megadja a lefuttatandó feladatot és a futtatások közötti időt. A \texttt{SchedulingConfig} induláskor összegyűjti ezeket a szolgáltatásokat, és mindegyiket rögzített késleltetéssel ütemezi. Az ütemezett feladatokat és alapértelmezett futási gyakoriságukat a \ref{tab:impl:backend:scheduling}.~táblázat foglalja össze. Minden feladat először a szerver indulásakor fut le, utána pedig az előző futás végétől számított időköz elteltével. Az időközök a \texttt{SPM\_*\_CLEANUP\_INTERVAL} környezeti változókkal módosíthatók. Tesztelés közben az ütemezés ki van kapcsolva (\texttt{spm.scheduling.enabled=false}), hogy a feladatok ne befolyásolják a tesztek eredményét.
+
+\begin{table}[H]
+	\centering
+	\begin{tabular}{|p{0.42\linewidth}|p{0.3\linewidth}|p{0.19\linewidth}|}
+		\hline
+		\textbf{Szolgáltatás} & \textbf{Törölt adatok} & \textbf{Alapértelme\-zett időköz} \\
+		\hline
+		\texttt{LoginAttemptServiceImpl} & az időablakon kívül eső sikertelen bejelentkezések & 24 óra \\
+		\hline
+		\texttt{TwoFactorAttemptServiceImpl} & az időablakon kívül eső sikertelen második lépéses próbálkozások & 24 óra \\
+		\hline
+		\texttt{TotpUsedTimeStepServiceImpl} & a már nem érvényes TOTP időlépések & 24 óra \\
+		\hline
+		\texttt{EmailVerificationServiceImpl} & a lejárt megerősítő tokenek és kódok & 24 óra \\
+		\hline
+	\end{tabular}
+	\caption{Az ütemezett feladatok}
+	\label{tab:impl:backend:scheduling}
+\end{table}
+
 \section{Android}
 \label{sec:impl:android}
 
