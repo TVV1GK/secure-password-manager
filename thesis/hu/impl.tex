@@ -486,6 +486,54 @@ Ha a megadott e-mail-címhez nem tartozik fiók, a szerver ezt nem árulja el, h
 
 A jelszavak próbálgatása ellen a szerver e-mail-címenként számolja a sikertelen bejelentkezéseket. Alapértelmezés szerint 20 percen belül legfeljebb 7 sikertelen próbálkozás engedélyezett (\texttt{SPM\_LOGIN\_ATTEMPT\_WINDOW}, \texttt{SPM\_LOGIN\_ATTEMPT\_MAX\_ATTEMPTS}), ezt követően a szerver \texttt{429 Too Many Requests} válasszal elutasítja a további próbálkozásokat, amíg a legrégebbi próbálkozás ki nem esik az időablakból. A hibás próbálkozásokra adott válasz tartalmazza a még hátralévő próbálkozások számát (\texttt{triesLeft}), a korlátozás esetén pedig a várakozási időt is (\texttt{retryAfterMilliseconds}). Sikeres bejelentkezés után a számláló nullázódik.
 
+\subsection{Kétlépcsős azonosítás}
+\label{sec:impl:backend:2fa}
+
+A kétlépcsős azonosítás módszereit a stratégia programtervezési minta~\cite{strategy-pattern} szerint valósítottam meg (\ref{fig:impl:backend:2fa}.~ábra). Minden módszer a \texttt{TwoFactorMethod} interfészt valósítja meg, amely leírja többek között, hogy a módszer be van-e kapcsolva egy fiókhoz, hogyan ellenőrizhető egy kód, és hogyan kapcsolható ki a módszer. A \texttt{TwoFactorMethodRegistry} induláskor összegyűjti az összes megvalósítást, és név alapján elérhetővé teszi őket. A kétlépcsős azonosítás folyamatát vezérlő \texttt{TwoFactorService} csak az interfészt ismeri, így egy új módszer egyetlen új osztállyal felvehető a rendszerbe.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=\linewidth]{hu/figures/backend_2fa.pdf}
+	\caption{A kétlépcsős azonosítás módszereinek osztálydiagramja}
+	\label{fig:impl:backend:2fa}
+\end{figure}
+
+A kód ellenőrzésének eredménye háromféle lehet: helyes (\texttt{MATCHED}), helyes, de már felhasznált (\texttt{REUSED}), vagy hibás (\texttt{MISMATCH}). A hibás próbálkozásokat a szerver módszerenként és fiókonként számolja a bejelentkezéshez hasonló módon, a korlátokat a \ref{tab:impl:backend:2fa:limits}.~táblázat tartalmazza.
+
+\begin{table}[H]
+	\centering
+	\begin{tabular}{|p{0.3\linewidth}|p{0.31\linewidth}|p{0.3\linewidth}|}
+		\hline
+		\textbf{Módszer} & \textbf{Időablak} & \textbf{Hibás próbálkozások} \\
+		\hline
+		TOTP & 30 másodperc & 5 \\
+		\hline
+		E-mail & 10 perc & 5 \\
+		\hline
+		Helyreállító kód & 10 perc & 5 \\
+		\hline
+	\end{tabular}
+	\caption{A második azonosítási lépés próbálkozási korlátainak alapértékei}
+	\label{tab:impl:backend:2fa:limits}
+\end{table}
+
+\subsubsection{TOTP}
+\label{sec:impl:backend:2fa:totp}
+
+A hitelesítő alkalmazással használható módszer az RFC~6238~\cite{rfc6238} szabványt követi: hatjegyű kódokat, 30 másodperces időlépést és HMAC-SHA1 algoritmust használ, mivel a legtöbb hitelesítő alkalmazás ezeket az alapértékeket támogatja. A beállítás megkezdésekor a szerver egy 20 bájtos véletlen kulcsot állít elő, amelyet Base32 kódolással~\cite{rfc4648} és \texttt{otpauth://} formátumú hivatkozásként is visszaad, ebből készít a kliens QR-kódot. A kulcs ekkor még csak titkosítva, a munkamenetben tárolódik, és csak az első helyes kód beküldése után kerül a fiókhoz. Így nem fordulhat elő, hogy a felhasználó a kulcs elmentése nélkül kapcsolja be a módszert, és kizárja magát a fiókjából.
+
+Az ellenőrzés az óraeltérések miatt az aktuális időlépés mellett az előtte és utána lévőt is elfogadja. Egy kód azonban csak egyszer használható fel: a szerver a sikeresen felhasznált időlépéseket a \texttt{totp\_used\_time\_steps} táblában tárolja.
+
+\subsubsection{E-mail}
+\label{sec:impl:backend:2fa:email}
+
+Az e-mailes módszer az e-mail-megerősítés mechanizmusára épül (\ref{sec:impl:backend:emailverification}.~szekció). A második lépésben a kliens a \texttt{POST /auth/login/2fa/challenge} végponttal kér kódot, amelyet megerősít, majd a kapott tokennel küldi be a második lépést. A módszer csak akkor érhető el, ha a szerveren engedélyezve van a levelezés.
+
+\subsubsection{Helyreállító kódok}
+\label{sec:impl:backend:2fa:recovery}
+
+Az első módszer bekapcsolásakor a szerver tíz darab nyolckarakteres helyreállító kódot állít elő. A kódok egy olyan 34 karakteres ábécéből állnak, amelyből kimaradt az I és O betűk, mivel az I az eggyel (1), az O pedig a nullával (0) könnyen összetéveszthetők. A szerver csak a kódok lenyomatát tárolja, a kódokat egyetlen alkalommal, a válaszban adja vissza. Egy kód felhasználásakor annak időpontja rögzítésre kerül, így az nem használható fel újra. Ha a felhasználó az utolsó módszert is kikapcsolja, a helyreállító kódok is törlődnek, hiszen egyedül nem nyújtanak második azonosítási lépést.
+
 \section{Android}
 \label{sec:impl:android}
 

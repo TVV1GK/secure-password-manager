@@ -1,0 +1,54 @@
+@startuml backend_2fa
+
+skinparam defaultFontName Arial
+skinparam defaultFontSize 16
+
+hide empty members
+
+class TwoFactorServiceImpl {
+  + verifyPendingLogin(method : TwoFactorMethod, code : String)
+  + sendChallenge(method : TwoFactorMethod) : Object
+  + disable(method : TwoFactorMethod)
+  + regenerateRecoveryCodes() : TwoFactorRecoveryCodesResponse
+}
+
+class TwoFactorMethodRegistry {
+  + require(methodName : String) : TwoFactorMethod
+  + enabledFor(account : Account) : List<TwoFactorMethod>
+}
+
+interface TwoFactorAttemptService {
+  + getStateOf(account, method, policy) : TwoFactorAttemptState
+  + registerFailure(account, method, policy) : TwoFactorAttemptState
+  + reset(account, method)
+}
+
+interface TwoFactorMethod {
+  + getMethodName() : String
+  + isEnabled(account : Account) : boolean
+  + verify(account : Account, code : String) : TwoFactorVerificationResult
+  + disable(account : Account)
+  + supportsChallenge() : boolean
+  + sendChallenge(account : Account) : Object
+  + getAttemptPolicy() : TwoFactorAttemptPolicy
+}
+
+enum TwoFactorVerificationResult {
+  MATCHED
+  REUSED
+  MISMATCH
+}
+
+class TotpTwoFactorMethod
+class EmailTwoFactorMethod
+class RecoveryCodeTwoFactorMethod
+
+TwoFactorServiceImpl ..> TwoFactorMethodRegistry
+TwoFactorServiceImpl ..> TwoFactorAttemptService
+TwoFactorMethodRegistry o-- "1..*" TwoFactorMethod
+TwoFactorMethod ..> TwoFactorVerificationResult
+
+TwoFactorMethod <|.. TotpTwoFactorMethod
+TwoFactorMethod <|.. EmailTwoFactorMethod
+TwoFactorMethod <|.. RecoveryCodeTwoFactorMethod
+@enduml
