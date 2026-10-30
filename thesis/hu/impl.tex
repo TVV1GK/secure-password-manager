@@ -449,6 +449,20 @@ A regisztráció teljes folyamatát a \ref{fig:impl:backend:register}.~ábra sze
 	\label{fig:impl:backend:register}
 \end{figure}
 
+\subsection{E-mail-megerősítés}
+\label{sec:impl:backend:emailverification}
+
+Az e-mail-cím birtoklásának igazolására egy általános mechanizmust valósítottam meg, amelyet a regisztráció, az e-mailes kétlépcsős azonosítás bekapcsolása és az e-mailes második azonosítási lépés is használ. A megerősítés két elemből áll:
+
+\begin{itemize}
+	\item \textbf{Token:} egy 32 bájtos véletlen érték, amely egy adott e-mail-címhez, célhoz (\texttt{REGISTRATION}, \texttt{TWO\_FACTOR\_ENROLLMENT} vagy \texttt{TWO\_FACTOR}) és munkamenethez kötődik. A kliens ezzel hivatkozik a folyamatban lévő megerősítésre.
+	\item \textbf{Kód:} egy hatjegyű szám, amelyet a szerver e-mailben küld ki, és amelyet a felhasználónak kell beírnia.
+\end{itemize}
+
+Ha egy végpont megerősítést igényel, de a kérés nem tartalmaz tokent, a szerver kiállít egyet, elküldi a kódot, és a tokent egy \texttt{422 Unprocessable Content} válaszban adja vissza. A kliens a kód ellenőrzése után az eredeti kérést megismétli, ekkor már az \texttt{X-SPM-Email-Verification-Token} fejlécben elküldve a tokent. A szerver ekkor ellenőrzi, hogy a token érvényes, ugyanahhoz az e-mail-címhez, célhoz és munkamenethez tartozik, majd felhasználja és törli azt.
+
+A tokenek és a kódok egyaránt 15 percig érvényesek (\texttt{SPM\_EMAIL\_VERIFICATION\_TOKEN\_TTL}, \texttt{SPM\_EMAIL\_VERIFICATION\_CODE\_TTL}). Egy tokenhez legfeljebb öt hibás kód adható meg, ezután a token érvénytelenné válik. Új kódot ugyanarra a címre leghamarabb 30 másodperc elteltével lehet kérni, ami megakadályozza, hogy a szerveren keresztül tömegesen küldjenek leveleket egy címre.
+
 \section{Android}
 \label{sec:impl:android}
 
