@@ -938,3 +938,18 @@ Az alkalmazás minden helyben tárolt adatot titkosítva ír az eszközre, akkor
 A széf gyorsítótára a \texttt{noBackupFilesDir} könyvtárban, \texttt{AtomicFile} segítségével íródik, így egy írás közbeni leállás nem hagy maga után sérült fájlt. Ha egy tároló tartalma nem fejthető vissza (például mert a Keystore kulcsa elveszett), akkor az alkalmazás az adatot törli, és a felhasználónak újra be kell jelentkeznie, így a széf a szerverről töltődik le újra (kivéve a \texttt{SettingsStore} esetében, ez alapértelmezett beállításokra vált).
 
 Kijelentkezéskor vagy a munkamenet lejártakor a \texttt{SessionManager} az összes tárolót és a hozzájuk tartozó Keystore kulcsokat is törli, így a fiók adatai nem maradnak az eszközön.
+
+\subsection{Hálózati kommunikáció}
+\label{sec:impl:android:network}
+
+A szerver végpontjait Retrofit~\cite{retrofit} interfészek írják le (\texttt{AuthApi}, \texttt{TwoFactorApi}, \texttt{VaultApi}), a kéréseket az OkHttp kliens küldi el. A JSON szerializációt a kotlinx.serialization végzi. Az OkHttp kliens a következő kiegészítésekkel működik:
+
+\begin{itemize}
+	\item \textbf{\texttt{PersistentCookieJar}:} a munkamenet sütijét a \texttt{SessionStore}-ban titkosítva tárolja, így a munkamenet az alkalmazás újraindítása után is megmarad.
+	\item \textbf{\texttt{LocaleHeaderInterceptor}:} minden kéréshez hozzáadja az \texttt{Accept-Language} fejlécet az alkalmazás aktuális nyelvével, így a szerver hibaüzenetei is a felület nyelvén érkeznek.
+	\item \textbf{\texttt{UnauthorizedInterceptor}:} ha a szerver \texttt{401 Unauthorized} választ ad, értesíti a \texttt{SessionManager}-t, amely kijelentkezteti a felhasználót, és a bejelentkezési képernyőn jelzi, hogy a munkamenet lejárt.
+\end{itemize}
+
+A kérések eredményét az \texttt{ApiCall} osztály egységes kivételekké alakítja: a hálózati hibákból \texttt{AppException.Offline}, a szerver hibaválaszaiból \texttt{AppException.Api} lesz, amely a szerver által küldött hibaüzenetet, a hátralévő próbálkozások számát és a várakozási időt is tartalmazza. A kliensen keletkező hibák (például hibás mesterjelszó vagy egy nem hiteles szerver) \texttt{AppException.Local} kivételként jelennek meg. A felületi réteg ezek alapján jeleníti meg a megfelelő, lokalizált hibaüzenetet.
+
+Az internetkapcsolat állapotát a \texttt{ConnectivityObserver} figyeli a \texttt{ConnectivityManager} segítségével, és \texttt{StateFlow}-ként teszi elérhetővé. Erre épül az offline mód: a kapcsolat helyreállásakor a széf szinkronizációja automatikusan elindul.
