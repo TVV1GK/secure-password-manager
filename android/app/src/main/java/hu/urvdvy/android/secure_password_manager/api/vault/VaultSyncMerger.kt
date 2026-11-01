@@ -66,12 +66,7 @@ object VaultSyncMerger {
                         operation
                     }
 
-                operation.type == PendingOperationType.REPLACE ->
-                    if (remote == null) {
-                        conflictCopy(operation, true)
-                    } else {
-                        operation
-                    }
+                operation.type == PendingOperationType.REPLACE -> conflictCopy(operation, true)
 
                 else -> null
             }

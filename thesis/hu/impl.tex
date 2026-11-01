@@ -954,6 +954,73 @@ A kérések eredményét az \texttt{ApiCall} osztály egységes kivételekké al
 
 Az internetkapcsolat állapotát a \texttt{ConnectivityObserver} figyeli a \texttt{ConnectivityManager} segítségével, és \texttt{StateFlow}-ként teszi elérhetővé. Erre épül az offline mód: a kapcsolat helyreállásakor a széf szinkronizációja automatikusan elindul.
 
+\subsection{Szinkronizáció és offline működés}
+\label{sec:impl:android:sync}
+
+A széf kezelését a \texttt{VaultRepository} végzi. A felület a módosításokat soha nem közvetlenül a szervernek küldi, hanem egy helyi várakozási sorba (\emph{pending operations}) írja, amely a széf gyorsítótárával együtt tárolódik. Egy módosítás így azonnal megjelenik a felületen, internetkapcsolat nélkül is, a szerverre pedig a következő szinkronizációkor kerül fel. Az új elemek azonosítóját a kliens állítja elő, így egy offline létrehozott elem is azonnal szerkeszthető vagy törölhető.
+
+Ha egy elemre már van várakozó művelet, az új művelet a \ref{tab:impl:android:sync:merge}.~táblázat szerint összevonódik vele (\texttt{VaultSyncMerger.enqueue}) . Így a sorban elemenként legfeljebb egy művelet szerepel, és a szerverre csak a végeredmény kerül fel.
+
+\begin{table}[H]
+	\centering
+	\begin{tabular}{|p{0.27\linewidth}|p{0.27\linewidth}|p{0.36\linewidth}|}
+		\hline
+		\textbf{Várakozó művelet} & \textbf{Új művelet} & \textbf{Eredmény} \\
+		\hline
+		létrehozás & módosítás & létrehozás az új tartalommal \\
+		\hline
+		létrehozás & törlés & mindkettő elhagyható, a szerver nem is tud az elemről \\
+		\hline
+		módosítás & módosítás & módosítás az új tartalommal \\
+		\hline
+		módosítás & törlés & törlés \\
+		\hline
+	\end{tabular}
+	\caption{A várakozó műveletek összevonása}
+	\label{tab:impl:android:sync:merge}
+\end{table}
+
+A szinkronizáció (\texttt{VaultRepository.sync}) a széf feloldásakor, a kapcsolat helyreállásakor, minden módosítás után és a lista lehúzásakor indul el. Egyszerre csak egy szinkronizáció futhat, ezt egy \texttt{Mutex} biztosítja. A folyamat két lépés ismétléséből áll (\ref{fig:impl:android:sync}.~ábra):
+
+\begin{enumerate}
+	\item \textbf{Letöltés} (\emph{pull}): az alkalmazás az utolsó ismert eseményazonosító alapján lekéri a szerveren történt változásokat, és alkalmazza őket a gyorsítótárra. Ha a szerver nem ismeri az eseményazonosítót, a teljes széfet tölti le újra.
+	\item \textbf{Feltöltés} (\emph{push}): az alkalmazás sorban elküldi a várakozó műveleteket. Ha a szerver egy módosítást \texttt{409 Conflict} válasszal utasít el, mert egy másik eszköz időközben megváltoztatta az elemet, a feltöltés megáll, és az alkalmazás újra letölti a változásokat.
+\end{enumerate}
+
+A két lépés legfeljebb háromszor ismétlődik. Ha ezután is maradtak elküldetlen műveletek, a szinkronizáció sikertelennek minősül, és a felület ezt jelzi a felhasználónak. Ha a kapcsolat megszakad, a szinkronizáció offline állapotba kerül, a várakozó műveletek megmaradnak.
+
+A letöltött változások és a várakozó műveletek ütközését a \texttt{VaultSyncMerger.applyRemote} a \ref{tab:impl:android:sync:conflict}.~táblázat szerint oldja fel. Az alapelv az, hogy a felhasználó módosítása ne vesszen el: ha egy másik eszköz törölte azt az elemet, amelyet a felhasználó offline módosított, az alkalmazás a módosított tartalmat új elemként menti el.
+
+\begin{table}[H]
+	\centering
+	\begin{tabular}{|p{0.27\linewidth}|p{0.22\linewidth}|p{0.42\linewidth}|}
+		\hline
+		\textbf{Várakozó művelet} & \textbf{Távoli változás} & \textbf{Eredmény} \\
+		\hline
+		bármelyik & nincs & a művelet változatlanul megmarad \\
+		\hline
+		létrehozás vagy módosítás & azonos tartalom & a művelet már feltöltődött, törlődik a sorból \\
+		\hline
+		létrehozás & eltérő tartalom & a helyi tartalom új azonosítóval, új elemként kerül feltöltésre \\
+		\hline
+		módosítás & módosítás vagy törlés & a helyi tartalom új elemként, „(ütközés)” utótaggal kerül mentésre \\
+		\hline
+		törlés & módosítás vagy törlés & a törlés elhagyható: vagy már megtörtént, vagy a távoli változat marad meg \\
+		\hline
+	\end{tabular}
+	\caption{A letöltött változások és a várakozó műveletek ütközésének feloldása}
+	\label{tab:impl:android:sync:conflict}
+\end{table}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.5\linewidth]{hu/figures/android_sync.pdf}
+	\caption{A széf szinkronizációjának folyamata}
+	\label{fig:impl:android:sync}
+\end{figure}
+
+A felületen megjelenő elemek listája a gyorsítótár elemeiből és a várakozó műveletekből áll össze, így a még el nem küldött módosítások is láthatók, „Még nincs szinkronizálva” jelöléssel. A visszafejtett elemeket a \texttt{VaultRepository} csak a memóriában tartja, és újra csak azokat fejti vissza, amelyek tartalma megváltozott. Zároláskor a visszafejtett lista is törlődik.
+
 \subsection{TOTP kódok és jelszógenerálás}
 \label{sec:impl:android:totp}
 

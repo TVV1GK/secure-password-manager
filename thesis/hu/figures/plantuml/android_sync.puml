@@ -1,0 +1,42 @@
+@startuml android_sync
+
+skinparam defaultFontName Courier New
+skinparam defaultFontSize 16
+
+skinparam padding 5
+
+start
+
+:szinkornizáció kérése;
+
+if (fut már szinkronizáció?) then (igen)
+  stop
+else (nem)
+endif
+
+:Mutex megszerzése;
+
+repeat
+  :Pull: GET /vault/sync?lastEventId;
+  if (404 Not Found?) then (igen)
+    :teljes letöltés;
+  else (nem)
+  endif
+  :VaultSyncMerger.applyRemote;
+  :Push: várakozó műveletek sorban
+  (POST / PUT / DELETE);
+repeat while (feltöltés megszakadt\n(409 / 404) és kevesebb\nmint 3 kör?) is (igen)
+->nem;
+
+if (minden művelet elküldve?) then (igen)
+  :záró Pull;
+else (nem)
+  :Hibaüzenet;
+endif
+
+:Mutex elengedése,
+a lista frissítése;
+
+stop
+
+@enduml
