@@ -641,7 +641,7 @@ Az Android alkalmazás egy egymodulos Gradle projekt az \texttt{android/} könyv
 		\hline
 		\textbf{Csomag} & \textbf{Tartalom} \\
 		\hline
-		\texttt{api} & a szerver végpontjait leíró Retrofit interfészek és az azokat használó repository osztályok, funkciónként (\texttt{auth}, \texttt{twofactor}, \texttt{vault}) \\
+		\texttt{api} & a szerver végpontjait leíró Retrofit interfészek és az azokat használó tároló osztályok, funkciónként (\texttt{auth}, \texttt{twofactor}, \texttt{vault}) \\
 		\hline
 		\texttt{core.crypto} & a kriptográfiai műveletek: kulcsszármaztatás, a széf titkosítása, SRP kliens, TOTP, jelszógenerálás \\
 		\hline
@@ -790,3 +790,26 @@ Az alkalmazás az Android Studióból közvetlenül futtatható emulátoron, USB
 \begin{lstlisting}[language=bash]
 ./gradlew assembleDebug
 \end{lstlisting}
+
+\subsection{Architektúra}
+\label{sec:impl:android:architecture}
+
+Az alkalmazás a Google által ajánlott rétegelt architektúrát~\cite{android-architecture} követi, amely egy UI és egy adatréteget különít el (\ref{fig:impl:android:layers}.~ábra):
+
+\begin{itemize}
+	\item \textbf{UI réteg} (\texttt{ui}): a Compose képernyők és az azokat kiszolgáló nézetmodell (\texttt{ViewModel}) osztályok. Egy nézetmodell a képernyő teljes állapotát egyetlen megváltoztathatatlan állapotobjektumban (például \texttt{VaultUiState}) tárolja, és \texttt{StateFlow}-n keresztül teszi elérhetővé. A képernyő ezt figyeli, és minden állapotváltozáskor újrarajzolódik. A felhasználói eseményeket a képernyő a \texttt{ViewModel} metódusainak hívásával jelzi.
+	\item \textbf{Adatréteg}:
+	\begin{itemize}
+		\item \textbf{Tárolók} (\texttt{api}): az \texttt{AuthRepository}, a \texttt{TwoFactorRepository} és a \texttt{VaultRepository} egy-egy funkció adatműveleteit fogják össze, és ezeket magas szintű metódusokként kínálják a nézetmodelleknek. A szerverrel a mellettük álló Retrofit interfészeken (\texttt{AuthApi}, \texttt{TwoFactorApi}, \texttt{VaultApi}) keresztül kommunikálnak.
+		\item \textbf{Szolgáltatások} (\texttt{core}): az alkalmazás közös szolgáltatásai, amelyeket a tárolók és a nézetmodellek is használnak: a kriptográfiai műveletek (\texttt{crypto}), a kulcsok kezelése és a zárolás (\texttt{security}), a munkamenet állapota (\texttt{session}), a helyi tárolás (\texttt{storage}), a hálózati segédosztályok (\texttt{network}) és a beállítások (\texttt{preference}).
+	\end{itemize}
+\end{itemize}
+
+Az osztályok közötti függőségeket a Hilt~\cite{hilt} kezeli. Az adatréteg osztályai \texttt{@Singleton} hatókörűek, így az alkalmazás egészében egyetlen példányuk létezik.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.8\linewidth]{hu/figures/android_layers.pdf}
+	\caption{Az Android alkalmazás rétegei}
+	\label{fig:impl:android:layers}
+\end{figure}

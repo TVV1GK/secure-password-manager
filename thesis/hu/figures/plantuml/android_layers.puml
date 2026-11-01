@@ -1,0 +1,35 @@
+@startuml android_layers
+
+skinparam defaultFontName Courier New
+skinparam defaultFontSize 16
+
+rectangle "Android alkalmazás" {
+  rectangle "UI réteg" as ui {
+    rectangle "Compose képernyők\n(...Screen)" as screens
+    rectangle "Nézetmodellek\n(...ViewModel)" as viewmodels
+  }
+
+  rectangle "Adatréteg" as data {
+    rectangle "api" as api {
+      rectangle "Tárolók" as repositories
+      rectangle "Retrofit interfészek" as apis
+    }
+    rectangle "Szolgáltatások" as core
+  }
+}
+
+database "Android Keystore,\nSharedPreferences,\nfájl" as local
+node "Szerver" as server
+
+screens -down-> viewmodels : esemény
+viewmodels .up.> screens : StateFlow<...UiState>
+viewmodels -down-> repositories
+viewmodels -down-> core
+
+repositories -right-> apis
+repositories -down-> core
+
+core -down-> local
+apis -down-> server : HTTP, JSON,\nmunkamenet-süti
+
+@enduml
