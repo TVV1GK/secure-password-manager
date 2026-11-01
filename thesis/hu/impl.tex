@@ -910,3 +910,31 @@ A funkció bekapcsolásakor a \texttt{BiometricKeyManager} a Keystore-ban egy AE
 Az alkalmazás ezzel a kulccsal titkosítja a memóriában lévő széfkulcsot, és a titkosított széfkulcsot az eszközön tárolja.
 
 Feloldáskor a feloldó képernyő a \texttt{BiometricPromptLauncher} segédosztályon keresztül jeleníti meg a rendszer biometrikus párbeszédablakát (\texttt{BiometricPrompt}). A párbeszédablak egy \texttt{CryptoObject}-be csomagolt, visszafejtésre előkészített \texttt{Cipher} objektumot kap. Sikeres azonosítás esetén a \texttt{BiometricPromptLauncher} az immár használható \texttt{Cipher} objektumot adja vissza a hívónak. A Keystore ezt csak a sikeres azonosítás után engedi használni, így a széfkulcs visszafejtése az azonosítás nélkül nem lehetséges. A visszafejtett kulcsot az alkalmazás a kulcsellenőrzővel is ellenőrzi, és ha az nem egyezik (például mert időközben a mesterjelszó megváltozott), akkor a biometrikus feloldást kikapcsolja.
+
+\subsection{Helyi adattárolás}
+\label{sec:impl:android:storage}
+
+Az alkalmazás minden helyben tárolt adatot titkosítva ír az eszközre, akkor is, ha az adat (például a széf gyorsítótára) már eleve titkosított. A titkosítást a \texttt{KeyStoreCipher} végzi AES-256-GCM algoritmussal, adattípusonként külön, az Android Keystore-ban létrehozott kulccsal. A tárolókat a \ref{tab:impl:android:storage}.~táblázat foglalja össze.
+
+\begin{table}[H]
+	\centering
+	\begin{tabular}{|p{0.25\linewidth}|p{0.27\linewidth}|p{0.4\linewidth}|}
+		\hline
+		\textbf{Tároló} & \textbf{Hely} & \textbf{Tartalom} \\
+		\hline
+		\texttt{LocalAccountStore} & \texttt{SharedPreferences} (\texttt{spm\_account}) & az e-mail-cím, a só, a kulcsellenőrző és a biometrikusan csomagolt széfkulcs \\
+		\hline
+		\texttt{SessionStore} & \texttt{SharedPreferences} (\texttt{spm\_session}) & a munkamenet sütije és a folyamatban lévő kétlépcsős azonosítás adatai \\
+		\hline
+		\texttt{VaultCacheStore} & fájl (\texttt{spm\_vault.cache}) & a széf elemeinek titkosított másolata, a még el nem küldött módosítások és az utolsó ismert eseményazonosító \\
+		\hline
+		\texttt{SettingsStore} & \texttt{SharedPreferences} (\texttt{spm\_settings}) & a téma és az automatikus zárolás ideje (nem titkosítva, mivel nem érzékeny) \\
+		\hline
+	\end{tabular}
+	\caption{Az alkalmazás helyi tárolói}
+	\label{tab:impl:android:storage}
+\end{table}
+
+A széf gyorsítótára a \texttt{noBackupFilesDir} könyvtárban, \texttt{AtomicFile} segítségével íródik, így egy írás közbeni leállás nem hagy maga után sérült fájlt. Ha egy tároló tartalma nem fejthető vissza (például mert a Keystore kulcsa elveszett), akkor az alkalmazás az adatot törli, és a felhasználónak újra be kell jelentkeznie, így a széf a szerverről töltődik le újra (kivéve a \texttt{SettingsStore} esetében, ez alapértelmezett beállításokra vált).
+
+Kijelentkezéskor vagy a munkamenet lejártakor a \texttt{SessionManager} az összes tárolót és a hozzájuk tartozó Keystore kulcsokat is törli, így a fiók adatai nem maradnak az eszközön.
