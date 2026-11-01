@@ -162,6 +162,7 @@ class VaultRepository @Inject constructor(
                         updated = response.itemsUpdated.map { item -> item.toCached() },
                         deleted = response.itemsDeleted.toSet(),
                         latestEventId = response.latestEventId,
+                        snapshot = cursor == null,
                     ),
                     this::conflictCopy
                 )

@@ -10,6 +10,7 @@ data class RemoteChanges(
     val updated: List<CachedVaultItem>,
     val deleted: Set<String>,
     val latestEventId: String?,
+    val snapshot: Boolean = false,
 )
 
 object VaultSyncMerger {
@@ -38,14 +39,20 @@ object VaultSyncMerger {
     ): VaultCache {
         val items = LinkedHashMap<String, CachedVaultItem>()
         cache.items.forEach { item -> items[item.id] = item }
-        changes.deleted.forEach(items::remove)
-        (changes.created + changes.updated).forEach { item -> items[item.id] = item }
-
         val remoteById = (changes.created + changes.updated).associateBy { item -> item.id }
+        val deleted = if (changes.snapshot) {
+            (cache.items.map(CachedVaultItem::id) + cache.pending.map(PendingOperation::itemId))
+                .toSet() - remoteById.keys
+        } else {
+            changes.deleted
+        }
+
+        deleted.forEach(items::remove)
+        remoteById.values.forEach { item -> items[item.id] = item }
 
         val pending = cache.pending.mapNotNull { operation ->
             val remote = remoteById[operation.itemId]
-            val deletedRemotely = operation.itemId in changes.deleted
+            val deletedRemotely = operation.itemId in deleted
             when {
                 remote == null && !deletedRemotely -> operation
 
@@ -60,7 +67,7 @@ object VaultSyncMerger {
                     }
 
                 operation.type == PendingOperationType.REPLACE ->
-                    if (remote != null && deletedRemotely) {
+                    if (remote == null) {
                         conflictCopy(operation, true)
                     } else {
                         operation
