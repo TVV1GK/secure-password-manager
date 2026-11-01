@@ -953,3 +953,12 @@ A szerver végpontjait Retrofit~\cite{retrofit} interfészek írják le (\texttt
 A kérések eredményét az \texttt{ApiCall} osztály egységes kivételekké alakítja: a hálózati hibákból \texttt{AppException.Offline}, a szerver hibaválaszaiból \texttt{AppException.Api} lesz, amely a szerver által küldött hibaüzenetet, a hátralévő próbálkozások számát és a várakozási időt is tartalmazza. A kliensen keletkező hibák (például hibás mesterjelszó vagy egy nem hiteles szerver) \texttt{AppException.Local} kivételként jelennek meg. A felületi réteg ezek alapján jeleníti meg a megfelelő, lokalizált hibaüzenetet.
 
 Az internetkapcsolat állapotát a \texttt{ConnectivityObserver} figyeli a \texttt{ConnectivityManager} segítségével, és \texttt{StateFlow}-ként teszi elérhetővé. Erre épül az offline mód: a kapcsolat helyreállásakor a széf szinkronizációja automatikusan elindul.
+
+\subsection{TOTP kódok és jelszógenerálás}
+\label{sec:impl:android:totp}
+
+A széf elemeihez tartozó egyszer használatos kódokat a \texttt{Totp} osztály állítja elő a \texttt{java-otp}~\cite{java-otp} könyvtár segítségével, az RFC~6238~\cite{rfc6238} szabvány szerint. A hitelesítő kulcs megadható önmagában, Base32 kódolással~\cite{rfc4648}, vagy a szolgáltatások által a QR-kódokban használt \texttt{otpauth://} formátumban is. Utóbbi esetben az alkalmazás a hivatkozásból az algoritmust (SHA-1, SHA-256 vagy SHA-512), a számjegyek számát (6--8) és az időlépés hosszát is kiolvassa, így azok a szolgáltatások is támogatottak, amelyek az alapértelmezéstől eltérő beállításokat használnak. Az elem részletes nézete másodpercenként frissíti a kódot és a lejáratig hátralévő időt.
+
+A saját fiók kétlépcsős azonosításának beállításakor a szerver által küldött \texttt{otpauth://} hivatkozásból az alkalmazás a ZXing~\cite{zxing} könyvtárral QR-kódot állít elő, amelyet a felhasználó a hitelesítő alkalmazásával beolvashat.
+
+A jelszógenerátor (\texttt{PasswordGenerator}) a kriptográfiailag biztonságos \texttt{SecureRandom} véletlenszám-generátort használja. A kis- és nagybetűkből, számjegyekből és opcionálisan 27 speciális karakterből álló ábécéből véletlenszerűen választ karaktereket, majd biztosítja, hogy minden karakterosztályból legalább egy karakter szerepeljen a jelszóban.
