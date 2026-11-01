@@ -866,3 +866,22 @@ A szétválasztásra azért van szükség, mert a szerver a hitelesítési titok
 A széf elemeit a \texttt{VaultCipher} titkosítja AES-256-GCM hitelesített titkosítással. Egy elem tartalma (név, felhasználónév, jelszó, weboldalak és a TOTP kulcs) JSON formátumban, egyben kerül titkosításra, így a szerver még azt sem látja, hogy egy elemhez tartozik-e például weboldal. Minden titkosításhoz új, 12 bájtos véletlen nonce készül, amely a titkosított adat elé kerül. Kiegészítő hitelesített adatként a titkosítás az elem azonosítóját is felhasználja (\texttt{v1/spm/vault-item/<azonosító>}). Ennek köszönhetően ha a szerver vagy egy támadó két elem titkosított tartalmát felcserélné, a visszafejtés sikertelen lenne, és az alkalmazás nem jelenítené meg a meghamisított elemet.
 
 A kulcsokat és a visszafejtett adatokat tartalmazó bájttömböket az alkalmazás a használatuk után nullákkal felülírja.
+
+\subsection{Regisztráció és bejelentkezés}
+\label{sec:impl:android:auth}
+
+A regisztráció és a bejelentkezés kliensoldali lépéseit az \texttt{AuthRepository} vezérli, a szerverrel folytatott protokollt a \ref{sec:impl:backend:register}. és a \ref{sec:impl:backend:login}.~szekciók írják le.
+
+Mindkét folyamat azzal kezdődik, hogy az alkalmazás lekéri a szerver aláírt SRP paramétereit, és ellenőrzi az aláírást (\texttt{SignedModulusVerifier}, \texttt{PgpVerifier}). Az ellenőrzéshez használt nyilvános kulcs fordításkor épül be az alkalmazásba (\ref{sec:impl:android:env}.~szekció), így azt egy hálózati támadó nem cserélheti le. Az alkalmazás ellenőrzi, hogy a kapott paraméterek pontosan megegyeznek-e az általa ismert RFC~5054 2048 bites csoporttal, és ha nem, akkor nem folytatja a műveletet. Ez biztosítja azt, hogy a továbbiakban a két oldal ugyanazokkal az értékekkel fog számolni.
+
+\subsubsection{Regisztráció}
+\label{sec:impl:android:auth:registration}
+
+Regisztrációkor az alkalmazás véletlenszerű sót állít elő, ebből és a mesterjelszóból kiszámítja a hitelesítési titkot, abból pedig az SRP igazolót, amelyet a sóval együtt küld el. Ha a szerver e-mail-megerősítést kér, az alkalmazás a megerősítés után ugyanezt a kérést ismétli meg a kapott tokennel, majd automatikusan bejelentkezik.
+
+\subsubsection{Bejelentkezés}
+\label{sec:impl:android:auth:login}
+
+Bejelentkezéskor az alkalmazás a szervertől kapott sóval ismét előállítja a kulcsokat, majd az SRP protokoll szerint válaszol. A szerver bizonyítékának ($M_2$) ellenőrzése a kliens oldalon is kötelező: ha az nem helyes, vagyis a szerver nem ismeri a fiókhoz tartozó igazolót, az alkalmazás azonnal kijelentkezik, és a „A szerver nem tudta igazolni az azonosságát” hibaüzenetet jeleníti meg. Sikeres bejelentkezés után a széfkulcs a memóriába kerül, a só és egy kulcsellenőrző érték pedig az eszközön tárolódik a későbbi feloldásokhoz (\ref{sec:impl:android:unlock}.~szekció).
+
+Ha a fiókhoz be van kapcsolva a kétlépcsős azonosítás, a széfkulcs a második lépés befejezéséig csak ideiglenesen, az \texttt{AuthRepository}-ban tárolódik, és csak a sikeres második lépés után kerül a \texttt{VaultKeyHolder}-be. Ha a második lépés megszakad, a kulcs törlődik a memóriából. Ha egy eszközön egy másik fiókkal jelentkeznek be, mint amelyik korábban használta, az alkalmazás a bejelentkezés előtt törli az előző fiók minden helyben tárolt adatát.
