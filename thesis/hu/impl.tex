@@ -894,3 +894,19 @@ A széf kulcsát futás közben kizárólag a \texttt{VaultKeyHolder} tárolja a
 Mesterjelszavas feloldáskor a \texttt{VaultUnlocker} az eszközön tárolt sóval újra előállítja a széfkulcsot, majd ellenőrzi, hogy helyes-e. Ehhez az alkalmazás a bejelentkezéskor egy ismert szöveget titkosít a széfkulccsal, és ezt kulcsellenőrzőként (\emph{key check}) tárolja. Ha a megadott jelszóból származó kulcs nem tudja visszafejteni a kulcsellenőrzőt, a jelszó hibás. Mivel a GCM mód a hitelesítő címke alapján megbízhatóan felismeri a hibás kulcsot, ehhez nem kell a széf valamely elemét visszafejteni, és a kulcsellenőrző a kulcsról semmit sem árul el.
 
 Az automatikus zárolást az \texttt{AutoLockManager} valósítja meg, amely a \texttt{ProcessLifecycleOwner} segítségével figyeli, mikor kerül az alkalmazás a háttérbe. Ekkor rögzíti az időpontot, és ötmásodpercenként ellenőrzi, hogy eltelt-e a beállított zárolási idő. Ha igen, törli a kulcsot. Az ellenőrzés az alkalmazás előtérbe kerülésekor is lefut, így a széf akkor is zárolt állapotban jelenik meg, ha a rendszer időközben felfüggesztette a háttérben futó ellenőrzést. Az időméréshez az alkalmazás a rendszer indulása óta eltelt időt (\texttt{SystemClock.elapsedRealtime}) használja, amelyet a felhasználó az óra átállításával nem tud befolyásolni.
+
+\subsection{Biometrikus feloldás}
+\label{sec:impl:android:biometric}
+
+A biometrikus feloldás nem egyszerűen azt ellenőrzi, hogy a felhasználó azonosította-e magát az ujjlenyomatával, hanem kriptográfiailag köti a széfkulcs elérését a biometrikus azonosításhoz~\cite{android-biometric}. A megoldás az Android Keystore~\cite{android-keystore} rendszerére épül, amely a kulcsokat a rendszer védett tárolójában, támogatott eszközökön a hardveres biztonsági modulban tárolja, így azok tartalma az alkalmazás számára sem olvasható ki.
+
+A funkció bekapcsolásakor a \texttt{BiometricKeyManager} a Keystore-ban egy AES-256 kulcsot hoz létre a következő tulajdonságokkal:
+
+\begin{itemize}
+	\item a kulcs csak sikeres, erős (\emph{Class 3}) biometrikus azonosítás után, és csak az adott művelethez használható;
+	\item a kulcs érvénytelenné válik, ha az eszközön új ujjlenyomatot vagy arcot regisztrálnak, így aki a telefonhoz hozzáfér és a saját ujjlenyomatát felveszi, nem tudja feloldani a széfet.
+\end{itemize}
+
+Az alkalmazás ezzel a kulccsal titkosítja a memóriában lévő széfkulcsot, és a titkosított széfkulcsot az eszközön tárolja.
+
+Feloldáskor a feloldó képernyő a \texttt{BiometricPromptLauncher} segédosztályon keresztül jeleníti meg a rendszer biometrikus párbeszédablakát (\texttt{BiometricPrompt}). A párbeszédablak egy \texttt{CryptoObject}-be csomagolt, visszafejtésre előkészített \texttt{Cipher} objektumot kap. Sikeres azonosítás esetén a \texttt{BiometricPromptLauncher} az immár használható \texttt{Cipher} objektumot adja vissza a hívónak. A Keystore ezt csak a sikeres azonosítás után engedi használni, így a széfkulcs visszafejtése az azonosítás nélkül nem lehetséges. A visszafejtett kulcsot az alkalmazás a kulcsellenőrzővel is ellenőrzi, és ha az nem egyezik (például mert időközben a mesterjelszó megváltozott), akkor a biometrikus feloldást kikapcsolja.
