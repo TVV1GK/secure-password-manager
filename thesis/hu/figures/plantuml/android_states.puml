@@ -1,0 +1,33 @@
+@startuml android_states
+
+skinparam defaultFontName Courier New
+skinparam defaultFontSize 16
+
+hide empty description
+
+[*] --> Restoring
+
+state Restoring : munkamenet\nvisszaállítása
+state SignedOut : bejelentkezés /\nregisztráció
+state SecondFactor : második\nazonosítási lépés
+
+state SignedIn {
+  state Locked : feloldó képernyő
+  state Unlocked : főképernyő
+
+  Locked -down-> Unlocked : mesterjelszó vagy\nbiometrikus feloldás
+  Unlocked -up-> Locked : automatikus zárolás /\n„Zárolás most”
+}
+
+Restoring -down-> SignedOut : nincs tárolt\nmunkamenet
+Restoring -right-> Locked : tárolt munkamenet
+Restoring -left-> SecondFactor : befejezetlen\n2FA
+
+SignedOut -left-> SecondFactor : bejelentkezés,\n2FA szükséges
+SecondFactor -right-> SignedOut : lejárt (401)
+SignedOut -right-> Unlocked : bejelentkezés,\n2FA nem szükséges /\nregisztráció
+SecondFactor -down-> Unlocked : sikeres 2FA
+
+SignedIn -left-> SignedOut : kijelentkezés /\nlejárt (401)
+
+@enduml

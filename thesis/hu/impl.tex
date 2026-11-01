@@ -813,3 +813,29 @@ Az osztályok közötti függőségeket a Hilt~\cite{hilt} kezeli. Az adatréteg
 	\caption{Az Android alkalmazás rétegei}
 	\label{fig:impl:android:layers}
 \end{figure}
+
+\subsection{Az alkalmazás állapotai és a navigáció}
+\label{sec:impl:android:states}
+
+Az alkalmazás gyökérképernyője (\texttt{AppRoot}) egy állapotgép, amely az \texttt{AppViewModel} által előállított \texttt{AppState} alapján dönti el, melyik képernyő jelenjen meg. Az állapot két forrásból áll össze: a munkamenet állapotából (\texttt{SessionManager}) és abból, hogy a széf kulcsa elérhető-e a memóriában (\texttt{VaultKeyHolder}). A lehetséges állapotokat és az átmeneteket a \ref{fig:impl:android:states}.~ábra mutatja be.
+
+\begin{itemize}
+	\item \textbf{\texttt{Restoring}:} az alkalmazás indulásakor a tárolt munkamenet visszaállítása folyik.
+	\item \textbf{\texttt{SignedOut}:} nincs munkamenet, a bejelentkezési vagy a regisztrációs képernyő látható. Ha a munkamenet a szerver oldalán lejárt, az állapot az okot is tartalmazza, így a bejelentkezési képernyő tájékoztatni tudja erről a felhasználót.
+	\item \textbf{\texttt{SecondFactor}:} a mesterjelszóval történő azonosítás sikeres volt, de a 2FA még hátravan.
+	\item \textbf{\texttt{Locked}:} a felhasználó be van jelentkezve, de a széf kulcsa nincs a memóriában, ezért a feloldó képernyő jelenik meg.
+	\item \textbf{\texttt{Unlocked}:} a széf fel van oldva, a főképernyő látható.
+\end{itemize}
+
+A feloldott állapoton belül a képernyők közötti navigációt a Navigation Compose kezeli. A főképernyő (\texttt{MainScreen}) egy \texttt{NavHost}-ot tartalmaz, amelynek célpontjai típusos, szerializálható útvonalobjektumok (például \texttt{VaultRoute} vagy \texttt{ItemDetailRoute(itemId)}).
+
+A három fő célpont (\emph{Széf}, \emph{Új}, \emph{Beállítások}) között az alsó navigációs sáv vált. Ilyenkor az alkalmazás a navigációs vermet (\emph{back stack})~\cite{navigation-back-stack} a kezdőképernyőig üríti, de az elhagyott fül állapotát elmenti, és visszatéréskor visszaállítja. Az elem részletei és szerkesztése a széflistáról nyíló alképernyők. Az alsó navigációs sáv csak a fő célpontokon látható, az alképernyőkön elrejtőzik.
+
+A navigációs vezérlő (\texttt{NavController}) a bejelentkezett állapothoz tartozik, nem a főképernyőhöz. Zároláskor a főképernyő ugyan eltűnik, a navigációs verem azonban megmarad, így feloldás után a felhasználó ugyanarra a képernyőre tér vissza, ahol a zárolás előtt tartott. Kijelentkezéskor vagy fiókváltáskor viszont a verem is megszűnik.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=\linewidth]{hu/figures/android_states.pdf}
+	\caption{Az alkalmazás állapotai}
+	\label{fig:impl:android:states}
+\end{figure}
