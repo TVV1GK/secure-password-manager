@@ -1,0 +1,40 @@
+@startuml android_keys
+
+skinparam defaultFontName Courier New
+skinparam defaultFontSize 16
+
+top to bottom direction
+
+rectangle "Eszköz" {
+  rectangle "Mesterjelszó" as password
+  rectangle "Só (32 bájt, véletlen)" as salt
+  rectangle "Argon2id\n(19 MiB, 2 iteráció, 1 szál)" as argon
+  rectangle "Nyújtott kulcs (32 bájt)" as stretched
+  rectangle "HKDF-Expand\ninfo = v1/spm/srp-auth" as hkdfAuth
+  rectangle "HKDF-Expand\ninfo = v1/spm/vault-key" as hkdfVault
+  rectangle "Hitelesítési titok" as authSecret
+  rectangle "Széfkulcs\n(csak a memóriában)" as vaultKey
+  rectangle "SRP-6a" as srp
+  rectangle "AES-256-GCM" as aes
+  rectangle "Kulcsellenőrző\n(eszközön tárolva)" as keyCheck
+}
+
+rectangle "Szerver" {
+  rectangle "Só, igazoló" as verifier
+  rectangle "Titkosított széfelemek" as items
+}
+
+password --> argon
+salt --> argon
+argon --> stretched
+stretched --> hkdfAuth
+stretched --> hkdfVault
+hkdfAuth --> authSecret
+hkdfVault --> vaultKey
+authSecret --> srp
+srp --> verifier : regisztráció: igazoló\nbejelentkezés: M1
+vaultKey --> aes
+aes --> items
+vaultKey --> keyCheck
+
+@enduml

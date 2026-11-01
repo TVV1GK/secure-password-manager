@@ -839,3 +839,30 @@ A navigációs vezérlő (\texttt{NavController}) a bejelentkezett állapothoz t
 	\caption{Az alkalmazás állapotai}
 	\label{fig:impl:android:states}
 \end{figure}
+
+\subsection{Kulcsszármaztatás és a széf titkosítása}
+\label{sec:impl:android:crypto}
+
+A végponttól végpontig terjedő titkosítás alapja, hogy a széf kulcsa kizárólag az eszközön, a mesterjelszóból állítható elő, és sem a kulcs, sem a mesterjelszó nem kerül soha a szerverhez. A kulcsok előállításának menetét a \ref{fig:impl:android:keys}.~ábra szemlélteti.
+
+\begin{enumerate}
+	\item \textbf{Kulcsnyújtás:} a mesterjelszóból és a fiókhoz tartozó 32 bájtos véletlen sóból az Argon2id~\cite{rfc9106} memóriaigényes kulcsszármaztató függvény egy 32 bájtos értéket állít elő. A paraméterek (19~MiB memória, 2 iteráció, 1 szál) az OWASP ajánlásának~\cite{owasp-password-storage} megfelelő értékek. A memóriaigény miatt egy támadó a jelszavak próbálgatását videokártyákon vagy célhardveren sem tudja nagyságrendekkel felgyorsítani, a felhasználó számára viszont a számítás csak egyszer, a bejelentkezéskor és a feloldáskor jelent rövid várakozást.
+	\item \textbf{Kulcsok szétválasztása:} a nyújtott értékből a HKDF~\cite{rfc5869} kifejtő lépése két, egymástól független kulcsot állít elő különböző címkékkel (\texttt{v1/spm/srp-auth} és \texttt{v1/spm/vault-key}):
+	\begin{itemize}
+		\item a \textbf{hitelesítési titok} az SRP protokollban a jelszó szerepét tölti be, ebből készül a szerveren tárolt igazoló (\ref{sec:impl:backend:register}.~szekció);
+		\item a \textbf{széfkulcs} a széf elemeinek titkosítására szolgál, és soha nem hagyja el az eszközt.
+	\end{itemize}
+\end{enumerate}
+
+A szétválasztásra azért van szükség, mert a szerver a hitelesítési titokból származó igazolót ismeri. Ha a széfkulcs is ugyanebből az értékből származna, akkor a szerver adatbázisának megszerzése a széf visszafejtéséhez is közelebb vinné a támadót. Így viszont a két kulcs között nincs kiszámítható kapcsolat, a széfkulcshoz a támadónak magát a mesterjelszót kell kitalálnia.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.7\linewidth]{hu/figures/android_keys.pdf}
+	\caption{A kulcsok előállítása a mesterjelszóból}
+	\label{fig:impl:android:keys}
+\end{figure}
+
+A széf elemeit a \texttt{VaultCipher} titkosítja AES-256-GCM hitelesített titkosítással. Egy elem tartalma (név, felhasználónév, jelszó, weboldalak és a TOTP kulcs) JSON formátumban, egyben kerül titkosításra, így a szerver még azt sem látja, hogy egy elemhez tartozik-e például weboldal. Minden titkosításhoz új, 12 bájtos véletlen nonce készül, amely a titkosított adat elé kerül. Kiegészítő hitelesített adatként a titkosítás az elem azonosítóját is felhasználja (\texttt{v1/spm/vault-item/<azonosító>}). Ennek köszönhetően ha a szerver vagy egy támadó két elem titkosított tartalmát felcserélné, a visszafejtés sikertelen lenne, és az alkalmazás nem jelenítené meg a meghamisított elemet.
+
+A kulcsokat és a visszafejtett adatokat tartalmazó bájttömböket az alkalmazás a használatuk után nullákkal felülírja.
