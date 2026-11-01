@@ -962,3 +962,14 @@ A széf elemeihez tartozó egyszer használatos kódokat a \texttt{Totp} osztál
 A saját fiók kétlépcsős azonosításának beállításakor a szerver által küldött \texttt{otpauth://} hivatkozásból az alkalmazás a ZXing~\cite{zxing} könyvtárral QR-kódot állít elő, amelyet a felhasználó a hitelesítő alkalmazásával beolvashat.
 
 A jelszógenerátor (\texttt{PasswordGenerator}) a kriptográfiailag biztonságos \texttt{SecureRandom} véletlenszám-generátort használja. A kis- és nagybetűkből, számjegyekből és opcionálisan 27 speciális karakterből álló ábécéből véletlenszerűen választ karaktereket, majd biztosítja, hogy minden karakterosztályból legalább egy karakter szerepeljen a jelszóban.
+
+\subsection{A felhasználói felület biztonsági intézkedései}
+\label{sec:impl:android:uisecurity}
+
+Az alkalmazás a felület szintjén is igyekszik megakadályozni, hogy az érzékeny adatok kiszivárogjanak:
+
+\begin{itemize}
+	\item \textbf{Képernyővédelem:} a \texttt{MainActivity} ablakán beállított \texttt{FLAG\_SECURE} jelző megakadályozza a képernyőképek és a képernyőfelvételek készítését, és a legutóbbi alkalmazások listájában sem jelenik meg az alkalmazás tartalma.
+	\item \textbf{Vágólap:} a \texttt{SensitiveClipboard} a kimásolt jelszavakat és kódokat érzékenyként jelöli meg (\texttt{EXTRA\_IS\_SENSITIVE}), így a 13-as Android verziótól kezdve egyes képernyőbillentyűzetek a vágólap előnézetében sem jeleníti meg őket. A kimásolt tartalmat egy perc elteltével törli, ha addig nem került más a vágólapra.
+	\item \textbf{Biztonsági mentés:} az alkalmazás adatai ki vannak zárva az Android felhőalapú mentéséből és az eszközök közötti adatátvitelből (\ref{sec:impl:android:structure}.~szekció).
+\end{itemize}
