@@ -17,7 +17,6 @@ public class MaxBytesValidator implements ConstraintValidator<MaxBytes, String> 
             case BYTE -> value;
             case KILOBYTE -> value * 1024L;
             case MEGABYTE -> value * 1024L * 1024L;
-            case GIGABYTE -> value * 1024L * 1024L * 1024L;
         };
     }
 

@@ -29,8 +29,7 @@ public @interface MaxBytes {
     public enum Unit {
         BYTE("B"),
         KILOBYTE("KB"),
-        MEGABYTE("MB"),
-        GIGABYTE("GB");
+        MEGABYTE("MB");
 
         private final String unit;
 
