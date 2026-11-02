@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.UUID;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
@@ -14,7 +15,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.TestPropertySource;
 
 import hu.urvdvy.secure_password_manager.configurations.ProfileValidator;
-import hu.urvdvy.secure_password_manager.configurations.security.PgpTestKeys;
+import hu.urvdvy.secure_password_manager.testsupport.PgpTestKeys;
 
 @SpringBootTest
 @ActiveProfiles(ProfileValidator.PROFILE_TEST)
@@ -27,7 +28,7 @@ class SecurePasswordManagerApplicationTests {
 
 	@DynamicPropertySource
 	public static void secretKey(DynamicPropertyRegistry registry) throws Exception {
-		secretKeyFile = Files.createTempFile("test-pgp-secret-key", ".asc");
+		secretKeyFile = Files.createTempFile("test-pgp-secret-key-" + UUID.randomUUID(), ".asc");
 		PgpTestKeys.writeSecretKey(secretKeyFile,
 				PgpTestKeys.generateSecretKey(SECRET_KEY_PASSPHRASE, "secure-password-manager-test"), true);
 

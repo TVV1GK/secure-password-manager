@@ -1,4 +1,4 @@
-package hu.urvdvy.secure_password_manager.configurations.security;
+package hu.urvdvy.secure_password_manager.testsupport;
 
 import java.io.IOException;
 import java.io.OutputStream;
