@@ -32,7 +32,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class PgpTestKeys {
 
-    private static final int KEY_SIZE = 3072;
+    private static final int KEY_SIZE = 4096;
 
     public static PGPSecretKey generateSecretKey(String passphrase, String userId) throws Exception {
         if (java.security.Security.getProvider(BouncyCastleProvider.PROVIDER_NAME) == null) {
