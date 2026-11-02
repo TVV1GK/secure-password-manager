@@ -25,7 +25,7 @@ public class AuthenticatedAccountResolver {
     @Transactional
     public Account require() {
         SecurityContext context = SecurityContextHolder.getContext();
-        Authentication authentication = context == null ? null : context.getAuthentication();
+        Authentication authentication = context.getAuthentication();
         Object principal = authentication == null ? null : authentication.getPrincipal();
 
         if (!(principal instanceof AccountPrincipal accountPrincipal)) {
