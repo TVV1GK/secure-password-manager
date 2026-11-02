@@ -1,0 +1,24 @@
+\chapter{Továbbfejlesztési lehetőségek}
+\label{ch:future}
+
+Az elkészült rendszer a jelszókezelés alapvető funkcióit biztonságosan megvalósítja, ugyanakkor több irányban is továbbfejleszthető:
+
+\begin{itemize}
+	\item \textbf{Fiókkezelés:} jelenleg nem lehetséges a mesterjelszó megváltoztatása és a fiók törlése. A jelszócseréhez a széf összes elemét új kulccsal kellene újratitkosítani, és a szerveren az SRP igazolót is le kellene cserélni.
+	\item \textbf{További elemtípusok:} a bejelentkezési adatok mellett bankkártyákat, jegyzeteket és személyes adatokat is tárolhatna egy elem.
+	\item \textbf{Automatikus kitöltés:} az Android Autofill keretrendszerére~\cite{android-autofill} épülő szolgáltatással az alkalmazás más alkalmazások és a böngésző bejelentkezési mezőit is kitölthetné a széf elemei alapján.
+	\item \textbf{Széf exportálása / importálása:} lehetővé tenni a széf titkosított exportálását és importálását más jelszókezelőkből.
+	\item \textbf{Kiszivárgott jelszavak ellenőrzése:} az alkalmazás figyelmeztethetné a felhasználót a gyenge, többször használt vagy ismert adatszivárgásban érintett jelszavakra.
+	\item \textbf{További kliensek:} weboldal, iOS alkalmazás, vagy böngészőbővítmény létrehozása.
+\end{itemize}
+
+\chapter{Összegzés}
+\label{ch:sum}
+
+Szakdolgozatomban egy biztonságközpontú jelszókezelő rendszert valósítottam meg, amely egy Spring Boot alapú szerveroldalból és egy Kotlin nyelvű, natív Android alkalmazásból áll.
+
+A rendszer központi célja az volt, hogy a felhasználó adataihoz még a szerver üzemeltetője se férhessen hozzá. Ezt E2EE-nel értem el: a széf kulcsa az Argon2id függvénnyel, kizárólag az eszközön állítható elő a mesterjelszóból, a szerver pedig csak titkosított adatokat tárol. A bejelentkezés az SRP-6a protokollal történik, így a mesterjelszó a hitelesítés során sem hagyja el az eszközt. A fiók védelmét hitelesítő alkalmazással, e-maillel vagy helyreállító kódokkal használható 2FA, valamint a próbálkozások korlátozása erősíti.
+
+Az Android alkalmazás biztonságossága nem megy a felhasználói élmény (UX) rovására.\nomenclature{UX}{felhasználói élmény (\emph{User Experience})} A széf biometrikusan is feloldható, inaktivitás esetén automatikusan zárolódik, a helyben tárolt adatokat pedig az Android Keystore védi. A felhasználó kereshet, rendezhet és szerkeszthet a széf elemei között, erős jelszavakat generálhat és TOTP kódokat állíthat elő. Az eseménynaplóra épülő szinkronizációnak köszönhetően a széf több eszközről is elérhető, internetkapcsolat nélkül is használható, és a módosítások a kapcsolat helyreállásakor automatikusan feltöltődnek.
+
+A fejlesztés során elmélyítettem ismereteimet a kriptográfiai protokollok gyakorlati alkalmazásában, a Jetpack Compose, az Android és a Spring különböző keretrendszereinek használatában. Az elkészült rendszer a témabejelentőben vállalt funkciók jelentős részét megvalósítja.
