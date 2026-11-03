@@ -7,6 +7,9 @@ import hu.urvdvy.secure_password_manager.services.twofactor.TwoFactorVerificatio
 
 public interface RecoveryCodeService {
 
+    public static final int RECOVERY_CODE_COUNT = 10;
+    public static final int RECOVERY_CODE_LENGTH = 8;
+
     List<String> regenerate(Account account);
 
     TwoFactorVerificationResult redeem(Account account, String code);

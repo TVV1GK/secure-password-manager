@@ -26,6 +26,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -51,6 +52,7 @@ import hu.urvdvy.secure_password_manager.entities.Account;
 import hu.urvdvy.secure_password_manager.repositories.AccountRepository;
 import hu.urvdvy.secure_password_manager.services.emailverification.EmailVerificationService;
 import hu.urvdvy.secure_password_manager.services.mail.MailerService;
+import hu.urvdvy.secure_password_manager.services.twofactor.recoverycode.RecoveryCodeService;
 import hu.urvdvy.secure_password_manager.services.twofactor.totp.Rfc4648Base32;
 import hu.urvdvy.secure_password_manager.services.twofactor.totp.TotpSecretProtectorService;
 import jakarta.mail.BodyPart;
@@ -65,6 +67,7 @@ import tools.jackson.databind.ObjectMapper;
 @AutoConfigureMockMvc
 @ActiveProfiles(ProfileValidator.PROFILE_TEST)
 @TestPropertySource("classpath:application-test.properties")
+@Import(EmailVerificationTokenIssuer.class)
 public abstract class ApiTestBase {
 
     private static final String SECRET_KEY_PASSPHRASE = "a-very-strong-PASSPHRASE-for-testing";
@@ -108,6 +111,9 @@ public abstract class ApiTestBase {
 
     @Autowired
     private SessionRepository<? extends org.springframework.session.Session> sessionRepository;
+
+    @Autowired
+    protected RecoveryCodeService recoveryCodeService;
 
     @DynamicPropertySource
     public static void secretKey(DynamicPropertyRegistry registry) throws Exception {
@@ -158,6 +164,9 @@ public abstract class ApiTestBase {
                 .build());
     }
 
+    protected Account reload(Account account) {
+        return accountRepository.findById(account.getId()).orElseThrow();
+    }
 
     // --- Session ---
 
@@ -221,6 +230,15 @@ public abstract class ApiTestBase {
         account.setEncryptedTotpSecret(totpSecretProtector.protect(account, secret));
         accountRepository.save(account);
         return secret;
+    }
+
+    protected void enableEmailTwoFactor(Account account) {
+        account.setEmailTwoFactorEnabled(true);
+        accountRepository.save(account);
+    }
+
+    protected List<String> issueRecoveryCodes(Account account) {
+        return recoveryCodeService.regenerate(account);
     }
 
     // --- Mailing ---

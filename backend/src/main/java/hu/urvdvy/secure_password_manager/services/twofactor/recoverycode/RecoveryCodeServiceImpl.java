@@ -23,8 +23,6 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class RecoveryCodeServiceImpl implements RecoveryCodeService {
 
-    public static final int RECOVERY_CODE_COUNT = 10;
-    public static final int RECOVERY_CODE_LENGTH = 8;
     private static final String RECOVERY_CODE_CHARSET = "ABCDEFGHJKLMNPQRSTUVWXYZ0123456789";
 
     private final TwoFactorRecoveryCodeRepository twoFactorRecoveryCodeRepository;
