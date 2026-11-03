@@ -24,6 +24,7 @@ import hu.urvdvy.secure_password_manager.dtos.emailverification.EmailVerificatio
 import hu.urvdvy.secure_password_manager.dtos.exception.ApiExceptionResponse;
 import hu.urvdvy.secure_password_manager.dtos.exception.ValidationExceptionResponse;
 import hu.urvdvy.secure_password_manager.services.emailverification.EmailVerificationPurpose;
+import hu.urvdvy.secure_password_manager.services.emailverification.EmailVerificationService;
 import hu.urvdvy.secure_password_manager.testsupport.ApiClient;
 import hu.urvdvy.secure_password_manager.testsupport.ApiTestBase;
 import hu.urvdvy.secure_password_manager.testsupport.EmailVerificationTokenIssuer;
@@ -31,8 +32,8 @@ import jakarta.mail.internet.MimeMessage;
 
 public class EmailVerificationControllerTest extends ApiTestBase {
 
-    private static final String CODE = "123456";
-    private static final String WRONG_CODE = "654321";
+    private static final String CODE = "1".repeat(EmailVerificationService.CODE_LENGTH);
+    private static final String WRONG_CODE = "2".repeat(EmailVerificationService.CODE_LENGTH);
 
     @Autowired
     private EmailVerificationTokenIssuer tokenIssuer;
@@ -274,8 +275,11 @@ public class EmailVerificationControllerTest extends ApiTestBase {
         public void validatesTheCode() throws Exception {
             ApiClient client = clientWithSession();
             String token = issueTokenWithCode(client, EMAIL, CODE);
+            StringBuilder sb = new StringBuilder(CODE);
+            sb.setCharAt(0, 'a');
+            String wrongCode = sb.toString();
 
-            client.post(verifyUrl(token), codeRequest("12ab56"))
+            client.post(verifyUrl(token), codeRequest(wrongCode))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$." + ValidationExceptionResponse.Fields.errors + "."
                             + EmailVerificationCodeRequest.Fields.code, notNullValue()));
