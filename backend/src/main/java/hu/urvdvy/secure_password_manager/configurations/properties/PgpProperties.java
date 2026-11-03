@@ -1,6 +1,7 @@
 package hu.urvdvy.secure_password_manager.configurations.properties;
 
 import static org.apache.commons.lang3.StringUtils.trimToNull;
+
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 @ConfigurationProperties(prefix = "spm.pgp")

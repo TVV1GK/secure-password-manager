@@ -1,5 +1,7 @@
 package hu.urvdvy.secure_password_manager.services.twofactor;
 
+import static org.apache.commons.lang3.StringUtils.trimToNull;
+
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -7,7 +9,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
-import static org.apache.commons.lang3.StringUtils.trimToNull;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 

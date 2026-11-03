@@ -1,11 +1,12 @@
 package hu.urvdvy.secure_password_manager.services.emailverification;
 
+import static org.apache.commons.lang3.StringUtils.isBlank;
+
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
-import static org.apache.commons.lang3.StringUtils.isBlank;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;

@@ -1,7 +1,9 @@
 package hu.urvdvy.secure_password_manager.services.twofactor.totp;
 
-import java.net.URLEncoder;
 import static java.nio.charset.StandardCharsets.UTF_8;
+import static org.apache.commons.lang3.StringUtils.trimToNull;
+
+import java.net.URLEncoder;
 import java.security.InvalidKeyException;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
@@ -12,7 +14,6 @@ import java.util.Objects;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 
-import static org.apache.commons.lang3.StringUtils.trimToNull;
 import org.springframework.stereotype.Service;
 
 import com.eatthepath.otp.TimeBasedOneTimePasswordGenerator;

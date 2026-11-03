@@ -1,5 +1,7 @@
 package hu.urvdvy.secure_password_manager.services.twofactor.recoverycode;
 
+import static org.apache.commons.lang3.StringUtils.trimToNull;
+
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -7,7 +9,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-import static org.apache.commons.lang3.StringUtils.trimToNull;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

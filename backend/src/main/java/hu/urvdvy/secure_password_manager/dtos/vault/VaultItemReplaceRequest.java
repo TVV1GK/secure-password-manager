@@ -1,8 +1,8 @@
 package hu.urvdvy.secure_password_manager.dtos.vault;
 
-import java.util.UUID;
-
 import static org.apache.commons.lang3.StringUtils.trimToNull;
+
+import java.util.UUID;
 
 import hu.urvdvy.secure_password_manager.validators.annotations.MaxBytes;
 import jakarta.validation.constraints.NotNull;

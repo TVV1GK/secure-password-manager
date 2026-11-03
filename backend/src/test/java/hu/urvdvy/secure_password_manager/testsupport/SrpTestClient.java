@@ -2,7 +2,6 @@ package hu.urvdvy.secure_password_manager.testsupport;
 
 import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
-
 import java.security.SecureRandom;
 import java.util.function.Predicate;
 
