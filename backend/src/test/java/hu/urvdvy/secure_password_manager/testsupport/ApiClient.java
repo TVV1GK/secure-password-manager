@@ -31,16 +31,19 @@ public class ApiClient {
         }
 
         ResultActions result = mockMvc.perform(request);
+        storeCookies(result.andReturn().getResponse().getCookies());
 
-        for (Cookie cookie : result.andReturn().getResponse().getCookies()) {
+        return result;
+    }
+
+    public void storeCookies(Cookie... responseCookies) {
+        for (Cookie cookie : responseCookies) {
             if (cookie.getMaxAge() == 0) {
                 cookies.remove(cookie.getName());
             } else {
                 cookies.put(cookie.getName(), cookie);
             }
         }
-
-        return result;
     }
 
     public ResultActions get(String url, Object... uriVariables) throws Exception {

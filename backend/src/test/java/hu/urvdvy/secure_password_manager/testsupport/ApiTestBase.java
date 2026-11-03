@@ -6,10 +6,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.List;
-import java.util.Map;
+import java.util.Base64;
 import java.util.Properties;
 import java.util.UUID;
 import java.util.regex.Matcher;
@@ -28,6 +30,11 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextImpl;
+import org.springframework.security.web.authentication.preauth.PreAuthenticatedAuthenticationToken;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.session.SessionRepository;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -35,15 +42,12 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.ResultActions;
-
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import hu.urvdvy.secure_password_manager.configurations.ProfileValidator;
-import hu.urvdvy.secure_password_manager.dtos.login.LoginCompleteRequest;
-import hu.urvdvy.secure_password_manager.dtos.login.LoginCompleteResponse;
-import hu.urvdvy.secure_password_manager.dtos.login.LoginInitRequest;
-import hu.urvdvy.secure_password_manager.dtos.login.LoginInitResponse;
+import hu.urvdvy.secure_password_manager.configurations.properties.LoginProperties;
+import hu.urvdvy.secure_password_manager.configurations.security.AccountPrincipal;
+import hu.urvdvy.secure_password_manager.configurations.security.PendingTwoFactorAuthenticationToken;
 import hu.urvdvy.secure_password_manager.entities.Account;
 import hu.urvdvy.secure_password_manager.repositories.AccountRepository;
 import hu.urvdvy.secure_password_manager.services.emailverification.EmailVerificationService;
@@ -55,7 +59,7 @@ import jakarta.mail.Multipart;
 import jakarta.mail.Part;
 import jakarta.mail.Session;
 import jakarta.mail.internet.MimeMessage;
-import tools.jackson.databind.JsonNode;
+import jakarta.servlet.http.Cookie;
 import tools.jackson.databind.ObjectMapper;
 
 @SpringBootTest
@@ -71,6 +75,8 @@ public abstract class ApiTestBase {
 
     private static final Pattern EMAIL_VERIFICATION_CODE_IN_EMAIL_PATTERN = Pattern
             .compile("(?m)^\\s*(\\d{" + EmailVerificationService.CODE_LENGTH + "})\\s*$");
+
+    private static final String SESSION_COOKIE_NAME = "SESSION";
 
     private static Path secretKeyFile;
 
@@ -94,6 +100,15 @@ public abstract class ApiTestBase {
 
     @Autowired
     protected TotpSecretProtectorService totpSecretProtector;
+
+    @Autowired
+    protected TransactionTemplate transactionTemplate;
+
+    @Autowired
+    protected LoginProperties loginProperties;
+
+    @Autowired
+    private SessionRepository<? extends org.springframework.session.Session> sessionRepository;
 
     @DynamicPropertySource
     public static void secretKey(DynamicPropertyRegistry registry) throws Exception {
@@ -144,43 +159,45 @@ public abstract class ApiTestBase {
                 .build());
     }
 
-    protected ResultActions completeLogin(ApiClient client, String email, String password) throws Exception {
-        JsonNode init = client.json(client.post("/api/v1/auth/login/init", Map.of(LoginInitRequest.Fields.email, email))
-                .andExpect(status().isOk()));
 
-        SrpTestClient.Proof proof = SrpTestClient.respond(
-                email,
-                init.get(LoginInitResponse.Fields.salt).asString(),
-                password,
-                init.get(LoginInitResponse.Fields.serverPublicValue).asString());
+    // --- Session ---
 
-        return client.post("/api/v1/auth/login/complete", Map.of(
-                LoginCompleteRequest.Fields.clientPublicValue, proof.clientPublicValue(),
-                LoginCompleteRequest.Fields.clientEvidenceMessage, proof.clientEvidenceMessage()))
-                .andExpect(status().isOk())
-                .andExpect(result -> {
-                    JsonNode response = objectMapper.readTree(result.getResponse().getContentAsString());
-                    String serverEvidenceMessage = response
-                            .get(LoginCompleteResponse.Fields.serverEvidenceMessage)
-                            .asString();
-
-                    assertTrue(proof.verifyServer(serverEvidenceMessage),
-                            "Server evidence message verification failed.");
-                });
+    protected ApiClient login(String email) {
+        return clientWithSession(new PreAuthenticatedAuthenticationToken(principalOf(email), null, List.of()));
     }
 
-    protected ApiClient login(String email) throws Exception {
+    protected ApiClient loginPending(String email) {
+        return clientWithSession(new PendingTwoFactorAuthenticationToken(
+                principalOf(email), Instant.now().plus(loginProperties.timeout())));
+    }
+
+    private AccountPrincipal principalOf(String email) {
+        Account account = transactionTemplate.execute(_ -> accountRepository.findByEmail(email).orElseThrow());
+        return new AccountPrincipal(account.getId(), account.getEmail());
+    }
+
+    protected ApiClient clientWithSession(Authentication authentication) {
         ApiClient client = client();
-        completeLogin(client, email, PASSWORD);
+        attachNewSession(client, authentication);
         return client;
     }
 
-    protected ApiClient loginPending(String email) throws Exception {
-        ApiClient client = client();
-        JsonNode response = client.json(completeLogin(client, email, PASSWORD));
-        assertTrue(response.get(LoginCompleteResponse.Fields.twoFactorRequired).asBoolean(),
-                "The login was expected to wait on 2FA.");
-        return client;
+    private String attachNewSession(ApiClient client, Authentication authentication) {
+        String sessionId = saveSession(sessionRepository, authentication);
+        client.storeCookies(new Cookie(SESSION_COOKIE_NAME,
+                Base64.getEncoder().encodeToString(sessionId.getBytes(StandardCharsets.UTF_8))));
+        return sessionId;
+    }
+
+    private static <S extends org.springframework.session.Session> String saveSession(
+            SessionRepository<S> repository, Authentication authentication) {
+        S session = repository.createSession();
+        if (authentication != null) {
+            session.setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
+                    new SecurityContextImpl(authentication));
+        }
+        repository.save(session);
+        return session.getId();
     }
 
     // --- Two-factor authentication ---
