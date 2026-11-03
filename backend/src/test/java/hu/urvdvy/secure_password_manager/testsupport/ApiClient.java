@@ -36,6 +36,10 @@ public class ApiClient {
         return result;
     }
 
+    public Cookie[] getCookies() {
+        return cookies.values().toArray(Cookie[]::new);
+    }
+
     public void storeCookies(Cookie... responseCookies) {
         for (Cookie cookie : responseCookies) {
             if (cookie.getMaxAge() == 0) {

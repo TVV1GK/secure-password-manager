@@ -175,10 +175,24 @@ public abstract class ApiTestBase {
         return new AccountPrincipal(account.getId(), account.getEmail());
     }
 
+    protected String sessionIdOf(ApiClient client) {
+        for (Cookie cookie : client.getCookies()) {
+            if (cookie.getName().equals(SESSION_COOKIE_NAME)) {
+                return new String(Base64.getDecoder().decode(cookie.getValue()),
+                        StandardCharsets.UTF_8);
+            }
+        }
+        throw new IllegalStateException("The client does not have a session cookie.");
+    }
+
     protected ApiClient clientWithSession(Authentication authentication) {
         ApiClient client = client();
         attachNewSession(client, authentication);
         return client;
+    }
+
+    protected ApiClient clientWithSession() {
+        return clientWithSession(null);
     }
 
     private String attachNewSession(ApiClient client, Authentication authentication) {

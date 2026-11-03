@@ -34,7 +34,6 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class EmailVerificationServiceImpl implements EmailVerificationService, Scheduling {
 
-    private static final int TOKEN_BYTES = 32;
     private static final String CODE_CHARSET = "0123456789";
     private static final String EMAIL_VERIFICATION_CODE_TEMPLATE_NAME = "email-verification-code";
 
