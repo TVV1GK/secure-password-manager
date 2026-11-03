@@ -35,6 +35,13 @@ public class EmailVerificationControllerTest extends ApiTestBase {
     private static final String CODE = "1".repeat(EmailVerificationService.CODE_LENGTH);
     private static final String WRONG_CODE = "2".repeat(EmailVerificationService.CODE_LENGTH);
 
+    private static final String ALREADY_VERIFIED = "The email address has already been verified.";
+    private static final String TOKEN_INVALID_OR_EXPIRED = "The email verification token is invalid or expired.";
+    private static final String DIFFERENT_SESSION = "The email verification token was issued for a different session.";
+    private static final String SENDING_FAILED = "Failed to send verification code email.";
+    private static final String SERVICE_UNAVAILABLE = "The email verification service is unavailable.";
+    private static final String CODE_INVALID_OR_EXPIRED = "The email verification code is invalid or expired.";
+
     @Autowired
     private EmailVerificationTokenIssuer tokenIssuer;
 
@@ -129,8 +136,7 @@ public class EmailVerificationControllerTest extends ApiTestBase {
 
             client.post(requestCodeUrl(token))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$." + ApiExceptionResponse.Fields.error)
-                            .value("The email address has already been verified."));
+                    .andExpect(jsonPath("$." + ApiExceptionResponse.Fields.error).value(ALREADY_VERIFIED));
 
             assertNoMailSent();
         }
@@ -139,8 +145,7 @@ public class EmailVerificationControllerTest extends ApiTestBase {
         public void rejectsAnUnknownToken() throws Exception {
             client().post(requestCodeUrl("unknown-token"))
                     .andExpect(status().isForbidden())
-                    .andExpect(jsonPath("$." + ApiExceptionResponse.Fields.error)
-                            .value("The email verification token is invalid or expired."));
+                    .andExpect(jsonPath("$." + ApiExceptionResponse.Fields.error).value(TOKEN_INVALID_OR_EXPIRED));
         }
 
         @Test
@@ -149,8 +154,7 @@ public class EmailVerificationControllerTest extends ApiTestBase {
 
             client().post(requestCodeUrl(token))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$." + ApiExceptionResponse.Fields.error).value(
-                            "The email verification token was issued for a different session."));
+                    .andExpect(jsonPath("$." + ApiExceptionResponse.Fields.error).value(DIFFERENT_SESSION));
 
             assertNoMailSent();
         }
@@ -163,8 +167,7 @@ public class EmailVerificationControllerTest extends ApiTestBase {
 
             client.post(requestCodeUrl(token))
                     .andExpect(status().isInternalServerError())
-                    .andExpect(jsonPath("$." + ApiExceptionResponse.Fields.error)
-                            .value("Failed to send verification code email."));
+                    .andExpect(jsonPath("$." + ApiExceptionResponse.Fields.error).value(SENDING_FAILED));
         }
 
         @Test
@@ -175,8 +178,7 @@ public class EmailVerificationControllerTest extends ApiTestBase {
 
             client.post(requestCodeUrl(token))
                     .andExpect(status().isServiceUnavailable())
-                    .andExpect(jsonPath("$." + ApiExceptionResponse.Fields.error)
-                            .value("The email verification service is unavailable."));
+                    .andExpect(jsonPath("$." + ApiExceptionResponse.Fields.error).value(SERVICE_UNAVAILABLE));
         }
     }
 
@@ -193,8 +195,7 @@ public class EmailVerificationControllerTest extends ApiTestBase {
             assertTrue(tokenIssuer.isVerified(token));
             client.post(verifyUrl(token), codeRequest(CODE))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$." + ApiExceptionResponse.Fields.error)
-                            .value("The email address has already been verified."));
+                    .andExpect(jsonPath("$." + ApiExceptionResponse.Fields.error).value(ALREADY_VERIFIED));
         }
 
         @Test
@@ -224,8 +225,7 @@ public class EmailVerificationControllerTest extends ApiTestBase {
 
             client.post(verifyUrl(token), codeRequest(WRONG_CODE))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$." + ApiExceptionResponse.Fields.error)
-                            .value("The email verification code is invalid or expired."));
+                    .andExpect(jsonPath("$." + ApiExceptionResponse.Fields.error).value(CODE_INVALID_OR_EXPIRED));
 
             assertFalse(tokenIssuer.isVerified(token));
         }
@@ -254,8 +254,7 @@ public class EmailVerificationControllerTest extends ApiTestBase {
 
             client().post(verifyUrl(token), codeRequest(CODE))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$." + ApiExceptionResponse.Fields.error).value(
-                            "The email verification token was issued for a different session."));
+                    .andExpect(jsonPath("$." + ApiExceptionResponse.Fields.error).value(DIFFERENT_SESSION));
 
             assertFalse(tokenIssuer.isVerified(token));
         }
@@ -267,8 +266,7 @@ public class EmailVerificationControllerTest extends ApiTestBase {
 
             client.post(verifyUrl(token), codeRequest(CODE))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$." + ApiExceptionResponse.Fields.error)
-                            .value("The email address has already been verified."));
+                    .andExpect(jsonPath("$." + ApiExceptionResponse.Fields.error).value(ALREADY_VERIFIED));
         }
 
         @Test

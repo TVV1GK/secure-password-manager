@@ -52,6 +52,13 @@ public class RegistrationControllerTest extends ApiTestBase {
 
     private static final String OTHER_EMAIL = "other" + EMAIL;
 
+    private static final String UNEXPECTED_ERROR = "An unexpected error occurred.";
+    private static final String NOT_VERIFIED = "The email address has not been verified yet.";
+    private static final String DIFFERENT_EMAIL = "The email verification token was issued for a different email address.";
+    private static final String DIFFERENT_SESSION = "The email verification token was issued for a different session.";
+    private static final String DIFFERENT_PURPOSE = "The email verification token was issued for a different purpose.";
+    private static final String ALREADY_REGISTERED = "Email is already registered.";
+
     @Autowired
     private EmailVerificationTokenIssuer tokenIssuer;
 
@@ -120,8 +127,7 @@ public class RegistrationControllerTest extends ApiTestBase {
 
             client().get(MODULUS_URL)
                     .andExpect(status().isInternalServerError())
-                    .andExpect(jsonPath("$." + ApiExceptionResponse.Fields.error)
-                            .value("An unexpected error occurred."));
+                    .andExpect(jsonPath("$." + ApiExceptionResponse.Fields.error).value(UNEXPECTED_ERROR));
         }
     }
 
@@ -198,8 +204,7 @@ public class RegistrationControllerTest extends ApiTestBase {
 
             client.postWithToken(REGISTER_URL, token, registrationOf(EMAIL))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$." + ApiExceptionResponse.Fields.error)
-                            .value("The email address has not been verified yet."));
+                    .andExpect(jsonPath("$." + ApiExceptionResponse.Fields.error).value(NOT_VERIFIED));
 
             assertFalse(accountRepository.existsByEmail(EMAIL));
         }
@@ -211,8 +216,7 @@ public class RegistrationControllerTest extends ApiTestBase {
 
             client.postWithToken(REGISTER_URL, token, registrationOf(OTHER_EMAIL))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$." + ApiExceptionResponse.Fields.error)
-                            .value("The email verification token was issued for a different email address."));
+                    .andExpect(jsonPath("$." + ApiExceptionResponse.Fields.error).value(DIFFERENT_EMAIL));
         }
 
         @Test
@@ -221,8 +225,7 @@ public class RegistrationControllerTest extends ApiTestBase {
 
             clientWithSession().postWithToken(REGISTER_URL, token, registrationOf(EMAIL))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$." + ApiExceptionResponse.Fields.error)
-                            .value("The email verification token was issued for a different session."));
+                    .andExpect(jsonPath("$." + ApiExceptionResponse.Fields.error).value(DIFFERENT_SESSION));
         }
 
         @Test
@@ -232,8 +235,7 @@ public class RegistrationControllerTest extends ApiTestBase {
 
             client.postWithToken(REGISTER_URL, token, registrationOf(EMAIL))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$." + ApiExceptionResponse.Fields.error)
-                            .value("The email verification token was issued for a different purpose."));
+                    .andExpect(jsonPath("$." + ApiExceptionResponse.Fields.error).value(DIFFERENT_PURPOSE));
 
             assertFalse(accountRepository.existsByEmail(EMAIL));
         }
@@ -251,8 +253,7 @@ public class RegistrationControllerTest extends ApiTestBase {
 
             client().post(REGISTER_URL, registrationOf(EMAIL))
                     .andExpect(status().isConflict())
-                    .andExpect(jsonPath("$." + ApiExceptionResponse.Fields.error)
-                            .value("Email is already registered."));
+                    .andExpect(jsonPath("$." + ApiExceptionResponse.Fields.error).value(ALREADY_REGISTERED));
         }
 
         @Test

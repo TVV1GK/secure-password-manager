@@ -32,6 +32,13 @@ public class EmailTwoFactorControllerTest extends ApiTestBase {
     private static final String BEGIN_URL = "/api/v1/auth/2fa/email/enrollment";
     private static final String CONFIRM_URL = "/api/v1/auth/2fa/email/enrollment/confirm";
 
+    private static final String ALREADY_ENABLED = "The email two-factor authentication is already enabled for this account.";
+    private static final String SERVICE_UNAVAILABLE = "The email verification service is unavailable.";
+    private static final String TOKEN_MISSING = "The email verification token is missing.";
+    private static final String NOT_VERIFIED = "The email address has not been verified yet.";
+    private static final String DIFFERENT_PURPOSE = "The email verification token was issued for a different purpose.";
+    private static final String DIFFERENT_SESSION = "The email verification token was issued for a different session.";
+
     @Autowired
     private EmailVerificationTokenIssuer tokenIssuer;
 
@@ -79,8 +86,7 @@ public class EmailTwoFactorControllerTest extends ApiTestBase {
 
             client.post(BEGIN_URL)
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$." + ApiExceptionResponse.Fields.error).value(
-                            "The email two-factor authentication is already enabled for this account."));
+                    .andExpect(jsonPath("$." + ApiExceptionResponse.Fields.error).value(ALREADY_ENABLED));
 
             assertTrue(tokensOf(client).isEmpty());
         }
@@ -93,8 +99,7 @@ public class EmailTwoFactorControllerTest extends ApiTestBase {
 
             client.post(BEGIN_URL)
                     .andExpect(status().isServiceUnavailable())
-                    .andExpect(jsonPath("$." + ApiExceptionResponse.Fields.error)
-                            .value("The email verification service is unavailable."));
+                    .andExpect(jsonPath("$." + ApiExceptionResponse.Fields.error).value(SERVICE_UNAVAILABLE));
 
             assertTrue(tokensOf(client).isEmpty());
         }
@@ -155,8 +160,7 @@ public class EmailTwoFactorControllerTest extends ApiTestBase {
 
             client.post(CONFIRM_URL)
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$." + ApiExceptionResponse.Fields.error)
-                            .value("The email verification token is missing."));
+                    .andExpect(jsonPath("$." + ApiExceptionResponse.Fields.error).value(TOKEN_MISSING));
 
             assertFalse(reload(account).isEmailTwoFactorEnabled());
         }
@@ -169,8 +173,7 @@ public class EmailTwoFactorControllerTest extends ApiTestBase {
 
             client.postWithToken(CONFIRM_URL, token, Map.of())
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$." + ApiExceptionResponse.Fields.error)
-                            .value("The email address has not been verified yet."));
+                    .andExpect(jsonPath("$." + ApiExceptionResponse.Fields.error).value(NOT_VERIFIED));
 
             assertFalse(reload(account).isEmailTwoFactorEnabled());
         }
@@ -183,8 +186,7 @@ public class EmailTwoFactorControllerTest extends ApiTestBase {
 
             client.postWithToken(CONFIRM_URL, token, Map.of())
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$." + ApiExceptionResponse.Fields.error)
-                            .value("The email verification token was issued for a different purpose."));
+                    .andExpect(jsonPath("$." + ApiExceptionResponse.Fields.error).value(DIFFERENT_PURPOSE));
 
             assertFalse(reload(account).isEmailTwoFactorEnabled());
         }
@@ -196,8 +198,7 @@ public class EmailTwoFactorControllerTest extends ApiTestBase {
 
             login(EMAIL).postWithToken(CONFIRM_URL, token, Map.of())
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$." + ApiExceptionResponse.Fields.error)
-                            .value("The email verification token was issued for a different session."));
+                    .andExpect(jsonPath("$." + ApiExceptionResponse.Fields.error).value(DIFFERENT_SESSION));
 
             assertFalse(reload(account).isEmailTwoFactorEnabled());
         }
@@ -218,8 +219,7 @@ public class EmailTwoFactorControllerTest extends ApiTestBase {
 
             client.postWithToken(CONFIRM_URL, token, Map.of())
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$." + ApiExceptionResponse.Fields.error).value(
-                            "The email two-factor authentication is already enabled for this account."));
+                    .andExpect(jsonPath("$." + ApiExceptionResponse.Fields.error).value(ALREADY_ENABLED));
 
             assertEquals(1, tokensOf(client).size(), "The token must not be consumed.");
         }
