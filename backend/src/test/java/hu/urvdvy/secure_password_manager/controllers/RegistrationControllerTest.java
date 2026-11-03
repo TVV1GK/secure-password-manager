@@ -164,6 +164,7 @@ public class RegistrationControllerTest extends ApiTestBase {
             EmailVerificationToken savedToken = tokens.get(0);
             assertEquals(tokenIssuer.hashOf(token), savedToken.getTokenHash());
             assertEquals(EMAIL, savedToken.getEmail());
+            assertEquals(EmailVerificationPurpose.REGISTRATION, savedToken.getPurpose());
             assertFalse(savedToken.isVerified());
 
             assertFalse(accountRepository.existsByEmail(EMAIL));
