@@ -41,6 +41,8 @@ public class RegistrationControllerTest extends ApiTestBase {
     private static final String MODULUS_URL = "/api/v1/auth/register/modulus";
     private static final String REGISTER_URL = "/api/v1/auth/register";
 
+    private static final String OTHER_EMAIL = "other" + EMAIL;
+
     private static Map<String, String> registrationOf(String email) {
         SrpTestClient.Credentials credentials = SrpTestClient.generateCredentials(email, PASSWORD);
         return Map.of(
@@ -179,7 +181,7 @@ public class RegistrationControllerTest extends ApiTestBase {
             String token = requestVerificationToken(client, EMAIL);
             verifyToken(client, token, EMAIL);
 
-            client.postWithToken(REGISTER_URL, token, registrationOf("other" + EMAIL))
+            client.postWithToken(REGISTER_URL, token, registrationOf(OTHER_EMAIL))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$." + ApiExceptionResponse.Fields.error)
                             .value("The email verification token was issued for a different email address."));
@@ -257,9 +259,9 @@ public class RegistrationControllerTest extends ApiTestBase {
             createAccount(EMAIL);
             ApiClient client = login(EMAIL);
 
-            client.post(REGISTER_URL, registrationOf("other" + EMAIL)).andExpect(status().isForbidden());
+            client.post(REGISTER_URL, registrationOf(OTHER_EMAIL)).andExpect(status().isForbidden());
 
-            assertFalse(accountRepository.existsByEmail("other" + EMAIL));
+            assertFalse(accountRepository.existsByEmail(OTHER_EMAIL));
         }
     }
 }
