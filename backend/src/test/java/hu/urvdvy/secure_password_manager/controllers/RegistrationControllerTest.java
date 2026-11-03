@@ -5,6 +5,8 @@ import static org.hamcrest.Matchers.notNullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -18,6 +20,7 @@ import java.util.Map;
 
 import org.bouncycastle.crypto.params.SRP6GroupParameters;
 import org.bouncycastle.openpgp.PGPCompressedData;
+import org.bouncycastle.openpgp.PGPException;
 import org.bouncycastle.openpgp.PGPLiteralData;
 import org.bouncycastle.openpgp.PGPUtil;
 import org.bouncycastle.openpgp.jcajce.JcaPGPObjectFactory;
@@ -26,6 +29,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 import hu.urvdvy.secure_password_manager.configurations.properties.EmailVerificationProperties;
 import hu.urvdvy.secure_password_manager.configurations.security.SrpConfig;
@@ -38,6 +42,7 @@ import hu.urvdvy.secure_password_manager.helpers.HexUtil;
 import hu.urvdvy.secure_password_manager.repositories.EmailVerificationTokenRepository;
 import hu.urvdvy.secure_password_manager.services.emailverification.EmailVerificationPurpose;
 import hu.urvdvy.secure_password_manager.services.emailverification.EmailVerificationService;
+import hu.urvdvy.secure_password_manager.services.pgp.PgpSignerService;
 import hu.urvdvy.secure_password_manager.services.secret.SecretGeneratorService;
 import hu.urvdvy.secure_password_manager.testsupport.ApiClient;
 import hu.urvdvy.secure_password_manager.testsupport.ApiTestBase;
@@ -59,6 +64,9 @@ public class RegistrationControllerTest extends ApiTestBase {
 
     @Autowired
     private EmailVerificationProperties emailVerificationProperties;
+
+    @MockitoSpyBean
+    private PgpSignerService pgpModulusSigner;
 
     private static Map<String, String> registrationOf(String email) {
         SrpTestClient.Credentials credentials = SrpTestClient.generateCredentials(email, PASSWORD);
@@ -118,6 +126,17 @@ public class RegistrationControllerTest extends ApiTestBase {
             assertEquals(SrpConfig.GROUP_HEX_LENGTH, modulus.get("groupHexLength").asInt());
             assertEquals(SrpConfig.SALT_HEX_LENGTH, modulus.get("saltHexLength").asInt());
             assertEquals(SrpConfig.EVIDENCE_HEX_LENGTH, modulus.get("evidenceHexLength").asInt());
+        }
+
+        @Test
+        public void failsToSignGroupParameters() throws Exception {
+            doThrow(new PGPException("Failed to sign group parameters.")).when(pgpModulusSigner)
+                    .signAndArmor(any(String.class), any(String.class));
+
+            client().get(MODULUS_URL)
+                    .andExpect(status().isInternalServerError())
+                    .andExpect(jsonPath("$." + ApiExceptionResponse.Fields.error)
+                            .value("An unexpected error occurred."));
         }
     }
 
