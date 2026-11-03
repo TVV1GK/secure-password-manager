@@ -14,7 +14,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
@@ -31,7 +30,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
-import hu.urvdvy.secure_password_manager.configurations.properties.EmailVerificationProperties;
 import hu.urvdvy.secure_password_manager.configurations.security.SrpConfig;
 import hu.urvdvy.secure_password_manager.dtos.emailverification.EmailVerificationRequiredResponse;
 import hu.urvdvy.secure_password_manager.dtos.exception.ApiExceptionResponse;
@@ -39,13 +37,11 @@ import hu.urvdvy.secure_password_manager.dtos.exception.ValidationExceptionRespo
 import hu.urvdvy.secure_password_manager.dtos.registration.RegistrationRequest;
 import hu.urvdvy.secure_password_manager.entities.EmailVerificationToken;
 import hu.urvdvy.secure_password_manager.helpers.HexUtil;
-import hu.urvdvy.secure_password_manager.repositories.EmailVerificationTokenRepository;
 import hu.urvdvy.secure_password_manager.services.emailverification.EmailVerificationPurpose;
-import hu.urvdvy.secure_password_manager.services.emailverification.EmailVerificationService;
 import hu.urvdvy.secure_password_manager.services.pgp.PgpSignerService;
-import hu.urvdvy.secure_password_manager.services.secret.SecretGeneratorService;
 import hu.urvdvy.secure_password_manager.testsupport.ApiClient;
 import hu.urvdvy.secure_password_manager.testsupport.ApiTestBase;
+import hu.urvdvy.secure_password_manager.testsupport.EmailVerificationTokenIssuer;
 import hu.urvdvy.secure_password_manager.testsupport.SrpTestClient;
 import tools.jackson.databind.JsonNode;
 
@@ -57,13 +53,7 @@ public class RegistrationControllerTest extends ApiTestBase {
     private static final String OTHER_EMAIL = "other" + EMAIL;
 
     @Autowired
-    private EmailVerificationTokenRepository emailVerificationTokenRepository;
-
-    @Autowired
-    private SecretGeneratorService secretGeneratorService;
-
-    @Autowired
-    private EmailVerificationProperties emailVerificationProperties;
+    private EmailVerificationTokenIssuer tokenIssuer;
 
     @MockitoSpyBean
     private PgpSignerService pgpModulusSigner;
@@ -93,17 +83,12 @@ public class RegistrationControllerTest extends ApiTestBase {
         throw new AssertionError("The signed message does not contain literal data.");
     }
 
-    private String requestVerificationToken(ApiClient client, String email) throws Exception {
-        return client.json(client.post(REGISTER_URL, registrationOf(email))
-                .andExpect(status().isUnprocessableContent()))
-                .get(EmailVerificationRequiredResponse.Fields.verificationToken).asString();
+    private String issueToken(ApiClient client, String email, EmailVerificationPurpose purpose, boolean verified) {
+        return tokenIssuer.issueToken(sessionIdOf(client), email, purpose, verified);
     }
 
-    private void verifyToken(String token) {
-        int updated = jdbcTemplate.update(
-                "UPDATE email_verification_tokens SET is_verified = TRUE WHERE token_hash = ?",
-                secretGeneratorService.hash(token));
-        assertEquals(1, updated, "The token to verify is not in the database.");
+    private String issueToken(ApiClient client, String email) {
+        return issueToken(client, email, EmailVerificationPurpose.REGISTRATION, true);
     }
 
     @Nested
@@ -174,11 +159,10 @@ public class RegistrationControllerTest extends ApiTestBase {
                             notNullValue())))
                     .get(EmailVerificationRequiredResponse.Fields.verificationToken).asString();
 
-            List<EmailVerificationToken> tokens = emailVerificationTokenRepository
-                    .findAllBySessionId(sessionIdOf(client));
+            List<EmailVerificationToken> tokens = tokenIssuer.tokensOfSession(sessionIdOf(client));
             assertEquals(1, tokens.size(), "Exactly one token must be issued for the session.");
             EmailVerificationToken savedToken = tokens.get(0);
-            assertEquals(secretGeneratorService.hash(token), savedToken.getTokenHash());
+            assertEquals(tokenIssuer.hashOf(token), savedToken.getTokenHash());
             assertEquals(EMAIL, savedToken.getEmail());
             assertFalse(savedToken.isVerified());
 
@@ -189,9 +173,8 @@ public class RegistrationControllerTest extends ApiTestBase {
 
         @Test
         public void createsTheAccountWithAVerifiedEmailAddress() throws Exception {
-            ApiClient client = client();
-            String token = requestVerificationToken(client, EMAIL);
-            verifyToken(token);
+            ApiClient client = clientWithSession();
+            String token = issueToken(client, EMAIL);
 
             client.postWithToken(REGISTER_URL, token, registrationOf(EMAIL)).andExpect(status().isCreated());
 
@@ -200,9 +183,8 @@ public class RegistrationControllerTest extends ApiTestBase {
 
         @Test
         public void aVerificationTokenCanBeUsedOnlyOnce() throws Exception {
-            ApiClient client = client();
-            String token = requestVerificationToken(client, EMAIL);
-            verifyToken(token);
+            ApiClient client = clientWithSession();
+            String token = issueToken(client, EMAIL);
             client.postWithToken(REGISTER_URL, token, registrationOf(EMAIL)).andExpect(status().isCreated());
 
             client.postWithToken(REGISTER_URL, token, registrationOf(EMAIL)).andExpect(status().isForbidden());
@@ -210,8 +192,8 @@ public class RegistrationControllerTest extends ApiTestBase {
 
         @Test
         public void rejectsATokenWhoseEmailAddressIsNotVerifiedYet() throws Exception {
-            ApiClient client = client();
-            String token = requestVerificationToken(client, EMAIL);
+            ApiClient client = clientWithSession();
+            String token = issueToken(client, EMAIL, EmailVerificationPurpose.REGISTRATION, false);
 
             client.postWithToken(REGISTER_URL, token, registrationOf(EMAIL))
                     .andExpect(status().isBadRequest())
@@ -223,9 +205,8 @@ public class RegistrationControllerTest extends ApiTestBase {
 
         @Test
         public void rejectsATokenIssuedForADifferentEmailAddress() throws Exception {
-            ApiClient client = client();
-            String token = requestVerificationToken(client, EMAIL);
-            verifyToken(token);
+            ApiClient client = clientWithSession();
+            String token = issueToken(client, EMAIL);
 
             client.postWithToken(REGISTER_URL, token, registrationOf(OTHER_EMAIL))
                     .andExpect(status().isBadRequest())
@@ -235,9 +216,9 @@ public class RegistrationControllerTest extends ApiTestBase {
 
         @Test
         public void rejectsATokenIssuedForADifferentSession() throws Exception {
-            String token = requestVerificationToken(client(), EMAIL);
+            String token = issueToken(clientWithSession(), EMAIL);
 
-            client().postWithToken(REGISTER_URL, token, registrationOf(EMAIL))
+            clientWithSession().postWithToken(REGISTER_URL, token, registrationOf(EMAIL))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$." + ApiExceptionResponse.Fields.error)
                             .value("The email verification token was issued for a different session."));
@@ -246,15 +227,7 @@ public class RegistrationControllerTest extends ApiTestBase {
         @Test
         public void rejectsATokenIssuedForADifferentPurpose() throws Exception {
             ApiClient client = clientWithSession();
-            String token = secretGeneratorService.generateEncodedSecret(EmailVerificationService.TOKEN_BYTES);
-            emailVerificationTokenRepository.save(EmailVerificationToken.builder()
-                    .email(EMAIL)
-                    .purpose(EmailVerificationPurpose.TWO_FACTOR)
-                    .tokenHash(secretGeneratorService.hash(token))
-                    .sessionId(sessionIdOf(client))
-                    .isVerified(true)
-                    .expiresAt(Instant.now().plus(emailVerificationProperties.tokenTtl()))
-                    .build());
+            String token = issueToken(client, EMAIL, EmailVerificationPurpose.TWO_FACTOR, true);
 
             client.postWithToken(REGISTER_URL, token, registrationOf(EMAIL))
                     .andExpect(status().isBadRequest())
