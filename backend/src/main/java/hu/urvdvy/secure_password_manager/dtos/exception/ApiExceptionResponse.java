@@ -4,6 +4,9 @@ import java.time.Instant;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 
+import lombok.experimental.FieldNameConstants;
+
+@FieldNameConstants
 public record ApiExceptionResponse(
 
         Instant timestamp,

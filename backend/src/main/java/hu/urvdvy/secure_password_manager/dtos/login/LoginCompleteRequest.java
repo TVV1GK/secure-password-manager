@@ -5,7 +5,9 @@ import static org.apache.commons.lang3.StringUtils.trimToNull;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import lombok.experimental.FieldNameConstants;
 
+@FieldNameConstants
 public record LoginCompleteRequest(
 
         @NotNull(message = "{validation.clientPublicValue.required}")

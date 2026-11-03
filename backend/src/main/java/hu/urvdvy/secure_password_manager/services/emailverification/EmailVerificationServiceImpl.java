@@ -35,7 +35,6 @@ public class EmailVerificationServiceImpl implements EmailVerificationService, S
 
     private static final int TOKEN_BYTES = 32;
     private static final String CODE_CHARSET = "0123456789";
-    private static final int CODE_LENGTH = 6;
     private static final String EMAIL_VERIFICATION_CODE_TEMPLATE_NAME = "email-verification-code";
 
     private final EmailVerificationTokenRepository emailVerificationTokenRepository;

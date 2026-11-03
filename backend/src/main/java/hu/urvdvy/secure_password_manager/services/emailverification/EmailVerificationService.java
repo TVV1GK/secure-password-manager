@@ -8,6 +8,7 @@ import hu.urvdvy.secure_password_manager.services.emailverification.EmailVerific
 public interface EmailVerificationService {
 
     public static final String TOKEN_HEADER = "X-SPM-Email-Verification-Token";
+    public static final int CODE_LENGTH = 6;
 
     void require(String email, EmailVerificationPurpose purpose);
 

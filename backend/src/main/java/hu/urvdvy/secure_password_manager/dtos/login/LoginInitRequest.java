@@ -6,7 +6,9 @@ import static org.apache.commons.lang3.StringUtils.trimToNull;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import lombok.experimental.FieldNameConstants;
 
+@FieldNameConstants
 public record LoginInitRequest(
 
         @NotNull(message = "{validation.email.required}")

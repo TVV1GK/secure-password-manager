@@ -4,6 +4,9 @@ import java.time.Instant;
 import java.util.Map;
 import java.util.Set;
 
+import lombok.experimental.FieldNameConstants;
+
+@FieldNameConstants
 public record ValidationExceptionResponse(
 
         Instant timestamp,
