@@ -22,13 +22,17 @@ import hu.urvdvy.secure_password_manager.configurations.properties.TotpPropertie
 import hu.urvdvy.secure_password_manager.entities.Account;
 import hu.urvdvy.secure_password_manager.services.secret.SecretGeneratorService;
 import hu.urvdvy.secure_password_manager.services.twofactor.TwoFactorVerificationResult;
+import lombok.experimental.FieldNameConstants;
 
 @Service
+@FieldNameConstants(onlyExplicitlyIncluded = true)
 public class TotpCodeServiceImpl implements TotpCodeService {
 
+    @FieldNameConstants.Include
     private static final String HMAC_ALGORITHM = "HmacSHA1";
+
+    @FieldNameConstants.Include
     private static final String URI_ALGORITHM_NAME = "SHA1";
-    private static final int SECRET_BYTES = 20;
 
     private final TotpProperties totpProperties;
     private final SecretGeneratorService secretGeneratorService;

@@ -14,20 +14,24 @@ import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.List;
 import java.util.Properties;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+
+import javax.crypto.spec.SecretKeySpec;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.core.Authentication;
@@ -41,8 +45,11 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.support.TransactionTemplate;
+
+import com.eatthepath.otp.TimeBasedOneTimePasswordGenerator;
 
 import hu.urvdvy.secure_password_manager.configurations.ProfileValidator;
 import hu.urvdvy.secure_password_manager.configurations.properties.LoginProperties;
@@ -54,6 +61,8 @@ import hu.urvdvy.secure_password_manager.services.emailverification.EmailVerific
 import hu.urvdvy.secure_password_manager.services.mail.MailerService;
 import hu.urvdvy.secure_password_manager.services.twofactor.recoverycode.RecoveryCodeService;
 import hu.urvdvy.secure_password_manager.services.twofactor.totp.Rfc4648Base32;
+import hu.urvdvy.secure_password_manager.services.twofactor.totp.TotpCodeService;
+import hu.urvdvy.secure_password_manager.services.twofactor.totp.TotpCodeServiceImpl;
 import hu.urvdvy.secure_password_manager.services.twofactor.totp.TotpSecretProtectorService;
 import jakarta.mail.BodyPart;
 import jakarta.mail.Multipart;
@@ -79,6 +88,8 @@ public abstract class ApiTestBase {
             .compile("(?m)^\\s*(\\d{" + EmailVerificationService.CODE_LENGTH + "})\\s*$");
 
     private static final String SESSION_COOKIE_NAME = "SESSION";
+    private static final String TOTP_HMAC_ALGORITHM = (String) ReflectionTestUtils.getField(TotpCodeServiceImpl.class,
+            TotpCodeServiceImpl.Fields.HMAC_ALGORITHM);
 
     private static Path secretKeyFile;
 
@@ -222,6 +233,21 @@ public abstract class ApiTestBase {
         return session.getId();
     }
 
+    protected void setSessionAttribute(ApiClient client, String name, Object value) {
+        updateSession(sessionRepository, sessionIdOf(client), session -> session.setAttribute(name, value));
+    }
+
+    protected <T> T sessionAttributeOf(ApiClient client, String name) {
+        return sessionRepository.findById(sessionIdOf(client)).getAttribute(name);
+    }
+
+    private static <S extends org.springframework.session.Session> void updateSession(
+            SessionRepository<S> repository, String sessionId, Consumer<S> change) {
+        S session = repository.findById(sessionId);
+        change.accept(session);
+        repository.save(session);
+    }
+
     // --- Two-factor authentication ---
 
     protected String enableTotp(Account account) {
@@ -239,6 +265,17 @@ public abstract class ApiTestBase {
 
     protected List<String> issueRecoveryCodes(Account account) {
         return recoveryCodeService.regenerate(account);
+    }
+
+    protected static String totpCode(String secret, Instant at) throws Exception {
+        TimeBasedOneTimePasswordGenerator generator = new TimeBasedOneTimePasswordGenerator(
+                Duration.ofSeconds(TotpCodeService.TIME_STEP), TotpCodeService.DIGITS, TOTP_HMAC_ALGORITHM);
+        return generator.generateOneTimePasswordString(
+                new SecretKeySpec(Rfc4648Base32.decodeStrict(secret), TOTP_HMAC_ALGORITHM), at);
+    }
+
+    protected static String totpCode(String secret) throws Exception {
+        return totpCode(secret, Instant.now());
     }
 
     // --- Mailing ---

@@ -4,7 +4,9 @@ import static org.apache.commons.lang3.StringUtils.trimToNull;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import lombok.experimental.FieldNameConstants;
 
+@FieldNameConstants
 public record TotpConfirmRequest(
 
         @NotBlank(message = "{validation.twoFactor.code.required}")

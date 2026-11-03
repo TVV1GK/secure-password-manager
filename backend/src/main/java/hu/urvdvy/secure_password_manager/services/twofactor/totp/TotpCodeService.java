@@ -8,6 +8,7 @@ public interface TotpCodeService {
     public static final int TIME_STEP = 30;
     public static final int DIGITS = 6;
     public static final int WINDOW = 1;
+    public static final int SECRET_BYTES = 20;
 
     TotpEnrollment generateEnrollment(String email);
 
