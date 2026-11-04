@@ -37,6 +37,11 @@ public class RecoveryCodeTwoFactorMethod implements TwoFactorMethod {
     }
 
     @Override
+    public boolean canBeDisabled() {
+        return false;
+    }
+
+    @Override
     public void disable(Account account) {
         recoveryCodeService.deleteAll(account);
     }

@@ -32,6 +32,7 @@ import hu.urvdvy.secure_password_manager.services.secret.SecretGeneratorService;
 import hu.urvdvy.secure_password_manager.services.twofactor.attempt.TwoFactorAttemptService;
 import hu.urvdvy.secure_password_manager.services.twofactor.email.EmailTwoFactorMethod;
 import hu.urvdvy.secure_password_manager.services.twofactor.recoverycode.RecoveryCodeService;
+import hu.urvdvy.secure_password_manager.services.twofactor.recoverycode.RecoveryCodeTwoFactorMethod;
 import hu.urvdvy.secure_password_manager.services.twofactor.totp.TotpCodeService;
 import hu.urvdvy.secure_password_manager.services.twofactor.totp.TotpTwoFactorMethod;
 import hu.urvdvy.secure_password_manager.services.twofactor.totp.TotpUsedTimeStepService;
@@ -46,7 +47,7 @@ public class TwoFactorControllerTest extends ApiTestBase {
     private static final String LOGIN_REQUIRED = "Login is required.";
     private static final String NOTHING_ENABLED = "No two-factor authentication method is enabled for this account.";
     private static final String AUTHENTICATION_REQUIRED = "Two-factor authentication is required before this resource can be accessed.";
-    // private static final String EMAIL_NOT_ENABLED = "The email two-factor authentication is not enabled for this account.";
+    private static final String CANNOT_BE_DISABLED = "The provided two-factor authentication method cannot be disabled manually.";
     private static final String TOTP_NOT_ENABLED = "The time-based one-time password (TOTP) is not enabled for this account.";
 
     @Autowired
@@ -99,7 +100,8 @@ public class TwoFactorControllerTest extends ApiTestBase {
                     .andExpect(jsonPath("$." + TwoFactorSettingsResponse.Fields.email).value(false))
                     .andExpect(jsonPath("$." + TwoFactorSettingsResponse.Fields.recovery).value(false))
                     .andExpect(jsonPath("$." + TwoFactorSettingsResponse.Fields.recoveryCodesRemaining)
-                            .value(0));
+                            .value(0))
+                    .andExpect(jsonPath("$." + TwoFactorSettingsResponse.Fields.mailingEnabled).value(true));
         }
 
         @Test
@@ -120,17 +122,16 @@ public class TwoFactorControllerTest extends ApiTestBase {
         }
 
         @Test
-        public void reportsEmailAsDisabledWhileMailingIsDisabled() throws Exception {
+        public void reportsEmailAsEnabledButMailingAsDisabledWhileMailingIsDisabled() throws Exception {
             Account account = createAccount(EMAIL);
-            enableTotp(account);
             enableEmailTwoFactor(account);
             ApiClient client = login(EMAIL);
             disableMailing();
 
             client.get(TWO_FACTOR_URL)
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$." + TwoFactorSettingsResponse.Fields.totp).value(true))
-                    .andExpect(jsonPath("$." + TwoFactorSettingsResponse.Fields.email).value(false));
+                    .andExpect(jsonPath("$." + TwoFactorSettingsResponse.Fields.email).value(true))
+                    .andExpect(jsonPath("$." + TwoFactorSettingsResponse.Fields.mailingEnabled).value(false));
         }
 
         @Test
@@ -187,6 +188,21 @@ public class TwoFactorControllerTest extends ApiTestBase {
                     .andExpect(jsonPath("$." + ApiExceptionResponse.Fields.error).value(NOTHING_ENABLED));
 
             assertEquals(0, recoveryCodeService.countRemaining(account));
+        }
+
+        @Test
+        public void replacesTheRecoveryCodesWhileEnrolledForEmailButMailingIsDisabled() throws Exception {
+            Account account = createAccount(EMAIL);
+            ApiClient client = login(EMAIL);
+            enableEmailTwoFactor(account);
+            disableMailing();
+
+            client.patch(TWO_FACTOR_URL)
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$." + TwoFactorRecoveryCodesResponse.Fields.recoveryCodes,
+                            hasSize(RecoveryCodeService.RECOVERY_CODE_COUNT)));
+
+            assertEquals(RecoveryCodeService.RECOVERY_CODE_COUNT, recoveryCodeService.countRemaining(account));
         }
 
         @Test
@@ -249,12 +265,42 @@ public class TwoFactorControllerTest extends ApiTestBase {
         }
 
         @Test
+        public void rejectsDisablingTheRecoveryCodes() throws Exception {
+            Account account = createAccount(EMAIL);
+            enableTotp(account);
+            issueRecoveryCodes(account);
+
+            login(EMAIL).delete(TWO_FACTOR_URL, disableRequest(RecoveryCodeTwoFactorMethod.METHOD_NAME))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$." + ApiExceptionResponse.Fields.error).value(CANNOT_BE_DISABLED));
+
+            assertEquals(RecoveryCodeService.RECOVERY_CODE_COUNT, recoveryCodeService.countRemaining(account));
+            assertNotNull(reload(account).getEncryptedTotpSecret());
+        }
+
+        @Test
         public void rejectsAMethodThatIsNotEnabled() throws Exception {
             enableEmailTwoFactor(createAccount(EMAIL));
 
             login(EMAIL).delete(TWO_FACTOR_URL, disableRequest(TotpTwoFactorMethod.METHOD_NAME))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$." + ApiExceptionResponse.Fields.error).value(TOTP_NOT_ENABLED));
+        }
+
+        @Test
+        public void disablesEmailWhileMailingIsDisabled() throws Exception {
+            Account account = createAccount(EMAIL);
+            enableEmailTwoFactor(account);
+            issueRecoveryCodes(account);
+            ApiClient client = login(EMAIL);
+            disableMailing();
+
+            client.delete(TWO_FACTOR_URL, disableRequest(EmailTwoFactorMethod.METHOD_NAME))
+                    .andExpect(status().isNoContent());
+
+            Account reloaded = reload(account);
+            assertFalse(reloaded.isEmailTwoFactorEnabled());
+            assertEquals(0, recoveryCodeService.countRemaining(account));
         }
 
         @Test

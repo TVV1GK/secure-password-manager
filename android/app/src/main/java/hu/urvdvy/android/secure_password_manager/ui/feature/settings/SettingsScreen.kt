@@ -277,8 +277,9 @@ private fun SettingsScreenContent(
                     )
                     SwitchRow(
                         title = stringResource(R.string.two_factor_email),
+                        supporting = if (settings.mailingEnabled) null else stringResource(R.string.two_factor_email_unavailable),
                         checked = settings.email,
-                        enabled = !busy,
+                        enabled = !busy && (settings.mailingEnabled || settings.email),
                         onCheckedChange = onEmailToggle,
                     )
                     ListItem(
@@ -674,9 +675,10 @@ private fun PreviewSettingsScreen(
     twoFactor: TwoFactorState = TwoFactorState.Loaded(
         TwoFactorSettingsDto(
             totp = true,
-            email = false,
+            email = true,
+            mailingEnabled = true,
             recovery = true,
-            recoveryCodesRemaining = 8
+            recoveryCodesRemaining = 8,
         )
     ),
     busy: Boolean = false,
@@ -721,12 +723,57 @@ private fun SettingsTwoFactorUnavailablePreview() = PreviewSettingsScreen(
 @Preview(name = "All methods off", group = "Settings - Two-factor", showBackground = true)
 @Composable
 private fun SettingsTwoFactorAllMethodsOffPreview() = PreviewSettingsScreen(
-    twoFactor = TwoFactorState.Loaded(TwoFactorSettingsDto())
+    twoFactor = TwoFactorState.Loaded(
+        TwoFactorSettingsDto(
+            totp = false,
+            email = false,
+            mailingEnabled = true,
+            recovery = false,
+            recoveryCodesRemaining = 0,
+        )
+    )
 )
 
 @Preview(name = "On", group = "Settings - Two-factor", showBackground = true)
 @Composable
 private fun SettingsTwoFactorTwoFactorOnPreview() = PreviewSettingsScreen()
+
+@Preview(
+    name = "Mailing and email disabled",
+    group = "Settings - Two-factor",
+    showBackground = true
+)
+@Composable
+private fun SettingsTwoFactorMailingAndEmailDisabledPreview() = PreviewSettingsScreen(
+    twoFactor = TwoFactorState.Loaded(
+        TwoFactorSettingsDto(
+            totp = true,
+            email = false,
+            mailingEnabled = false,
+            recovery = true,
+            recoveryCodesRemaining = 8,
+        )
+    )
+)
+
+@Preview(
+    name = "Mailing disabled and email enabled",
+    group = "Settings - Two-factor",
+    showBackground = true
+)
+@Composable
+private fun SettingsTwoFactorMailingDisabledAndEmailEnabledPreview() =
+    PreviewSettingsScreen(
+        twoFactor = TwoFactorState.Loaded(
+            TwoFactorSettingsDto(
+                totp = false,
+                email = true,
+                mailingEnabled = false,
+                recovery = false,
+                recoveryCodesRemaining = 0,
+            )
+        )
+    )
 
 @Preview(name = "In progress", group = "Settings - Two-factor", showBackground = true)
 @Composable

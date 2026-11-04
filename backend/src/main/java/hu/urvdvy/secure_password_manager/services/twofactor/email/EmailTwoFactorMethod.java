@@ -31,7 +31,12 @@ public class EmailTwoFactorMethod implements TwoFactorMethod {
 
     @Override
     public boolean isEnabled(Account account) {
-        return emailVerificationService.isEnabled() && account.isEmailTwoFactorEnabled();
+        return emailVerificationService.isEnabled() && isEnrolled(account);
+    }
+
+    @Override
+    public boolean isEnrolled(Account account) {
+        return account.isEmailTwoFactorEnabled();
     }
 
     @Override

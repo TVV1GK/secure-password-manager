@@ -118,7 +118,7 @@ class AuthRepository @Inject constructor(
                     val challenge = SecondFactorChallenge(
                         emailAddress = email,
                         totpEnabled = twoFactor.totp,
-                        emailEnabled = twoFactor.email,
+                        emailEnabled = twoFactor.email && twoFactor.mailingEnabled,
                         recoveryEnabled = twoFactor.recovery,
                         recoveryCodesRemaining = twoFactor.recoveryCodesRemaining,
                     )

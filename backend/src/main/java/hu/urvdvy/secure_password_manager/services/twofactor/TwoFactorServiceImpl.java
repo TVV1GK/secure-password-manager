@@ -59,7 +59,9 @@ public class TwoFactorServiceImpl implements TwoFactorService {
 
         return new TwoFactorSettingsResponse(
                 enabledMethods.stream().anyMatch(method -> method instanceof TotpTwoFactorMethod),
-                enabledMethods.stream().anyMatch(method -> method instanceof EmailTwoFactorMethod),
+                registry.all().stream().anyMatch(
+                        method -> method instanceof EmailTwoFactorMethod && method.isEnrolled(account)),
+                emailVerificationService.isEnabled(),
                 enabledMethods.stream().anyMatch(method -> method instanceof RecoveryCodeTwoFactorMethod),
                 recoveryCodeService.countRemaining(account));
     }
@@ -113,7 +115,7 @@ public class TwoFactorServiceImpl implements TwoFactorService {
     @Transactional
     public TwoFactorRecoveryCodesResponse regenerateRecoveryCodes() {
         Account account = authenticatedAccountResolver.require();
-        checkTwoFactorEnabled(account);
+        checkTwoFactorEnrolled(account);
 
         List<String> recoveryCodes = recoveryCodeService.regenerate(account);
 
@@ -124,7 +126,12 @@ public class TwoFactorServiceImpl implements TwoFactorService {
     @Transactional
     public void disable(TwoFactorMethod method) {
         Account account = authenticatedAccountResolver.require();
-        checkTwoFactorMethodEnabled(account, method);
+        if (!method.canBeDisabled()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.twoFactor.cannotBeDisabled"));
+        }
+        if (!method.isEnrolled(account)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, method.getDisabledMessage());
+        }
 
         method.disable(account);
         syncRecoveryCodes(account, false);
@@ -153,8 +160,8 @@ public class TwoFactorServiceImpl implements TwoFactorService {
                 });
     }
 
-    private void checkTwoFactorEnabled(Account account) {
-        if (!settings(account).anyEnabled()) {
+    private void checkTwoFactorEnrolled(Account account) {
+        if (!settings(account).anyEnrolled()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, ls.t("error.twoFactor.notEnabled"));
         }
     }

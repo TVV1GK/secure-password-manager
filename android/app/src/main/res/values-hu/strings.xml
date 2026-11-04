@@ -148,6 +148,7 @@
     <string name="settings_two_factor_unavailable">A kétlépcsős azonosítás beállításai most nem tölthetők be.</string>
     <string name="two_factor_totp">Hitelesítő alkalmazás</string>
     <string name="two_factor_email">E-mail</string>
+    <string name="two_factor_email_unavailable">Az e-mail-küldés nem érhető el a szerveren</string>
     <string name="two_factor_recovery">Helyreállító kódok</string>
     <plurals name="two_factor_recovery_remaining">
         <item quantity="one">%d fel nem használt kód maradt</item>

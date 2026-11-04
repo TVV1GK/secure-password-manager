@@ -148,6 +148,7 @@
     <string name="settings_two_factor_unavailable">Two-factor settings can\'t be loaded right now.</string>
     <string name="two_factor_totp">Authenticator app</string>
     <string name="two_factor_email">Email</string>
+    <string name="two_factor_email_unavailable">Email delivery is not available on the server</string>
     <string name="two_factor_recovery">Recovery codes</string>
     <plurals name="two_factor_recovery_remaining">
         <item quantity="one">%d unused code left</item>

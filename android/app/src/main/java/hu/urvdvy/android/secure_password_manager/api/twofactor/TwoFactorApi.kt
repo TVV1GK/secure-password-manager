@@ -15,6 +15,7 @@ import retrofit2.http.POST
 data class TwoFactorSettingsDto(
     val totp: Boolean = false,
     val email: Boolean = false,
+    val mailingEnabled: Boolean = false,
     val recovery: Boolean = false,
     val recoveryCodesRemaining: Long = 0,
 )

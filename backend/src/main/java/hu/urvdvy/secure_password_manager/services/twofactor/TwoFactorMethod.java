@@ -9,6 +9,14 @@ public interface TwoFactorMethod {
 
     boolean isEnabled(Account account);
 
+    default boolean isEnrolled(Account account) {
+        return isEnabled(account);
+    }
+
+    default boolean canBeDisabled() {
+        return true;
+    }
+
     TwoFactorVerificationResult verify(Account account, String code);
 
     void disable(Account account);
