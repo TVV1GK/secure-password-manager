@@ -90,7 +90,7 @@ public abstract class ApiTestBase {
     private static final Pattern EMAIL_VERIFICATION_CODE_IN_EMAIL_PATTERN = Pattern
             .compile("(?m)^\\s*(\\d{" + EmailVerificationService.CODE_LENGTH + "})\\s*$");
 
-    private static final String SESSION_COOKIE_NAME = "SESSION";
+    protected static final String SESSION_COOKIE_NAME = "SESSION";
     private static final String TOTP_HMAC_ALGORITHM = (String) ReflectionTestUtils.getField(TotpCodeServiceImpl.class,
             TotpCodeServiceImpl.Fields.HMAC_ALGORITHM);
 
@@ -238,6 +238,10 @@ public abstract class ApiTestBase {
 
     protected void setSessionAttribute(ApiClient client, String name, Object value) {
         updateSession(sessionRepository, sessionIdOf(client), session -> session.setAttribute(name, value));
+    }
+
+    protected boolean sessionExists(String sessionId) {
+        return sessionRepository.findById(sessionId) != null;
     }
 
     protected <T> T sessionAttributeOf(ApiClient client, String name) {
