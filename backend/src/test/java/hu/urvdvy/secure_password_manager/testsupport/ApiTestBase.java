@@ -84,6 +84,9 @@ public abstract class ApiTestBase {
     protected static final String EMAIL = "test@example.com";
     protected static final String PASSWORD = "a-very-strong-PASSWORD-for-testing";
 
+    protected static final String TOTP_SECRET = Rfc4648Base32.encode(new byte[] {
+                1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20 });
+
     private static final Pattern EMAIL_VERIFICATION_CODE_IN_EMAIL_PATTERN = Pattern
             .compile("(?m)^\\s*(\\d{" + EmailVerificationService.CODE_LENGTH + "})\\s*$");
 
@@ -251,8 +254,7 @@ public abstract class ApiTestBase {
     // --- Two-factor authentication ---
 
     protected String enableTotp(Account account) {
-        String secret = Rfc4648Base32.encode(new byte[] {
-                1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20 });
+        String secret = TOTP_SECRET;
         account.setEncryptedTotpSecret(totpSecretProtector.protect(account, secret));
         accountRepository.save(account);
         return secret;
