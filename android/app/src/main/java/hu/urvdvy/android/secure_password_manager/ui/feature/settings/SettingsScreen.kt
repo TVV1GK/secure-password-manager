@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -399,10 +400,12 @@ private fun SwitchRow(
     supporting: String? = null,
 ) {
     ListItem(
-        modifier = Modifier.clickable(
+        modifier = Modifier.toggleable(
+            value = checked,
             enabled = enabled,
-            role = Role.Switch
-        ) { onCheckedChange(!checked) },
+            role = Role.Switch,
+            onValueChange = onCheckedChange,
+        ),
         headlineContent = { Text(title) },
         supportingContent = supporting?.let { text -> { Text(text) } },
         trailingContent = { Switch(checked = checked, onCheckedChange = null, enabled = enabled) },
