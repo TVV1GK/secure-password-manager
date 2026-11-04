@@ -76,7 +76,7 @@ import tools.jackson.databind.ObjectMapper;
 @AutoConfigureMockMvc
 @ActiveProfiles(ProfileValidator.PROFILE_TEST)
 @TestPropertySource("classpath:application-test.properties")
-@Import(EmailVerificationTokenIssuer.class)
+@Import({ EmailVerificationTokenIssuer.class, VaultSeeder.class })
 public abstract class ApiTestBase {
 
     private static final String SECRET_KEY_PASSPHRASE = "a-very-strong-PASSPHRASE-for-testing";
