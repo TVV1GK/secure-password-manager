@@ -8,6 +8,7 @@ import org.bouncycastle.crypto.generators.RSAKeyPairGenerator
 import org.bouncycastle.crypto.params.RSAKeyGenerationParameters
 import org.bouncycastle.openpgp.PGPLiteralData
 import org.bouncycastle.openpgp.PGPLiteralDataGenerator
+import org.bouncycastle.openpgp.PGPPublicKeyRing
 import org.bouncycastle.openpgp.PGPSignature
 import org.bouncycastle.openpgp.PGPSignatureGenerator
 import org.bouncycastle.openpgp.operator.bc.BcPGPContentSignerBuilder
@@ -20,11 +21,11 @@ import java.util.Date
 
 object PgpTestSigner {
 
-    private val keyPair: BcPGPKeyPair by lazy {
+    fun generateKeyPair(): BcPGPKeyPair {
         val generator = RSAKeyPairGenerator().apply {
             init(RSAKeyGenerationParameters(BigInteger.valueOf(65537), SecureRandom(), 2048, 80))
         }
-        BcPGPKeyPair(
+        return BcPGPKeyPair(
             PublicKeyPacket.VERSION_4,
             PublicKeyAlgorithmTags.RSA_GENERAL,
             generator.generateKeyPair(),
@@ -32,10 +33,33 @@ object PgpTestSigner {
         )
     }
 
-    fun sign(text: String, includeSignature: Boolean = true): String =
-        sign(text.toByteArray(StandardCharsets.UTF_8), includeSignature)
+    val keyPair: BcPGPKeyPair by lazy { generateKeyPair() }
 
-    fun sign(payloadBytes: ByteArray, includeSignature: Boolean = true): String {
+    fun certificateOf(keyPair: BcPGPKeyPair): ByteArray =
+        PGPPublicKeyRing(listOf(keyPair.publicKey)).encoded
+
+    fun certificate(): ByteArray = certificateOf(keyPair)
+
+    fun unrelatedCertificate(): ByteArray = certificateOf(generateKeyPair())
+
+    fun sign(
+        embeddedText: String,
+        keyPair: BcPGPKeyPair = PgpTestSigner.keyPair,
+        includeSignature: Boolean = true,
+        signedText: String = embeddedText,
+    ): String = sign(
+        embeddedText.toByteArray(StandardCharsets.UTF_8),
+        keyPair,
+        includeSignature,
+        signedText.toByteArray(StandardCharsets.UTF_8),
+    )
+
+    fun sign(
+        payloadBytes: ByteArray,
+        keyPair: BcPGPKeyPair = PgpTestSigner.keyPair,
+        includeSignature: Boolean = true,
+        signedBytes: ByteArray = payloadBytes,
+    ): String {
         val signatureGenerator = PGPSignatureGenerator(
             BcPGPContentSignerBuilder(
                 PublicKeyAlgorithmTags.RSA_GENERAL,
@@ -43,7 +67,7 @@ object PgpTestSigner {
             ),
             keyPair.publicKey,
         ).apply { init(PGPSignature.BINARY_DOCUMENT, keyPair.privateKey) }
-        signatureGenerator.update(payloadBytes)
+        signatureGenerator.update(signedBytes)
 
         val messageBytes = ByteArrayOutputStream()
         ArmoredOutputStream(messageBytes).use { armoredOut ->

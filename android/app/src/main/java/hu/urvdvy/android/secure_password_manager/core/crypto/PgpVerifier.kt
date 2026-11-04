@@ -1,6 +1,6 @@
 package hu.urvdvy.android.secure_password_manager.core.crypto
 
-import hu.urvdvy.android.secure_password_manager.BuildConfig
+import hu.urvdvy.android.secure_password_manager.di.PinnedPgpCertificate
 import org.bouncycastle.openpgp.PGPLiteralData
 import org.bouncycastle.openpgp.PGPPublicKey
 import org.bouncycastle.openpgp.PGPPublicKeyRingCollection
@@ -12,7 +12,6 @@ import org.bouncycastle.openpgp.operator.bc.BcKeyFingerprintCalculator
 import org.bouncycastle.openpgp.operator.bc.BcPGPContentVerifierBuilderProvider
 import java.io.ByteArrayInputStream
 import java.nio.charset.StandardCharsets
-import java.util.Base64
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -20,10 +19,9 @@ class PgpVerificationException(message: String, cause: Throwable? = null) :
     Exception(message, cause)
 
 @Singleton
-class PgpVerifier @Inject constructor() {
-
-    private val pinnedCertificate: ByteArray = Base64.getDecoder()
-        .decode(BuildConfig.PGP_PUBLIC_KEY_BASE64)
+class PgpVerifier @Inject constructor(
+    @param:PinnedPgpCertificate private val pinnedCertificate: ByteArray,
+) {
 
     @Throws(PgpVerificationException::class)
     fun verify(armoredMessage: String): ByteArray =
