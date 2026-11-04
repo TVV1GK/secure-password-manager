@@ -43,7 +43,7 @@ android {
         versionCode = 1
         versionName = "1.0"
 
-        testInstrumentationRunner = "hu.urvdvy.android.secure_password_manager.testsupport.HiltTestRunner"
+        testInstrumentationRunner = "hu.urvdvy.android.secure_password_manager.HiltTestRunner"
 
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
         buildConfigField("String", "PGP_PUBLIC_KEY_BASE64", "\"$pgpPublicKeyBase64\"")
