@@ -270,7 +270,7 @@ public class EmailVerificationControllerTest extends ApiTestBase {
         }
 
         @Test
-        public void validatesTheCode() throws Exception {
+        public void validatesTheRequest() throws Exception {
             ApiClient client = clientWithSession();
             String token = issueTokenWithCode(client, EMAIL, CODE);
             StringBuilder sb = new StringBuilder(CODE);

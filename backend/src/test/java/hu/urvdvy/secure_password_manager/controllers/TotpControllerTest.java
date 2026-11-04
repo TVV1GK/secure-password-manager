@@ -253,7 +253,7 @@ public class TotpControllerTest extends ApiTestBase {
         }
 
         @Test
-        public void validatesTheCode() throws Exception {
+        public void validatesTheRequest() throws Exception {
             Account account = createAccount(EMAIL);
             ApiClient client = login(EMAIL);
             startEnrollment(client, account);

@@ -304,7 +304,7 @@ public class TwoFactorControllerTest extends ApiTestBase {
         }
 
         @Test
-        public void validatesTheMethod() throws Exception {
+        public void validatesTheRequest() throws Exception {
             createAccount(EMAIL);
             ApiClient client = login(EMAIL);
 

@@ -270,11 +270,6 @@ public class RegistrationControllerTest extends ApiTestBase {
                     .andExpect(jsonPath("$." + ValidationExceptionResponse.Fields.errors + "."
                             + RegistrationRequest.Fields.verifier, notNullValue()));
 
-            assertNoMailSent();
-        }
-
-        @Test
-        public void requiresEveryField() throws Exception {
             client().post(REGISTER_URL, Map.of())
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath(
@@ -285,6 +280,8 @@ public class RegistrationControllerTest extends ApiTestBase {
                             notNullValue()))
                     .andExpect(jsonPath("$." + ValidationExceptionResponse.Fields.errors + "."
                             + RegistrationRequest.Fields.verifier, notNullValue()));
+
+            assertNoMailSent();
         }
 
         @Test
