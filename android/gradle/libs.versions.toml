@@ -6,6 +6,9 @@ coreKtx = "1.19.1"
 junit = "4.13.2"
 junitVersion = "1.3.0"
 espressoCore = "3.7.0"
+testOrchestrator = "1.6.1"
+testServices = "1.6.0"
+testRules = "1.7.0"
 material = "1.14.0"
 activityCompose = "1.13.0"
 composeBom = "2026.09.00"
@@ -29,6 +32,9 @@ androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = 
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }
 androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }
+androidx-test-rules = { group = "androidx.test", name = "rules", version.ref = "testRules" }
+androidx-test-orchestrator = { group = "androidx.test", name = "orchestrator", version.ref = "testOrchestrator" }
+androidx-test-services = { group = "androidx.test.services", name = "test-services", version.ref = "testServices" }
 material = { group = "com.google.android.material", name = "material", version.ref = "material" }
 
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }

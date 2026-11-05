@@ -1,14 +1,24 @@
 import com.android.build.gradle.internal.cxx.configure.gradleLocalProperties
+import java.net.URI
 import java.util.Base64
 
-fun getLocalProperty(key: String, defaultValue: String?): String? {
-    val localProps = gradleLocalProperties(rootDir, providers)
-    return providers.gradleProperty(key).orNull ?: localProps.getProperty(key) ?: defaultValue
-}
+fun getLocalProperty(key: String, defaultValue: String): String =
+    gradleLocalProperties(rootDir, providers).getProperty(key) ?: defaultValue
 
-fun getLocalProperty(key: String): String? = getLocalProperty(key, null)
+fun getLocalProperty(key: String): String? =
+    gradleLocalProperties(rootDir, providers).getProperty(key)
 
-val apiBaseUrl = getLocalProperty("spm.api.base-url", "http://10.0.2.2:8080")?.trim()
+val apiBaseUrl = getLocalProperty(
+    "spm.api.base-url",
+    URI("http", null, "10.0.2.2", 8080, null, null, null).toString(),
+).trim()
+
+val mailpitBaseUrl = getLocalProperty(
+    "spm.mailpit.base-url",
+    URI(apiBaseUrl).let { api ->
+        URI(api.scheme, null, api.host, 8025, null, null, null).toString()
+    },
+).trim()
 
 val pgpPublicKeyFilePath = getLocalProperty("spm.pgp.public-key-file-path")?.trim()
     ?.takeIf { path -> path.isNotEmpty() }
@@ -44,6 +54,8 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "hu.urvdvy.android.secure_password_manager.HiltTestRunner"
+        testInstrumentationRunnerArguments["clearPackageData"] = "true"
+        testInstrumentationRunnerArguments["mailpitBaseUrl"] = mailpitBaseUrl
 
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
         buildConfigField("String", "PGP_PUBLIC_KEY_BASE64", "\"$pgpPublicKeyBase64\"")
@@ -52,6 +64,8 @@ android {
     buildTypes {
         debug {
             buildConfigField("boolean", "REQUEST_LOCAL_NETWORK", "true")
+            enableUnitTestCoverage = true
+            enableAndroidTestCoverage = true
         }
         release {
             buildConfigField("boolean", "REQUEST_LOCAL_NETWORK", "false")
@@ -73,6 +87,9 @@ android {
             pickFirsts += "/META-INF/LICENSE.md"
         }
     }
+    testOptions {
+        execution = "ANDROIDX_TEST_ORCHESTRATOR"
+    }
 }
 
 dependencies {
@@ -80,7 +97,7 @@ dependencies {
     implementation(libs.material)
 
     implementation(libs.androidx.activity.compose)
-    implementation(platform(libs.androidx.compose.bom))
+    @Suppress("AvoidDuplicateDependencies") implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
@@ -97,7 +114,7 @@ dependencies {
     implementation(libs.androidx.work.runtime.ktx)
 
     implementation(libs.hilt.android)
-    ksp(libs.hilt.android.compiler)
+    @Suppress("AvoidDuplicateDependencies") ksp(libs.hilt.android.compiler)
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
 
     implementation(libs.retrofit)
@@ -118,8 +135,11 @@ dependencies {
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
-    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.test.rules)
+    androidTestUtil(libs.androidx.test.orchestrator)
+    androidTestUtil(libs.androidx.test.services)
+    @Suppress("AvoidDuplicateDependencies") androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.hilt.android.testing)
-    kspAndroidTest(libs.hilt.android.compiler)
+    @Suppress("AvoidDuplicateDependencies") kspAndroidTest(libs.hilt.android.compiler)
 }
