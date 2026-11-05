@@ -75,6 +75,9 @@ class AppRobot(private val rule: ComposeTestRule) {
         awaitNode(hasText(text) and hasClickAction() and !inDialog).scrolledIntoView()
             .performClick()
 
+    fun tapInDialog(text: String) =
+        awaitNode(hasText(text) and hasClickAction() and inDialog).scrolledIntoView().performClick()
+
     private fun awaitNode(matcher: SemanticsMatcher): SemanticsNodeInteraction {
         waitFor(matcher, UI_TIMEOUT)
         return rule.onNode(matcher)
@@ -103,7 +106,26 @@ class AppRobot(private val rule: ComposeTestRule) {
         tap(string(R.string.verify_email_action))
     }
 
+    fun register(email: String, password: String) {
+        startRegistration(email, password)
+        val code = MailpitCodeFetcher.awaitCode(email) { tap(string(R.string.register_action)) }
+        verifyEmail(code)
+        waitForVault()
+    }
+
+    fun logout() {
+        openSettings()
+        tap(string(R.string.action_logout))
+        tapInDialog(string(R.string.action_logout))
+        waitForText(string(R.string.login_title))
+    }
+
     fun waitForVault() = waitFor(hasText(string(R.string.nav_vault)) and hasClickAction())
+
+    fun openSettings() {
+        tap(string(R.string.nav_settings))
+        waitForText(string(R.string.settings_profile))
+    }
 
     // endregion
 

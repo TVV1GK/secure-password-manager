@@ -122,6 +122,30 @@ class RegistrationEndToEndTest : EndToEndTest() {
         app.waitForVault()
     }
 
+    @Test
+    fun registersAnotherAccountAfterLogout() {
+        app.register(email, PASSWORD)
+        app.logout()
+
+        app.tap(string(R.string.login_create_account))
+        app.waitForText(string(R.string.register_subtitle))
+        listOf(
+            R.string.field_email,
+            R.string.field_master_password,
+            R.string.field_confirm_password,
+        ).forEach { label ->
+            assertEquals("", app.valueOf(string(label)))
+        }
+        app.tap(string(R.string.register_have_account))
+
+        val otherEmail = "e2e-${UUID.randomUUID()}@example.com"
+        app.register(otherEmail, PASSWORD)
+
+        app.openSettings()
+        app.waitForText(otherEmail)
+        assertFalse(app.isShown(email))
+    }
+
     private companion object {
         const val PASSWORD = "a-very-strong-PASSWORD-for-testing"
         const val INVALID_CODE = "The email verification code is invalid or expired."
