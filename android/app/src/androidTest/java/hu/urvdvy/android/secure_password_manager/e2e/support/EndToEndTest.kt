@@ -1,0 +1,73 @@
+package hu.urvdvy.android.secure_password_manager.e2e.support
+
+import android.os.Build
+import android.view.WindowManager
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.rule.GrantPermissionRule
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.android.testing.HiltAndroidRule
+import dagger.hilt.components.SingletonComponent
+import hu.urvdvy.android.secure_password_manager.MainActivity
+import hu.urvdvy.android.secure_password_manager.core.security.AutoLockManager
+import hu.urvdvy.android.secure_password_manager.core.storage.SettingsStore
+import org.junit.Before
+import org.junit.Rule
+import org.junit.rules.ExternalResource
+import org.junit.rules.RuleChain
+import org.junit.rules.TestRule
+
+abstract class EndToEndTest {
+
+    @get:Rule(order = 0)
+    val hiltRule = HiltAndroidRule(this)
+
+    @get:Rule(order = 1)
+    val localNetworkPermission: TestRule =
+        if (Build.VERSION.SDK_INT >= LOCAL_NETWORK_PERMISSION_SDK) {
+            GrantPermissionRule.grant(LOCAL_NETWORK_PERMISSION)
+        } else {
+            RuleChain.emptyRuleChain()
+        }
+
+    @get:Rule(order = 2)
+    val appStartup = object : ExternalResource() {
+        override fun before() {
+            val instrumentation = InstrumentationRegistry.getInstrumentation()
+            val app = EntryPointAccessors.fromApplication(
+                instrumentation.targetContext.applicationContext,
+                AppStartupEntryPoint::class.java,
+            )
+            instrumentation.runOnMainSync {
+                app.settingsStore().themeMode.value.apply()
+                app.autoLockManager().start()
+            }
+        }
+    }
+
+    @get:Rule(order = 3)
+    val composeRule = createAndroidComposeRule<MainActivity>()
+
+    @Before
+    fun keepScreenOn() {
+        composeRule.activityRule.scenario.onActivity { activity ->
+            activity.setShowWhenLocked(true)
+            activity.setTurnScreenOn(true)
+            activity.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+    }
+
+    @EntryPoint
+    @InstallIn(SingletonComponent::class)
+    interface AppStartupEntryPoint {
+        fun settingsStore(): SettingsStore
+        fun autoLockManager(): AutoLockManager
+    }
+
+    private companion object {
+        const val LOCAL_NETWORK_PERMISSION = "android.permission.ACCESS_LOCAL_NETWORK"
+        const val LOCAL_NETWORK_PERMISSION_SDK = 37
+    }
+}
