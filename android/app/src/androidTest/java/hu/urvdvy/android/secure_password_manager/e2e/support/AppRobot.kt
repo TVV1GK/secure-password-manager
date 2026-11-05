@@ -87,6 +87,16 @@ class AppRobot(private val rule: ComposeTestRule) {
         awaitNode(field(label)).fetchSemanticsNode()
             .config.getOrNull(SemanticsProperties.EditableText)?.text.orEmpty()
 
+    fun settingValue(title: String): String =
+        awaitNode(hasText(title) and hasClickAction() and !inDialog).fetchSemanticsNode()
+            .config.getOrNull(SemanticsProperties.Text).orEmpty()
+            .map { text -> text.text }
+            .single { text -> text != title }
+
+    fun isSelectedInDialog(option: String) =
+        awaitNode(hasText(option) and hasClickAction() and inDialog).fetchSemanticsNode()
+            .config.getOrNull(SemanticsProperties.Selected) == true
+
     private fun field(label: String) = hasText(label) and hasSetTextAction()
 
     fun type(label: String, value: String) {
@@ -181,6 +191,12 @@ class AppRobot(private val rule: ComposeTestRule) {
     fun openSettings() {
         tap(string(R.string.nav_settings))
         waitForText(string(R.string.settings_profile))
+    }
+
+    fun chooseSetting(title: String, option: String) {
+        tap(title)
+        tapInDialog(option)
+        waitUntilGone(isDialog())
     }
 
     fun openVault() {
