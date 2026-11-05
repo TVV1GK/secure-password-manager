@@ -55,6 +55,7 @@ android {
 
         testInstrumentationRunner = "hu.urvdvy.android.secure_password_manager.HiltTestRunner"
         testInstrumentationRunnerArguments["clearPackageData"] = "true"
+        testInstrumentationRunnerArguments["useTestStorageService"] = "true"
         testInstrumentationRunnerArguments["mailpitBaseUrl"] = mailpitBaseUrl
 
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
