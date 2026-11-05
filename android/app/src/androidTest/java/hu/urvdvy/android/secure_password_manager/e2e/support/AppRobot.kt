@@ -8,6 +8,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -37,6 +38,11 @@ class AppRobot(private val rule: ComposeTestRule) {
         timeoutMillis: Long = NETWORK_TIMEOUT
     ) = waitFor(hasText(text, substring = substring), timeoutMillis)
 
+    fun waitUntilGone(matcher: SemanticsMatcher, timeoutMillis: Long = NETWORK_TIMEOUT) =
+        waitAndDumpOnTimeout(
+            "Waiting for ${matcher.description} to disappear", timeoutMillis,
+        ) { rule.onAllNodes(matcher).fetchSemanticsNodes().isEmpty() }
+
     private fun waitAndDumpOnTimeout(what: String, timeoutMillis: Long, condition: () -> Boolean) {
         try {
             rule.waitUntil(timeoutMillis, condition)
@@ -49,7 +55,8 @@ class AppRobot(private val rule: ComposeTestRule) {
         }
     }
 
-    fun isShown(text: String) = rule.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
+    fun isShown(text: String, substring: Boolean = false) =
+        rule.onAllNodes(hasText(text, substring = substring)).fetchSemanticsNodes().isNotEmpty()
 
     fun isEnabled(text: String) =
         awaitNode(hasText(text) and hasClickAction() and !inDialog).fetchSemanticsNode()
@@ -113,11 +120,35 @@ class AppRobot(private val rule: ComposeTestRule) {
         waitForVault()
     }
 
+    fun login(email: String, password: String) {
+        waitForText(string(R.string.login_title))
+        type(string(R.string.field_email), email)
+        type(string(R.string.field_master_password), password)
+        tap(string(R.string.login_action))
+    }
+
+    fun loginToVault(email: String, password: String) {
+        login(email, password)
+        waitForVault()
+    }
+
     fun logout() {
         openSettings()
         tap(string(R.string.action_logout))
         tapInDialog(string(R.string.action_logout))
         waitForText(string(R.string.login_title))
+    }
+
+    fun lockNow() {
+        openSettings()
+        tap(string(R.string.settings_lock_now))
+        waitForText(string(R.string.unlock_title))
+    }
+
+    fun unlock(password: String) {
+        type(string(R.string.field_master_password), password)
+        tap(string(R.string.unlock_action))
+        waitForVault()
     }
 
     fun waitForVault() = waitFor(hasText(string(R.string.nav_vault)) and hasClickAction())
@@ -126,6 +157,29 @@ class AppRobot(private val rule: ComposeTestRule) {
         tap(string(R.string.nav_settings))
         waitForText(string(R.string.settings_profile))
     }
+
+    fun openVault() {
+        tap(string(R.string.nav_vault))
+        waitForVaultList()
+    }
+
+    // endregion
+
+    // region Vault
+
+    fun addItem(name: String, username: String, password: String) {
+        tap(string(R.string.nav_add))
+        waitForText(string(R.string.editor_add_title))
+        type(string(R.string.field_name) + " *", name)
+        type(string(R.string.field_username), username)
+        type(string(R.string.field_password), password)
+        tap(string(R.string.action_save))
+        waitUntilGone(hasText(string(R.string.editor_add_title)))
+        waitForVaultList()
+        waitFor(hasText(name) and hasClickAction())
+    }
+
+    private fun waitForVaultList() = waitFor(hasContentDescription(string(R.string.vault_sort)))
 
     // endregion
 

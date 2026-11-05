@@ -52,8 +52,6 @@ abstract class EndToEndTest {
     @get:Rule(order = 3)
     val composeRule = createAndroidComposeRule<MainActivity>()
 
-    protected val app by lazy { AppRobot(composeRule) }
-
     @Before
     fun keepScreenOn() {
         composeRule.activityRule.scenario.onActivity { activity ->
@@ -70,12 +68,20 @@ abstract class EndToEndTest {
         fun autoLockManager(): AutoLockManager
     }
 
+    protected val app by lazy { AppRobot(composeRule) }
+
+    protected fun registerAccountAndLogin(email: String = EMAIL, password: String = PASSWORD) {
+        ApiClient().register(email, password)
+        app.loginToVault(email, password)
+    }
+
     companion object {
         val EMAIL = "e2e-${UUID.randomUUID()}@example.com"
         const val PASSWORD = "a-very-strong-PASSWORD-for-testing"
         const val EMAIL_CODE_LENGTH = 6
         val RESEND_COOLDOWN_MILLIS = 31.seconds.inWholeMilliseconds
 
+        const val INVALID_CREDENTIALS = "Invalid credentials."
         const val INVALID_CODE = "The email verification code is invalid or expired."
 
         private const val LOCAL_NETWORK_PERMISSION = "android.permission.ACCESS_LOCAL_NETWORK"
