@@ -74,11 +74,7 @@ class RegistrationEndToEndTest : EndToEndTest() {
     fun rejectsAWrongVerificationCodeAndAcceptsTheRightOne() {
         app.startRegistration(EMAIL, PASSWORD)
         val code = MailpitCodeFetcher.awaitCode(EMAIL) { app.tap(string(R.string.register_action)) }
-        val wrongCode = if (code == "0".repeat(code.length)) {
-            "1".repeat(code.length)
-        } else {
-            "0".repeat(code.length)
-        }
+        val wrongCode = wrongDigitOnlyCode(code)
 
         val codeField = string(R.string.field_code)
         val verify = string(R.string.verify_email_action)

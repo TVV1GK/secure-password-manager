@@ -13,6 +13,8 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isOff
+import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.performClick
@@ -21,7 +23,19 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.printToLog
 import androidx.test.espresso.Espresso
 import hu.urvdvy.android.secure_password_manager.R
+import hu.urvdvy.android.secure_password_manager.core.crypto.TotpParameters
+import java.time.Instant
 import kotlin.time.Duration.Companion.seconds
+
+class Authenticator(val parameters: TotpParameters, private val usedStep: Long) {
+
+    fun freshCode(): String {
+        while (currentStep() <= usedStep) Thread.sleep(500)
+        return parameters.codeAt(Instant.now().epochSecond)
+    }
+
+    private fun currentStep() = Instant.now().epochSecond / parameters.periodSeconds
+}
 
 class AppRobot(private val rule: ComposeTestRule) {
 
@@ -62,6 +76,10 @@ class AppRobot(private val rule: ComposeTestRule) {
         awaitNode(hasText(text) and hasClickAction() and !inDialog).fetchSemanticsNode()
             .config.getOrNull(SemanticsProperties.Disabled) == null
 
+    fun isEnabledInDialog(text: String) =
+        awaitNode(hasText(text) and hasClickAction() and inDialog).fetchSemanticsNode()
+            .config.getOrNull(SemanticsProperties.Disabled) == null
+
     fun hasError(label: String) =
         awaitNode(field(label)).fetchSemanticsNode().config.contains(SemanticsProperties.Error)
 
@@ -89,6 +107,10 @@ class AppRobot(private val rule: ComposeTestRule) {
         waitFor(matcher, UI_TIMEOUT)
         return rule.onNode(matcher)
     }
+
+    fun dialogTexts() = rule.onAllNodes(inDialog, useUnmergedTree = true).fetchSemanticsNodes()
+        .flatMap { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty() }
+        .map { text -> text.text }
 
     private fun SemanticsNodeInteraction.scrolledIntoView() = apply {
         if (hasAnyAncestor(hasScrollAction()).matches(fetchSemanticsNode())) performScrollTo()
@@ -183,9 +205,84 @@ class AppRobot(private val rule: ComposeTestRule) {
 
     // endregion
 
+    // region Two-factor authentication
+
+    fun openAuthenticatorEnrollment(): TotpParameters {
+        openSettings()
+        tap(string(R.string.two_factor_totp))
+        waitForText(string(R.string.totp_enroll_title))
+
+        val secret = dialogTexts().single { text -> BASE32_SECRET.matches(text) }
+        return TotpParameters.parse(secret)
+            ?: throw IllegalStateException("The setup key $secret is not a valid TOTP secret.")
+    }
+
+    fun confirmAuthenticatorEnrollment(parameters: TotpParameters): Pair<Authenticator, List<String>> {
+        val now = Instant.now().epochSecond
+        type(string(R.string.field_code), parameters.codeAt(now))
+        tapInDialog(string(R.string.enroll_confirm))
+
+        return Authenticator(
+            parameters,
+            now / parameters.periodSeconds
+        ) to acknowledgeRecoveryCodes().also {
+            waitFor(hasText(string(R.string.two_factor_totp)) and isOn())
+        }
+    }
+
+    fun enableAuthenticator() = confirmAuthenticatorEnrollment(openAuthenticatorEnrollment())
+
+    fun disableAuthenticator() {
+        openSettings()
+        tap(string(R.string.two_factor_totp))
+        waitForText(string(R.string.two_factor_disable_title, string(R.string.two_factor_totp)))
+        tapInDialog(string(R.string.two_factor_disable_action))
+        waitFor(hasText(string(R.string.two_factor_totp)) and isOff())
+    }
+
+    fun openEmailEnrollment(email: String): String {
+        openSettings()
+        val code = MailpitCodeFetcher.awaitCode(email) { tap(string(R.string.two_factor_email)) }
+        waitForText(string(R.string.email_enroll_title))
+        return code
+    }
+
+    fun confirmEmailEnrollment(code: String): List<String> {
+        type(string(R.string.field_code), code)
+        tapInDialog(string(R.string.enroll_confirm))
+        return acknowledgeRecoveryCodes().also {
+            waitFor(hasText(string(R.string.two_factor_email)) and isOn())
+        }
+    }
+
+    private fun acknowledgeRecoveryCodes(): List<String> {
+        waitForText(string(R.string.recovery_codes_title))
+        val codes = dialogTexts().filter { text -> RECOVERY_CODE.matches(text) }
+        tapInDialog(string(R.string.recovery_codes_done))
+        waitUntilGone(hasText(string(R.string.recovery_codes_title)))
+        return codes
+    }
+
+    fun loginWithSecondFactor(email: String, password: String) {
+        login(email, password)
+        waitForSecondFactor()
+    }
+
+    fun waitForSecondFactor() = waitForText(string(R.string.second_factor_title))
+
+    fun submitSecondFactor(code: String) {
+        type(string(R.string.field_code), code)
+        tap(string(R.string.second_factor_authenticate_action))
+    }
+
+    // endregion
+
     companion object {
         const val LOG_TAG = "E2E"
         val NETWORK_TIMEOUT = 15.seconds.inWholeMilliseconds
         val UI_TIMEOUT = 15.seconds.inWholeMilliseconds
+
+        private val BASE32_SECRET = Regex("[A-Z2-7]{16,}=*")
+        private val RECOVERY_CODE = Regex("[A-Z0-9]{8}")
     }
 }

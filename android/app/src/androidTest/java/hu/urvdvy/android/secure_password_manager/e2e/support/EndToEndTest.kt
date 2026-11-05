@@ -75,14 +75,20 @@ abstract class EndToEndTest {
         app.loginToVault(email, password)
     }
 
+    protected fun wrongDigitOnlyCode(code: String) =
+        if (code == "0".repeat(code.length)) "1".repeat(code.length) else "0".repeat(code.length)
+
     companion object {
         val EMAIL = "e2e-${UUID.randomUUID()}@example.com"
         const val PASSWORD = "a-very-strong-PASSWORD-for-testing"
         const val EMAIL_CODE_LENGTH = 6
+        const val RECOVERY_CODE_COUNT = 10
         val RESEND_COOLDOWN_MILLIS = 31.seconds.inWholeMilliseconds
 
         const val INVALID_CREDENTIALS = "Invalid credentials."
         const val INVALID_CODE = "The email verification code is invalid or expired."
+        const val TOTP_MISMATCH = "does not match the expected code"
+        const val RECOVERY_CODE_ALREADY_USED = "The recovery code has already been used."
 
         private const val LOCAL_NETWORK_PERMISSION = "android.permission.ACCESS_LOCAL_NETWORK"
         private const val LOCAL_NETWORK_PERMISSION_SDK = 37
