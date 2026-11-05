@@ -10,12 +10,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.UUID
-import kotlin.time.Duration.Companion.seconds
 
 @HiltAndroidTest
 class RegistrationEndToEndTest : EndToEndTest() {
-
-    private val email = "e2e-${UUID.randomUUID()}@example.com"
 
     private fun assertNoErrors(vararg fields: String) = fields.forEach { field ->
         assertFalse(app.hasError(field))
@@ -49,7 +46,7 @@ class RegistrationEndToEndTest : EndToEndTest() {
         assertTrue(app.hasError(confirmationField))
         assertTrue(app.isShown(string(R.string.register_password_mismatch)))
 
-        app.type(emailField, email)
+        app.type(emailField, EMAIL)
         assertFalse(app.hasError(emailField))
         assertFalse(app.isShown(string(R.string.register_email_invalid)))
 
@@ -61,7 +58,7 @@ class RegistrationEndToEndTest : EndToEndTest() {
         assertNoErrors(emailField, passwordField, confirmationField)
         assertFalse(app.isShown(string(R.string.register_password_mismatch)))
 
-        listOf(emailField to email, passwordField to PASSWORD, confirmationField to PASSWORD)
+        listOf(emailField to EMAIL, passwordField to PASSWORD, confirmationField to PASSWORD)
             .forEach { (field, value) ->
                 app.type(field, "")
                 assertFalse(app.isEnabled(register))
@@ -75,8 +72,8 @@ class RegistrationEndToEndTest : EndToEndTest() {
 
     @Test
     fun rejectsAWrongVerificationCodeAndAcceptsTheRightOne() {
-        app.startRegistration(email, PASSWORD)
-        val code = MailpitCodeFetcher.awaitCode(email) { app.tap(string(R.string.register_action)) }
+        app.startRegistration(EMAIL, PASSWORD)
+        val code = MailpitCodeFetcher.awaitCode(EMAIL) { app.tap(string(R.string.register_action)) }
         val wrongCode = if (code == "0".repeat(code.length)) {
             "1".repeat(code.length)
         } else {
@@ -110,13 +107,13 @@ class RegistrationEndToEndTest : EndToEndTest() {
 
     @Test
     fun resendsTheVerificationCode() {
-        app.startRegistration(email, PASSWORD)
-        MailpitCodeFetcher.awaitCode(email) { app.tap(string(R.string.register_action)) }
+        app.startRegistration(EMAIL, PASSWORD)
+        MailpitCodeFetcher.awaitCode(EMAIL) { app.tap(string(R.string.register_action)) }
         app.waitForText(string(R.string.verify_email_title))
 
         Thread.sleep(RESEND_COOLDOWN_MILLIS)
-        val resent = MailpitCodeFetcher.awaitCode(email) { app.tap(string(R.string.resend_code)) }
-        app.waitForText(string(R.string.code_sent, email))
+        val resent = MailpitCodeFetcher.awaitCode(EMAIL) { app.tap(string(R.string.resend_code)) }
+        app.waitForText(string(R.string.code_sent, EMAIL))
 
         app.verifyEmail(resent)
         app.waitForVault()
@@ -124,7 +121,7 @@ class RegistrationEndToEndTest : EndToEndTest() {
 
     @Test
     fun registersAnotherAccountAfterLogout() {
-        app.register(email, PASSWORD)
+        app.register(EMAIL, PASSWORD)
         app.logout()
 
         app.tap(string(R.string.login_create_account))
@@ -143,12 +140,6 @@ class RegistrationEndToEndTest : EndToEndTest() {
 
         app.openSettings()
         app.waitForText(otherEmail)
-        assertFalse(app.isShown(email))
-    }
-
-    private companion object {
-        const val PASSWORD = "a-very-strong-PASSWORD-for-testing"
-        const val INVALID_CODE = "The email verification code is invalid or expired."
-        val RESEND_COOLDOWN_MILLIS = 31.seconds.inWholeMilliseconds
+        assertFalse(app.isShown(EMAIL))
     }
 }

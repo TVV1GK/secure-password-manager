@@ -18,6 +18,8 @@ import org.junit.Rule
 import org.junit.rules.ExternalResource
 import org.junit.rules.RuleChain
 import org.junit.rules.TestRule
+import java.util.UUID
+import kotlin.time.Duration.Companion.seconds
 
 abstract class EndToEndTest {
 
@@ -69,7 +71,12 @@ abstract class EndToEndTest {
     }
 
     companion object {
+        val EMAIL = "e2e-${UUID.randomUUID()}@example.com"
+        const val PASSWORD = "a-very-strong-PASSWORD-for-testing"
         const val EMAIL_CODE_LENGTH = 6
+        val RESEND_COOLDOWN_MILLIS = 31.seconds.inWholeMilliseconds
+
+        const val INVALID_CODE = "The email verification code is invalid or expired."
 
         private const val LOCAL_NETWORK_PERMISSION = "android.permission.ACCESS_LOCAL_NETWORK"
         private const val LOCAL_NETWORK_PERMISSION_SDK = 37
