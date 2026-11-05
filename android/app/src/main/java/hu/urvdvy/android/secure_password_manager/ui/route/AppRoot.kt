@@ -54,10 +54,22 @@ private fun SignedInFlow(state: AppState.SignedIn) {
 @Composable
 private fun SignedOutFlow(reason: SessionEndReason?) {
     var registering by rememberSaveable { mutableStateOf(false) }
+    var alreadyRegisteredEmail by rememberSaveable { mutableStateOf<String?>(null) }
     if (registering) {
-        RegisterScreen(onBackToLogin = { registering = false })
+        RegisterScreen(
+            onBackToLogin = { registering = false },
+            onEmailAlreadyRegistered = { email ->
+                alreadyRegisteredEmail = email
+                registering = false
+            },
+        )
     } else {
-        LoginScreen(endReason = reason, onCreateAccount = { registering = true })
+        LoginScreen(
+            endReason = reason,
+            alreadyRegisteredEmail = alreadyRegisteredEmail,
+            onDismissAlreadyRegistered = { alreadyRegisteredEmail = null },
+            onCreateAccount = { registering = true },
+        )
     }
 }
 

@@ -1,7 +1,9 @@
 package hu.urvdvy.android.secure_password_manager.e2e
 
+import androidx.compose.ui.test.hasText
 import dagger.hilt.android.testing.HiltAndroidTest
 import hu.urvdvy.android.secure_password_manager.R
+import hu.urvdvy.android.secure_password_manager.e2e.support.ApiClient
 import hu.urvdvy.android.secure_password_manager.e2e.support.EndToEndTest
 import hu.urvdvy.android.secure_password_manager.e2e.support.MailpitCodeFetcher
 import hu.urvdvy.android.secure_password_manager.e2e.support.string
@@ -112,6 +114,29 @@ class RegistrationEndToEndTest : EndToEndTest() {
         app.waitForText(string(R.string.code_sent, EMAIL))
 
         app.verifyEmail(resent)
+        app.waitForVault()
+    }
+
+    @Test
+    fun sendsAnAlreadyRegisteredEmailBackToLogin() {
+        ApiClient().register(EMAIL, PASSWORD)
+
+        app.startRegistration(EMAIL, PASSWORD)
+        val code = MailpitCodeFetcher.awaitCode(EMAIL) { app.tap(string(R.string.register_action)) }
+        app.verifyEmail(code)
+
+        app.waitForText(string(R.string.login_email_in_use_title))
+        assertTrue(app.isShown(string(R.string.login_email_in_use_body, EMAIL)))
+        assertFalse(app.isShown(string(R.string.verify_email_title)))
+        assertFalse(app.isShown(string(R.string.register_subtitle)))
+
+        app.tapInDialog(string(R.string.action_ok))
+        app.waitUntilGone(hasText(string(R.string.login_email_in_use_title)))
+        assertTrue(app.isShown(string(R.string.login_title)))
+        assertEquals(EMAIL, app.valueOf(string(R.string.field_email)))
+
+        app.type(string(R.string.field_master_password), PASSWORD)
+        app.tap(string(R.string.login_action))
         app.waitForVault()
     }
 

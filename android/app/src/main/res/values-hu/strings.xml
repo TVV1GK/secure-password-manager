@@ -5,6 +5,7 @@
     <string name="session_restoring">Munkamenet visszaállítása…</string>
 
     <string name="action_cancel">Mégse</string>
+    <string name="action_ok">OK</string>
     <string name="action_save">Mentés</string>
     <string name="action_copy">Másolás</string>
     <string name="action_retry">Újra</string>
@@ -42,6 +43,8 @@
     <string name="login_in_progress">Széfed lekérése és biztonságos tárolása…</string>
     <string name="login_session_expired">A munkamenet lejárt. Kérlek, jelentkezz be újra.</string>
     <string name="login_second_factor_expired">A kétlépcsős azonosítás ideje lejárt. Kérlek, jelentkezz be újra.</string>
+    <string name="login_email_in_use_title">Az email-cím már használatban van</string>
+    <string name="login_email_in_use_body">Már létezik fiók ezzel a címmel: %1$s. Jelentkezz be vele.</string>
 
     <string name="register_title">Fiók létrehozása</string>
     <string name="register_subtitle">A mesterjelszó titkosítja a széfedet. Ha elfelejted, elveszíted az adataidhoz való hozzáférést, ezért válassz egyet, amit biztosan meg fogsz jegyezni.</string>

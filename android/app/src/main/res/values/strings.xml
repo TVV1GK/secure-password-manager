@@ -5,6 +5,7 @@
     <string name="session_restoring">Restoring your session…</string>
 
     <string name="action_cancel">Cancel</string>
+    <string name="action_ok">OK</string>
     <string name="action_save">Save</string>
     <string name="action_copy">Copy</string>
     <string name="action_retry">Retry</string>
@@ -42,6 +43,8 @@
     <string name="login_in_progress">Retrieving and securing your vault…</string>
     <string name="login_session_expired">Your session has expired. Please log in again.</string>
     <string name="login_second_factor_expired">The two-factor step timed out. Please log in again.</string>
+    <string name="login_email_in_use_title">Email already in use</string>
+    <string name="login_email_in_use_body">An account with %1$s already exists. Log in with it instead.</string>
 
     <string name="register_title">Create account</string>
     <string name="register_subtitle">Your master password encrypts your vault. If you forget it, you will lose access to your data, so choose one that you\'re sure you\'ll remember.</string>

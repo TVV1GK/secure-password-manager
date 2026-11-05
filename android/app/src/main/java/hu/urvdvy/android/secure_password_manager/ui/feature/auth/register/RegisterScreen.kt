@@ -6,6 +6,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -30,9 +31,17 @@ import hu.urvdvy.android.secure_password_manager.ui.theme.SecurePasswordManagerT
 @Composable
 fun RegisterScreen(
     onBackToLogin: () -> Unit,
+    onEmailAlreadyRegistered: (email: String) -> Unit,
     viewModel: RegisterViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+
+    LaunchedEffect(state.alreadyRegisteredEmail) {
+        state.alreadyRegisteredEmail?.let { email ->
+            viewModel.resetState()
+            onEmailAlreadyRegistered(email)
+        }
+    }
 
     BackHandler(enabled = !state.inProgress) {
         if (state.pending != null) {

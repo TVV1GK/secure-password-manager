@@ -8,6 +8,7 @@ import hu.urvdvy.android.secure_password_manager.R
 import hu.urvdvy.android.secure_password_manager.api.auth.AuthRepository
 import hu.urvdvy.android.secure_password_manager.api.auth.PendingRegistration
 import hu.urvdvy.android.secure_password_manager.api.auth.RegistrationOutcome
+import hu.urvdvy.android.secure_password_manager.core.network.AppException
 import hu.urvdvy.android.secure_password_manager.ui.common.UiText
 import hu.urvdvy.android.secure_password_manager.ui.common.toUiText
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,6 +28,7 @@ data class RegisterUiState(
     val inProgress: Boolean = false,
     val error: UiText? = null,
     val info: UiText? = null,
+    val alreadyRegisteredEmail: String? = null,
 ) {
     val emailValid: Boolean get() = Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()
     val passwordLongEnough: Boolean get() = password.length >= MIN_PASSWORD_LENGTH
@@ -117,12 +119,25 @@ class RegisterViewModel @Inject constructor(
                 block()
                 _state.update { uiState -> uiState.copy(inProgress = false) }
             }.onFailure { e ->
-                _state.update { uiState -> uiState.copy(inProgress = false, error = e.toUiText()) }
+                _state.update { uiState ->
+                    if (e is AppException.Api && e.status == HTTP_CONFLICT) {
+                        uiState.copy(
+                            inProgress = false,
+                            alreadyRegisteredEmail = uiState.email.trim()
+                        )
+                    } else {
+                        uiState.copy(inProgress = false, error = e.toUiText())
+                    }
+                }
             }
         }
     }
 
     fun resetState() {
         _state.value = RegisterUiState()
+    }
+
+    private companion object {
+        const val HTTP_CONFLICT = 409
     }
 }

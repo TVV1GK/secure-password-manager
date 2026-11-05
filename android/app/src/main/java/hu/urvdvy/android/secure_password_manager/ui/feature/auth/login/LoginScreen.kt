@@ -1,9 +1,11 @@
 package hu.urvdvy.android.secure_password_manager.ui.feature.auth.login
 
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -24,14 +26,22 @@ import hu.urvdvy.android.secure_password_manager.ui.theme.SecurePasswordManagerT
 @Composable
 fun LoginScreen(
     endReason: SessionEndReason?,
+    alreadyRegisteredEmail: String?,
+    onDismissAlreadyRegistered: () -> Unit,
     onCreateAccount: () -> Unit,
     viewModel: LoginViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
+    LaunchedEffect(alreadyRegisteredEmail) {
+        alreadyRegisteredEmail?.let(viewModel::onEmailChange)
+    }
+
     LoginScreenContent(
         state = state,
         endReason = endReason,
+        alreadyRegisteredEmail = alreadyRegisteredEmail,
+        onDismissAlreadyRegistered = onDismissAlreadyRegistered,
         onCreateAccount = {
             viewModel.resetState()
             onCreateAccount()
@@ -46,11 +56,26 @@ fun LoginScreen(
 private fun LoginScreenContent(
     state: LoginUiState,
     endReason: SessionEndReason?,
+    alreadyRegisteredEmail: String?,
+    onDismissAlreadyRegistered: () -> Unit,
     onCreateAccount: () -> Unit,
     onEmailChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
     onLogin: () -> Unit,
 ) {
+    alreadyRegisteredEmail?.let { email ->
+        AlertDialog(
+            onDismissRequest = onDismissAlreadyRegistered,
+            title = { Text(stringResource(R.string.login_email_in_use_title)) },
+            text = { Text(stringResource(R.string.login_email_in_use_body, email)) },
+            confirmButton = {
+                TextButton(onClick = onDismissAlreadyRegistered) {
+                    Text(stringResource(R.string.action_ok))
+                }
+            },
+        )
+    }
+
     FormScreen(
         icon = R.drawable.ic_lock,
         title = stringResource(R.string.login_title),
@@ -96,11 +121,17 @@ private fun LoginScreenContent(
 }
 
 @Composable
-private fun PreviewLoginScreen(state: LoginUiState, endReason: SessionEndReason? = null) {
+private fun PreviewLoginScreen(
+    state: LoginUiState,
+    endReason: SessionEndReason? = null,
+    alreadyRegisteredEmail: String? = null,
+) {
     SecurePasswordManagerTheme(dynamicColor = false) {
         LoginScreenContent(
             state = state,
             endReason = endReason,
+            alreadyRegisteredEmail = alreadyRegisteredEmail,
+            onDismissAlreadyRegistered = {},
             onEmailChange = {},
             onPasswordChange = {},
             onLogin = {},
@@ -147,4 +178,11 @@ private fun LoginServerErrorPreview() = PreviewLoginScreen(
 private fun LoginSessionExpiredPreview() = PreviewLoginScreen(
     state = LoginUiState(email = "preview@example.com"),
     endReason = SessionEndReason.SESSION_EXPIRED,
+)
+
+@Preview(name = "Email already in use", group = "Login", showBackground = true)
+@Composable
+private fun LoginEmailAlreadyInUsePreview() = PreviewLoginScreen(
+    state = LoginUiState(email = "preview@example.com"),
+    alreadyRegisteredEmail = "preview@example.com",
 )
