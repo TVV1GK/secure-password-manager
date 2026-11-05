@@ -68,8 +68,10 @@ abstract class EndToEndTest {
         fun autoLockManager(): AutoLockManager
     }
 
-    private companion object {
-        const val LOCAL_NETWORK_PERMISSION = "android.permission.ACCESS_LOCAL_NETWORK"
-        const val LOCAL_NETWORK_PERMISSION_SDK = 37
+    companion object {
+        const val EMAIL_CODE_LENGTH = 6
+
+        private const val LOCAL_NETWORK_PERMISSION = "android.permission.ACCESS_LOCAL_NETWORK"
+        private const val LOCAL_NETWORK_PERMISSION_SDK = 37
     }
 }

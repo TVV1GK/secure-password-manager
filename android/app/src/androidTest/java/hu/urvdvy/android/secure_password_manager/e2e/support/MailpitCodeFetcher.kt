@@ -36,8 +36,13 @@ object MailpitCodeFetcher {
             if (fresh != null) {
                 val text =
                     getJson("$mailpitBaseUrl/api/v1/message/$fresh")["Text"]!!.jsonPrimitive.content
-                return codeLine.find(text)?.groupValues?.get(1)
-                    ?: throw IllegalStateException("The email to $email carries no verification code:\n$text")
+
+                val code = codeLine.find(text)?.groupValues?.get(1)
+                when {
+                    code == null -> throw IllegalStateException("The email to $email carries no verification code:\n$text")
+                    code.length != EndToEndTest.EMAIL_CODE_LENGTH -> throw IllegalStateException("The email to $email carries a verification code of unexpected length: $code")
+                    else -> return code
+                }
             }
             Thread.sleep(POLL_INTERVAL_MILLIS)
         }
