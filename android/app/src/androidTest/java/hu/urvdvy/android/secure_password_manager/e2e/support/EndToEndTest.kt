@@ -50,6 +50,8 @@ abstract class EndToEndTest {
     @get:Rule(order = 3)
     val composeRule = createAndroidComposeRule<MainActivity>()
 
+    protected val app by lazy { AppRobot(composeRule) }
+
     @Before
     fun keepScreenOn() {
         composeRule.activityRule.scenario.onActivity { activity ->
