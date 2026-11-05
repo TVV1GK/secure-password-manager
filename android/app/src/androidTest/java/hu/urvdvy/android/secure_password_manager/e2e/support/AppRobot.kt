@@ -100,6 +100,9 @@ class AppRobot(private val rule: ComposeTestRule) {
         awaitNode(hasText(text) and hasClickAction() and !inDialog).scrolledIntoView()
             .performClick()
 
+    fun tapIcon(description: String) =
+        awaitNode(hasContentDescription(description) and hasClickAction()).performClick()
+
     fun tapInDialog(text: String) =
         awaitNode(hasText(text) and hasClickAction() and inDialog).scrolledIntoView().performClick()
 
@@ -202,6 +205,28 @@ class AppRobot(private val rule: ComposeTestRule) {
     }
 
     private fun waitForVaultList() = waitFor(hasContentDescription(string(R.string.vault_sort)))
+
+    fun waitForSync() = waitUntilGone(hasContentDescription(string(R.string.vault_pending_sync)))
+
+    fun openItem(name: String) {
+        tap(name)
+        waitForText(string(R.string.detail_password))
+    }
+
+    fun changeUsernameOfOpenItem(username: String) {
+        tapIcon(string(R.string.action_edit))
+        waitForText(string(R.string.editor_edit_title))
+        type(string(R.string.field_username), username)
+        tap(string(R.string.action_save))
+        waitUntilGone(hasText(string(R.string.editor_edit_title)))
+        waitForText(username)
+    }
+
+    fun removeOpenItem() {
+        tapIcon(string(R.string.action_remove))
+        tapInDialog(string(R.string.action_remove))
+        waitForVaultList()
+    }
 
     // endregion
 
