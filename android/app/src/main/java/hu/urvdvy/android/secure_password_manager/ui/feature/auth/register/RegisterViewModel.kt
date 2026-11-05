@@ -83,19 +83,17 @@ class RegisterViewModel @Inject constructor(
     fun verify() {
         val current = _state.value
         val pending = current.pending ?: return
-        var result: RegistrationOutcome? = null
         launchAction {
             authRepository.verifyEmailCode(pending.verificationToken, current.code)
-            result = authRepository.completeRegistration(pending)
-            when (result) {
-                RegistrationOutcome.Registered ->
+            when (authRepository.completeRegistration(pending)) {
+                RegistrationOutcome.Registered -> {
+                    resetState()
                     authRepository.login(current.email, current.password)
+                }
 
                 is RegistrationOutcome.EmailVerificationRequired -> Unit
             }
         }
-
-        if (result == RegistrationOutcome.Registered) resetState()
     }
 
     fun resendCode() = _state.value.pending?.run {
