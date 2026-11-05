@@ -20,7 +20,7 @@ object MailpitCodeFetcher {
         InstrumentationRegistry.getArguments().getString(MAILPIT_ARGUMENT)?.trimEnd('/')
             ?: throw IllegalStateException("The `$MAILPIT_ARGUMENT` instrumentation argument is missing.")
 
-    private val codeLine = Regex("(?m)^\\s*(\\d{6})\\s*$")
+    private val codeLine = Regex("(?m)^\\s*(\\d+)\\s*$")
 
     fun awaitCode(
         email: String,
