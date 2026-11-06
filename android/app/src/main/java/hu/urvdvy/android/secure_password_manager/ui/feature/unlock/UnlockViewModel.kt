@@ -49,7 +49,7 @@ class UnlockViewModel @Inject constructor(
                 viewModelScope.launch {
                     runCatching {
                         unlocker.unlockWithPassword(password)
-                        _state.update { uiState -> uiState.copy(password = "", inProgress = false) }
+                        resetState()
                     }.onFailure { e ->
                         _state.update { it.copy(inProgress = false, error = e.toUiText()) }
                     }
@@ -72,6 +72,13 @@ class UnlockViewModel @Inject constructor(
 
     fun logout() {
         _state.update { uiState -> uiState.copy(inProgress = true, confirmLogoutPending = null) }
-        viewModelScope.launch { authRepository.logout() }
+        viewModelScope.launch {
+            authRepository.logout()
+            resetState()
+        }
+    }
+
+    fun resetState() {
+        _state.value = UnlockUiState()
     }
 }
