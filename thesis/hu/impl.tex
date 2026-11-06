@@ -929,7 +929,7 @@ A navigációs vezérlő (\texttt{NavController}) a bejelentkezett állapothoz t
 \subsection{Kulcsszármaztatás és a széf titkosítása}
 \label{sec:impl:android:crypto}
 
-A végponttól végpontig terjedő titkosítás alapja, hogy a széf kulcsa kizárólag az eszközön, a mesterjelszóból állítható elő, és sem a kulcs, sem a mesterjelszó nem kerül soha a szerverhez. A kulcsok előállításának menetét a \ref{fig:impl:android:keys}.~ábra szemlélteti.
+A végpontok közötti titkosítás alapja, hogy a széf kulcsa kizárólag az eszközön, a mesterjelszóból állítható elő, és sem a kulcs, sem a mesterjelszó nem kerül soha a szerverhez. A kulcsok előállításának menetét a \ref{fig:impl:android:keys}.~ábra szemlélteti.
 
 \begin{enumerate}
 	\item \textbf{Kulcsnyújtás:} a mesterjelszóból és a fiókhoz tartozó 32 bájtos véletlen sóból az Argon2id~\cite{rfc9106} memóriaigényes kulcsszármaztató függvény egy 32 bájtos értéket állít elő. A paraméterek (19~MiB memória, 2 iteráció, 1 szál) az OWASP ajánlásának~\cite{owasp-password-storage} megfelelő értékek. A memóriaigény miatt egy támadó a jelszavak próbálgatását videokártyákon vagy célhardveren sem tudja nagyságrendekkel felgyorsítani, a felhasználó számára viszont a számítás csak egyszer, a bejelentkezéskor és a feloldáskor jelent rövid várakozást.
