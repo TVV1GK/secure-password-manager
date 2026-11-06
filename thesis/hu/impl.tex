@@ -627,6 +627,89 @@ A lejárt vagy már nem szükséges adatokat ütemezett feladatok törlik az ada
 	\label{tab:impl:backend:scheduling}
 \end{table}
 
+\subsection{Tesztelés}
+\label{sec:impl:backend:testing}
+
+A szerveroldal tesztjei JUnit~5 keretrendszerrel készültek, a függőségek helyettesítésére a Mockito könyvtárat használtam. A tesztek a \texttt{src/test/java} könyvtárban, a tesztelt osztályéval megegyező csomagban találhatók. A tesztelés során a szerver viselkedését elsősorban a REST API-n keresztül vizsgáltam, mivel a fő célom egy kérés teljes útjának az ellenőrzése volt. A tesztek két csoportba sorolhatók:
+
+\begin{itemize}
+	\item \textbf{Integrációs tesztek} (171 teszt): a vezérlőket a teljes alkalmazáskörnyezettel együtt tesztelik. Egy vezérlő műkődése nem függ egy másiktól, az előkészítés során az adatok a tárolókon keresztül vannak beszúrva az adatbázisba. A HTTP kéréseket a Spring \texttt{MockMvc} küldi ki.
+	\item \textbf{Unit tesztek} (41 teszt): az önállóan is értelmezhető segédosztályokat (\texttt{helpers}, \texttt{validators}) és bizonyos osztályokat (\texttt{SecurePasswordManagerApplication}, \texttt{SchedulingConfig}) a függőségeik Mockito-val készült helyettesítőivel tesztelik.
+\end{itemize}
+
+\subsubsection{A tesztkörnyezet}
+\label{sec:impl:backend:testing:env}
+
+Az integrációs tesztek közös alaposztálya az \texttt{ApiTestBase}, amely a \texttt{test} profillal, valódi PostgreSQL adatbázison (\texttt{test-db}) indítja el az alkalmazást, így a tesztek a Flyway migrációkkal felépített, éles sémán futnak, és a munkamenetek is ugyanúgy az adatbázisban tárolódnak, mint üzem közben. Minden teszt előtt az összes tábla tartalma törlődik, ezzel biztosítva az egymástól való függetlenségüket. Az alaposztály és a tesztek többi segédosztálya a \texttt{testsupport} csomagban található.
+
+A külső függőségeket az alaposztály a következőképpen kezeli:
+
+\begin{itemize}
+	\item \textbf{Levelezés:} a levelek küldését végző \texttt{JavaMailSender} helyettesítővel van lecserélve, amely elkapja a kimenő leveleket. A tesztek ezekből olvassák ki a megerősítő kódot egy reguláris kifejezés segítségével, így a levél tartalma is ellenőrzésre kerül. A levelezés szükség esetén ki is kapcsolható, így a levelezés nélküli működés is tesztelhető.
+	\item \textbf{OpenPGP kulcs:} a tesztkörnyezet a \texttt{PgpTestKeys} segítségével a szerver indulásához szükséges kulcspárt futás közben, egy ideiglenes fájlba generálja.
+	\item \textbf{SRP kliens:} a \texttt{SrpTestClient} ugyanazokat a számításokat végzi, mint az Android alkalmazás. A bejelentkezési tesztek így a protokoll teljes lefolyását ellenőrzik, beleértve a szerver bizonyítékának ($M_2$) ellenőrzését is.
+\end{itemize}
+
+A tesztek a kéréseket az \texttt{ApiClient} segédosztályon keresztül küldik, amely a \texttt{MockMvc} köré épülve egy valódi klienshez hasonlóan viselkedik: megjegyzi a válaszokban kapott sütiket és a következő kérésekhez csatolja is azokat, a szerver által törölt sütiket pedig elfelejti. Emellett a kérések törzsét JSON formátumba alakítja, a válaszokat feldolgozza, és az e-mail-megerősítést igénylő kérésekhez hozzáadja a megerősítő tokent tartalmazó fejlécet.
+
+Az alaposztály segédmetódusai lehetővé teszik, hogy egy teszt a vizsgálni kívánt állapotból induljon, és ne kelljen minden alkalommal végigjárnia az odavezető lépéseket. Többek között létrehozható egy fiók, és beállítható hozzá a TOTP vagy az e-mailes 2FA, de akár különböző állapotú munkamenetek is előállíttathatók. A széf tesztjeihez a \texttt{VaultSeeder} segédosztály elemeket és eseményeket, az e-mail-megerősítés tesztjeihez az \texttt{EmailVerificationTokenIssuer} segédosztály tokeneket és kódokat tud létrehozni.
+
+\subsubsection{A tesztek felépítése}
+\label{sec:impl:backend:testing:structure}
+
+Minden vezérlőhöz egy tesztosztály tartozik, amelyen belül a végpontokat egy-egy \texttt{@Nested} belső osztály csoportosítja. A tesztmetódusok neve egy teljes mondatként írja le az elvárt viselkedést (például \texttt{rejectsATotpCodeWhoseTimeStepIsAlreadyUsed}). Egy végpont tesztjei általában a következő eseteket fedik le:
+
+\begin{itemize}
+	\item a sikeres működést és annak minden mellékhatását (például az adatbázisban létrejött rekordokat vagy a munkamenet változását);
+	\item az üzleti szabályok megsértését (például egy lejárt, más munkamenethez vagy más célra kiállított token használatát);
+	\item a hibás vagy hiányos kérések validációját;
+	\item a hozzáférés-szabályozást (például a végponthoz a vendég állapotú kliens hozzáférését).
+\end{itemize}
+
+A \ref{lst:impl:backend:test}.~forráskód egy jellemző tesztet mutat be, amely azt ellenőrzi, hogy egy TOTP kód még az érvényességi idején belül sem használható fel kétszer. A teszt a fiókot és a már felhasznált időlépést  előkészíti, majd a kód beküldése után ellenőrzi, hogy a válasz státuszkódja és tartalma az elvártnak megfelel-e, és hogy a munkamenet továbbra is a második lépésre vár-e.
+
+\begin{lstlisting}[language=java, caption={A TOTP kódok ismételt felhasználásának tesztje}, label={lst:impl:backend:test}]
+private void assertWaitingOnTwoFactorAuthentication(ApiClient client) {
+	assertInstanceOf(PendingTwoFactorAuthenticationToken.class, authenticationOf(client),
+	"The client must still wait on two-factor authentication.");
+}
+
+// ...
+
+@Test
+public void rejectsATotpCodeWhoseTimeStepIsAlreadyUsed() throws Exception {
+	Account account = createAccount(EMAIL);
+	String secret = enableTotp(account);
+	Instant now = Instant.now();
+	totpUsedTimeStepService.claim(account, now.getEpochSecond() / TotpCodeService.TIME_STEP);
+	ApiClient client = loginPending(EMAIL);
+	
+	client.post(SECOND_FACTOR_URL, secondFactorRequest(TotpTwoFactorMethod.METHOD_NAME, totpCode(secret, now)))
+	.andExpect(status().isBadRequest())
+	.andExpect(jsonPath("$." + AttemptResponse.Fields.error).value(TOTP_CODE_ALREADY_USED))
+	.andExpect(jsonPath("$." + AttemptResponse.Fields.triesLeft)
+	.value(totpProperties.attempts().maxAttempts()));
+	
+	assertWaitingOnTwoFactorAuthentication(client);
+}
+\end{lstlisting}
+
+\subsubsection{A tesztek futtatása}
+\label{sec:impl:backend:testing:run}
+
+A tesztek a \texttt{test-db} adatbázist használják, amely elkülönül a fejlesztői adatoktól, és a \texttt{test} profil saját beállításaival (\texttt{application-test.properties}) futnak. A futó konténerben az alábbi paranccsal indíthatók:
+
+\begin{lstlisting}[language=bash]
+docker compose exec backend mvn test
+\end{lstlisting}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.6\linewidth]{backend_test_results.png}
+	\caption{A szerveroldal tesztosztályainak sikeres futása Visual Studio Code-ban}
+	\label{fig:impl:backend:tests}
+\end{figure}
+
 \section{Android}
 \label{sec:impl:android}
 
