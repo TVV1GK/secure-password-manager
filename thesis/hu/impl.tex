@@ -1142,7 +1142,33 @@ A végpontok közötti tesztek a Compose tesztkönyvtárával indítják el a \t
 
 A tesztek közös alaposztálya az \texttt{EndToEndTest}, ez állítja fel a tesztelés alapját. Minden teszt előtt törlődnek az alkalmazás adatai, így egy teszt által létrehozott munkamenet vagy helyi széf nem befolyásolhatja a következőt. A megerősítő kódokat a \texttt{MailpitCodeFetcher} a Mailpit REST API-ján keresztül olvassa ki az elfogott levelekből. Azokban a tesztekben, ahol nem maga a regisztráció a vizsgált funkció, a fiókot az \texttt{ApiClient} közvetlenül a szerver API-ján keresztül hozza létre, a regisztrációs folyamat gyorsítása végett. Ezek a segédosztályok az \texttt{e2e.support} csomagban találhatók.
 
-A felület vezérlését az \texttt{AppRobot} osztály végzi. A robot a gyakori felhasználói lépéseket (például bejelentkezés, elem felvétele, a hitelesítő alkalmazás beállítása) egy-egy metódusba foglalja. A felületi elemeket a megjelenített szövegük alapján keresi meg. Ha egy várt elem nem jelenik meg időben, a robot a hibaüzenet mellé a teljes képernyő felépítését is kiírja a naplóba, hogy megkönnyítse a hiba okának megtalálását. A TOTP kódokat a tesztek az alkalmazás saját \texttt{Totp} osztályával állítják elő a beállításkor megjelenített kulcsból, és szükség esetén megvárják a következő időlépést, mivel a szerver egy kódot csak egyszer fogad el.
+A felület vezérlését az \texttt{AppRobot} osztály végzi. A robot a gyakori felhasználói lépéseket (például bejelentkezés, elem felvétele, a hitelesítő alkalmazás beállítása) egy-egy metódusba foglalja. A felületi elemeket a megjelenített szövegük alapján keresi meg. Ha egy várt elem nem jelenik meg időben, a robot a hibaüzenet mellé a teljes képernyő felépítését is kiírja a naplóba, hogy megkönnyítse a hiba okának megtalálását.
+
+A tesztosztályok funkciókra szétbontva tesztelik az alkalmazást. A tesztmetódusok neve egy teljes mondatként írja le az elvárt viselkedést (például \texttt{syncsEditsAndRemovalsToTheServer}). A létrehozott e-mail-címek  \texttt{e2e-<UUID>@example.com} formátumban jönnek létre az ütközések elkerülése érdekében. A TOTP kódokat a tesztek az alkalmazás saját \texttt{Totp} osztályával állítják elő a beállításkor megjelenített kulcsból, és szükség esetén megvárják a következő időlépést, mivel a szerver egy kódot csak egyszer fogad el. Hasolóan hosszabb ideig várakozik a metódus, ha új megerősítő kódot szeretne kérni vagy a zárolást ellenőrizni.
+
+A végpontok közötti tesztosztályokat a \ref{tab:impl:android:tests:e2e}.~táblázat foglalja össze.
+
+\begin{table}[H]
+	\centering
+	\small
+	\begin{tabular}{|p{0.33\linewidth}|p{0.07\linewidth}|p{0.51\linewidth}|}
+		\hline
+		\textbf{Tesztosztály} & \textbf{Tesz\-tek} & \textbf{Ellenőrzött működés} \\
+		\hline
+		\texttt{RegistrationEndToEndTest} & 5 & az űrlap ellenőrzései, az e-mail-cím megerősítése hibás és helyes kóddal, a kód újraküldése, a már regisztrált e-mail-cím kezelése, új fiók regisztrálása kijelentkezés után \\
+		\hline
+		\texttt{SessionEndToEndTest} & 4 & a bejelentkezési űrlap, újbóli bejelentkezés kijelentkezés után, a széf zárolása és feloldása, kijelentkezés zárolt állapotból \\
+		\hline
+		\texttt{VaultEndToEndTest} & 7 & az elemek felvétele, megtekintése, szerkesztése és törlése, az űrlap ellenőrzései, az elemek megmaradása és szinkronizációja a szerveren \\
+		\hline
+		\texttt{TwoFactorEndToEndTest} & 5 & a hitelesítő alkalmazás és az e-mailes módszer beállítása és használata, a helyreállító kódok egyszeri felhasználhatósága, bejelentkezés a második lépés kikapcsolása után, a második lépés megszakítása \\
+		\hline
+		\texttt{PreferencesEndToEndTest} & 4 & az automatikus zárolás ideje és a zárolás a háttérben töltött idő után, a téma és a nyelv váltása \\
+		\hline
+	\end{tabular}
+	\caption{Az Android alkalmazás végpontok közötti tesztjei}
+	\label{tab:impl:android:tests:e2e}
+\end{table}
 
 A \ref{lst:impl:android:test}.~forráskód egy jellemző tesztet mutat be, amely azt ellenőrzi, hogy az elemek létrehozása, módosítása és törlése szinkronizálódik a szerverre, és egy újbóli bejelentkezés után a szerverről letöltött széf a módosított állapotot tartalmazza.
 
@@ -1169,30 +1195,6 @@ fun syncsEditsAndRemovalsToTheServer() {
     assertFalse(app.isShown(ITEM_USERNAME))
 }
 \end{lstlisting}
-
-A végpontok közötti tesztosztályokat a \ref{tab:impl:android:tests:e2e}.~táblázat foglalja össze.
-
-\begin{table}[H]
-	\centering
-	\small
-	\begin{tabular}{|p{0.33\linewidth}|p{0.07\linewidth}|p{0.51\linewidth}|}
-		\hline
-		\textbf{Tesztosztály} & \textbf{Tesz\-tek} & \textbf{Ellenőrzött működés} \\
-		\hline
-		\texttt{RegistrationEndToEndTest} & 5 & az űrlap ellenőrzései, az e-mail-cím megerősítése hibás és helyes kóddal, a kód újraküldése, a már regisztrált e-mail-cím kezelése, új fiók regisztrálása kijelentkezés után \\
-		\hline
-		\texttt{SessionEndToEndTest} & 4 & a bejelentkezési űrlap, újbóli bejelentkezés kijelentkezés után, a széf zárolása és feloldása, kijelentkezés zárolt állapotból \\
-		\hline
-		\texttt{VaultEndToEndTest} & 7 & az elemek felvétele, megtekintése, szerkesztése és törlése, az űrlap ellenőrzései, az elemek megmaradása és szinkronizációja a szerveren \\
-		\hline
-		\texttt{TwoFactorEndToEndTest} & 5 & a hitelesítő alkalmazás és az e-mailes módszer beállítása és használata, a helyreállító kódok egyszeri felhasználhatósága, bejelentkezés a második lépés kikapcsolása után, a második lépés megszakítása \\
-		\hline
-		\texttt{PreferencesEndToEndTest} & 4 & az automatikus zárolás ideje és a zárolás a háttérben töltött idő után, a téma és a nyelv váltása \\
-		\hline
-	\end{tabular}
-	\caption{Az Android alkalmazás végpontok közötti tesztjei}
-	\label{tab:impl:android:tests:e2e}
-\end{table}
 
 \subsubsection{A tesztek futtatása}
 \label{sec:impl:android:testing:run}
