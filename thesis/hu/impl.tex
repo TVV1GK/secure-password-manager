@@ -634,7 +634,7 @@ A szerveroldal tesztjei JUnit~5 keretrendszerrel készültek, a függőségek he
 
 \begin{itemize}
 	\item \textbf{Egység (\emph{unit}) tesztek} (41 teszt): az önállóan is értelmezhető segédosztályokat (\texttt{helpers}, \texttt{validators}) és bizonyos osztályokat (\texttt{SecurePasswordManagerApplication}, \texttt{SchedulingConfig}) a függőségeik Mockito-val készült helyettesítőivel tesztelik.
-	\item \textbf{Integrációs (\emph{integration}) tesztek} (171 teszt): a vezérlőket a teljes alkalmazáskörnyezettel együtt tesztelik. Egy vezérlő műkődése nem függ egy másiktól, az előkészítés során az adatok a tárolókon keresztül vannak beszúrva az adatbázisba. A HTTP kéréseket a Spring \texttt{MockMvc} küldi ki. A következő (\ref{sec:impl:backend:testing:integration}) szekció ezt részletezi.
+	\item \textbf{Integrációs (\emph{integration}) tesztek} (171 teszt): a vezérlőket a teljes alkalmazáskörnyezettel együtt tesztelik. Egy vezérlő műkődése nem függ egy másiktól, az előkészítés során az adatok a tárolókon keresztül vannak beszúrva az adatbázisba. A HTTP kéréseket a Spring \texttt{MockMvc} küldi ki. A következő (\ref{sec:impl:backend:testing:integration}.)~szekció ezt részletezi.
 \end{itemize}
 
 \subsubsection{Integrációs tesztek}
@@ -1129,8 +1129,8 @@ Az alkalmazás a felület szintjén is igyekszik megakadályozni, hogy az érzé
 Az Android alkalmazás tesztjei két szinten készültek:
 
 \begin{itemize}
-	\item \textbf{Egység (\emph{unit}) tesztek} (115 teszt): az \texttt{app/src/test} könyvtárban a tesztelni kívánt osztály csomagjában, a JVM-en, emulátor nélkül futnak. Az Android függőség nélküli komponenseket ellenőrzik: a kriptográfiai műveleteket, a szinkronizáció összevonási logikáját és a hálózati hibák kezelését. A segédosztályok a \texttt{testsupport} csomagban vannak.
-	\item \textbf{Végpontok közötti (\emph{end-to-end}) tesztek} (25 teszt): az \texttt{app/src/androidTest} könyvtárban az \texttt{e2e} csomagban, emulátoron vagy fizikai eszközön futnak. Az alkalmazást a felületén keresztül vezérlik, a valódi szerverrel és a Mailpit levelezőszerverrel együttműködve. Ezt a \ref{sec:impl:android:testing:e2e}.~szekció részletezi.
+	\item \textbf{Egység (\emph{unit}) tesztek} (115 teszt): az \texttt{app/src/test} könyvtárban, a tesztelt osztályéval megegyező csomagban találhatók meg, és a JVM-en, emulátor nélkül futnak. Az Android függőség nélküli komponenseket ellenőrzik: a kriptográfiai műveleteket, a szinkronizáció összevonási logikáját és a hálózati hibák kezelését. A segédosztályok a \texttt{testsupport} csomagban vannak.
+	\item \textbf{Végpontok közötti (\emph{end-to-end}) tesztek} (25 teszt): az \texttt{app/src/androidTest} könyvtárban, az \texttt{e2e} csomagban találhatók meg, és emulátoron vagy fizikai eszközön futnak. Az alkalmazást a felületén keresztül vezérlik, a valódi szerverrel és a Mailpit levelezőszerverrel együttműködve. A következő (\ref{sec:impl:android:testing:e2e}.)~szekció ezt részletezi.
 \end{itemize}
 
 Mindkét szint JUnit~4 keretrendszerrel készült, mivel az Android tesztfuttató és a Compose tesztkönyvtára erre épül.
