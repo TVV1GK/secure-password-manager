@@ -84,7 +84,7 @@ Indításkor az alkalmazás először megpróbálja visszaállítani a korábbi 
 
 \begin{itemize}
 	\item \textbf{Első indításkor} vagy kijelentkezés után a bejelentkezési képernyő jelenik meg (\ref{fig:user:start:login}.~ábra). Itt az e-mail-címünk és a mesterjelszavunk megadásával bejelentkezhetünk, vagy a „Fiók létrehozása” gombbal új fiókot regisztrálhatunk.
-	\item \textbf{Korábbi bejelentkezés esetén} a munkamenet megmarad, de a széf zárolt állapotban indul (\ref{fig:user:start:unlock}.~ábra). A feloldáshoz meg kell adni a mesterjelszót. Ha a biometrikus feloldást korábban bekapcsoltuk, a rendszer azonnal felkínálja az ujjlenyomattal vagy arcfelismeréssel történő azonosítást, amelyet a „Mesterjelszó használata” gombbal kihagyhatunk, később pedig a „Feloldás biometrikusan” gombbal újra elindíthatunk. A „Kijelentkezés” gombbal a munkamenet lezárható, ekkor a bejelentkezési képernyő jelenik meg.
+	\item \textbf{Korábbi bejelentkezés esetén} a munkamenet megmarad, de a széf zárolt állapotban indul (\ref{fig:user:start:unlock}.~ábra). A feloldáshoz meg kell adni a mesterjelszót. Ha a biometrikus feloldást korábban bekapcsoltuk, a rendszer azonnal felkínálja az ujjlenyomattal vagy arcfelismeréssel történő azonosítást, amelyet a „Mesterjelszó használata” gombbal kihagyhatunk, később pedig a „Feloldás biometrikusan” gombbal újra elindíthatunk. A „Kijelentkezés” gombbal a munkamenet lezárható, ekkor a bejelentkezési képernyő jelenik meg. A kijelentkezés előtt az alkalmazás itt is megerősítést kér (\ref{sec:user:settings:logout}.~szekció).
 \end{itemize}
 
 \begin{figure}[H]
@@ -119,7 +119,7 @@ A regisztráció, a bejelentkezés és a széf feloldásának részleteit a köv
 	\item \textbf{Mesterjelszó megerősítése:} a mesterjelszó ismételt megadása az elgépelések elkerülése érdekében.
 \end{itemize}
 
-Ha valamelyik mező nem felel meg a feltételeknek, az alkalmazás a mező alatt jelzi a hibát (például „Adj meg egy érvényes e-mail-címet.” vagy „A jelszavak nem egyeznek.”). A „Már van fiókom” gombbal visszatérhetünk a bejelentkezési képernyőre.
+Ha valamelyik mező nem felel meg a feltételeknek, az alkalmazás a mező alatt jelzi a hibát (például „Adj meg egy érvényes e-mail-címet.” vagy „A jelszavak nem egyeznek.”). A „Már van fiókom” gombbal visszatérhetünk a bejelentkezési képernyőre. Ha a megadott e-mail-címhez már tartozik fiók, az alkalmazás a bejelentkezési képernyőre irányít, ahol „Az email-cím már használatban van” üzenet jelenik meg, és az e-mail-cím mező már ki van töltve.
 
 A mesterjelszó megválasztásakor különösen körültekintően kell eljárni. A széf tartalmát kizárólag a mesterjelszóból előállított kulcs képes visszafejteni, és ezt a jelszót a szerver sem ismeri. Emiatt egy elfelejtett mesterjelszó nem állítható vissza: elvesztése a széfben tárolt összes adat elvesztését jelenti. Erre a regisztrációs képernyő is figyelmeztet.
 
@@ -266,7 +266,7 @@ A vágólapra másolt érzékeny adatok (jelszavak, kódok) egy perc elteltével
 Új elemet az alsó navigációs sáv „Új” gombjával vehetünk fel, egy meglévő elemet pedig a „Szerkesztés” gombbal módosíthatunk. Mindkét esetben ugyanaz az űrlap jelenik meg (\ref{fig:user:vault:editor:form}.~ábra), amely a következő mezőket tartalmazza:
 
 \begin{itemize}
-	\item \textbf{Név:} az elem megnevezése, például a szolgáltatás neve. Ez az egyetlen kötelező mező.
+	\item \textbf{Név:} az elem megnevezése, például a szolgáltatás neve. Ez az egyetlen kötelező mező, ezt a  csillag (*) jelzi.
 	\item \textbf{E-mail-cím vagy felhasználónév:} az azonosító, amellyel az adott szolgáltatásba bejelentkezünk.
 	\item \textbf{Jelszó:} a szolgáltatáshoz tartozó jelszó, amelyet kézzel is megadhatunk, vagy a „Jelszó generálása” gombbal előállíthatunk (\ref{sec:user:vault:editor:generator}.~szekció).
 	\item \textbf{Weboldalak:} a szolgáltatás címe. A „Weboldal hozzáadása” gombbal több cím is megadható, a felesleges címek a „Weboldal eltávolítása” gombbal törölhetők.
@@ -320,7 +320,7 @@ Az alkalmazás a széf tartalmát az eszközön is eltárolja, és a változáso
 
 Internetkapcsolat hiányában az alkalmazás offline módban működik, ezt a lista tetején megjelenő „Offline mód. Az eszközön tárolt másolat látható.” felirat jelzi. Offline módban is lehetséges a széf feloldása, az elemek megtekintése, másolása, valamint új elemek felvétele, szerkesztése és törlése. A még nem szinkronizált módosításokat az alkalmazás megjegyzi és a „Még nincs szinkronizálva” ikon látható. A kapcsolat helyreállása után a módosítások automatikusan feltöltődnek a szerverre. Ha a szinkronizálás nem sikerül, a „Húzd le az újrapróbáláshoz” üzenet jelenik meg.
 
-Előfordulhat, hogy egy elemet offline módosítunk, miközben egy másik eszközről ugyanezt az elemet törölték. Ilyenkor az alkalmazás nem veti el a módosításainkat, hanem azokat egy új elemként menti el, amelynek nevét az „(ütközés)” utótag egészíti ki. Az ütköző elemet ezután szabadon megtarthatjuk vagy eltávolíthatjuk.
+Előfordulhat, hogy egy elemet offline módosítunk, miközben egy másik eszközről ugyanezt az elemet módosították vagy törölték. Ilyenkor az alkalmazás nem veti el a módosításainkat, hanem azokat egy új elemként menti el, amelynek nevét az „(ütközés)” utótag egészíti ki. Az ütköző elemet ezután szabadon megtarthatjuk vagy eltávolíthatjuk.
 
 \begin{figure}[H]
 	\centering
@@ -348,7 +348,7 @@ A „Kétlépcsős azonosítás” részben kapcsolhatjuk be és ki a bejelentke
 
 \begin{itemize}
 	\item \textbf{Hitelesítő alkalmazás:} bekapcsoláskor az alkalmazás egy QR-kódot és egy beállítási kulcsot jelenít meg (\ref{fig:user:settings:2fa:totp}.~ábra). A QR-kódot a hitelesítő alkalmazással beolvasva, vagy a beállítási kulcsot kézzel megadva a hitelesítő alkalmazás kódokat kezd generálni. Az egyik ilyen kódot beírva és a „Bekapcsolás” gombot választva a módszer aktívvá válik.
-	\item \textbf{E-mail:} bekapcsoláskor az alkalmazás egy kódot küld a regisztrált e-mail-címre, amelyet beírva és a „Bekapcsolás” gombot választva a módszer aktívvá válik.
+	\item \textbf{E-mail:} bekapcsoláskor az alkalmazás egy kódot küld a regisztrált e-mail-címre, amelyet beírva és a „Bekapcsolás” gombot választva a módszer aktívvá válik. Ha a szerveren nem érhető el az e-mail-küldés, ezt a kapcsoló alatt „Az e-mail-küldés nem érhető el a szerveren” felirat jelzi. Ilyenkor a módszer nem kapcsolható be, egy korábban bekapcsolt e-mailes módszer pedig bejelentkezéskor nem használható, de továbbra is kikapcsolható.
 \end{itemize}
 
 Az első módszer bekapcsolásakor az alkalmazás tíz \textbf{helyreállító kódot} is megjelenít (\ref{fig:user:settings:2fa:recovery}.~ábra). Ezek bármelyike egyszer használható bejelentkezéskor, ha a többi módszerhez már nem férünk hozzá. A kódok csak ekkor láthatók, ezért fontos, hogy biztonságos helyen eltároljuk őket. Ebben az „Összes másolása” gomb segít. A kódok elmentése után az „Elmentettem a kódokat” gombbal zárhatjuk be az ablakot. A beállítások között mindig látható, hány fel nem használt kód maradt, és az „Új kódok generálása” gombbal új kódokat kérhetünk. Ilyenkor a korábbi kódok érvénytelenné válnak.
@@ -393,4 +393,4 @@ A „Megjelenés” részben az alkalmazás nyelve (magyar, angol vagy a rendsze
 \subsection{Kijelentkezés}
 \label{sec:user:settings:logout}
 
-A beállítások alján található „Kijelentkezés” gombbal léphetünk ki a fiókból. Kijelentkezéskor az alkalmazás törli az eszközön tárolt széfet, ezért ha vannak még nem szinkronizált módosítások, az alkalmazás figyelmeztet, hogy ezek el fognak veszni. Ilyenkor érdemes előbb helyreállítani az internetkapcsolatot és megvárni a szinkronizálást.
+A beállítások alján található „Kijelentkezés” gombbal léphetünk ki a fiókból. A kijelentkezés előtt az alkalmazás megerősítést kér. Kijelentkezéskor az alkalmazás törli az eszközön tárolt széfet, ezért ha vannak még nem szinkronizált módosítások, a megerősítő ablak arra is figyelmeztet, hogy ezek el fognak veszni. Ilyenkor érdemes előbb helyreállítani az internetkapcsolatot és megvárni a szinkronizálást.

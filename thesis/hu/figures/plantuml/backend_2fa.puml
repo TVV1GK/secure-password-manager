@@ -26,6 +26,8 @@ interface TwoFactorAttemptService {
 interface TwoFactorMethod {
   + getMethodName() : String
   + isEnabled(account : Account) : boolean
+  + isEnrolled(account : Account) : boolean
+  + canBeDisabled() : boolean
   + verify(account : Account, code : String) : TwoFactorVerificationResult
   + disable(account : Account)
   + supportsChallenge() : boolean

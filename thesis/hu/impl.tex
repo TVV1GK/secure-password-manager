@@ -160,7 +160,7 @@ Az alkalmazás erőforrásai a \texttt{src/main/resources} könyvtárban találh
 	\label{tab:impl:backend:resources}
 \end{table}
 
-A tesztek erőforrásai a \texttt{src/test/resources} könyvtárban találhatók. Az itt lévő \texttt{application-test.properties} a \texttt{test} profil beállításait tartalmazza: a tesztadatbázis elérését, a kikapcsolt levelezést és ütemezett feladatokat, valamint a csak tesztelésre szolgáló titkos kulcsokat.
+A tesztek erőforrásai a \texttt{src/test/resources} könyvtárban találhatók. Az itt lévő \texttt{application-test.properties} a \texttt{test} profil beállításait tartalmazza: a tesztadatbázis elérését, a levelezés és a kikapcsolt ütemezett feladatok beállításait, valamint a csak tesztelésre szolgáló titkos kulcsokat. A levelezés a tesztekben be van kapcsolva, a levelek kiküldését azonban a tesztkörnyezet helyettesítővel cseréli le (\ref{sec:impl:backend:testing:integration}.~szekció).
 
 \subsection{Keretrendszer választása}
 \label{sec:impl:backend:framework}
@@ -210,7 +210,7 @@ A projekt függőségeit a Maven kezeli a \texttt{pom.xml} fájl alapján. A Spr
 		\hline
 		\texttt{lombok} & ismétlődő kódrészletek (konstruktorok, getterek, stb.) generálása fordítási időben \\
 		\hline
-		\texttt{spring-boot-starter-test} & tesztelés \\
+		\texttt{spring-boot-starter-test}, \texttt{spring-boot-starter-webmvc-test} & tesztelés (JUnit~5, Mockito, \texttt{MockMvc}) \\
 		\hline
 	\end{tabular}
 	\caption{A szerveroldal függőségei}
@@ -489,7 +489,7 @@ A jelszavak próbálgatása ellen a szerver e-mail-címenként számolja a siker
 \subsection{Kétlépcsős azonosítás}
 \label{sec:impl:backend:2fa}
 
-A kétlépcsős azonosítás módszereit a stratégia programtervezési minta~\cite{strategy-pattern} szerint valósítottam meg (\ref{fig:impl:backend:2fa}.~ábra). Minden módszer a \texttt{TwoFactorMethod} interfészt valósítja meg, amely leírja többek között, hogy a módszer be van-e kapcsolva egy fiókhoz, hogyan ellenőrizhető egy kód, és hogyan kapcsolható ki a módszer. A \texttt{TwoFactorMethodRegistry} induláskor összegyűjti az összes megvalósítást, és név alapján elérhetővé teszi őket. A kétlépcsős azonosítás folyamatát vezérlő \texttt{TwoFactorService} csak az interfészt ismeri, így egy új módszer egyetlen új osztállyal felvehető a rendszerbe.
+A kétlépcsős azonosítás módszereit a stratégia programtervezési minta~\cite{strategy-pattern} szerint valósítottam meg (\ref{fig:impl:backend:2fa}.~ábra). Minden módszer a \texttt{TwoFactorMethod} interfészt valósítja meg, amely leírja többek között, hogy a módszer be van-e kapcsolva egy fiókhoz, használható-e azonosításra, hogyan ellenőrizhető egy kód, és hogyan kapcsolható ki a módszer. A \texttt{TwoFactorMethodRegistry} induláskor összegyűjti az összes megvalósítást, és név alapján elérhetővé teszi őket. A kétlépcsős azonosítás folyamatát vezérlő \texttt{TwoFactorService} csak az interfészt ismeri, így egy új módszer egyetlen új osztállyal felvehető a rendszerbe.
 
 \begin{figure}[H]
 	\centering
@@ -527,12 +527,14 @@ Az ellenőrzés az óraeltérések miatt az aktuális időlépés mellett az el�
 \subsubsection{E-mail}
 \label{sec:impl:backend:2fa:email}
 
-Az e-mailes módszer az e-mail-megerősítés mechanizmusára épül (\ref{sec:impl:backend:emailverification}.~szekció). A második lépésben a kliens a \texttt{POST /auth/login/2fa/challenge} végponttal kér kódot, amelyet megerősít, majd a kapott tokennel küldi be a második lépést. A módszer csak akkor érhető el, ha a szerveren engedélyezve van a levelezés.
+Az e-mailes módszer az e-mail-megerősítés mechanizmusára épül (\ref{sec:impl:backend:emailverification}.~szekció). A második lépésben a kliens a \texttt{POST /auth/login/2fa/challenge} végponttal kér kódot, amelyet megerősít, majd a kapott tokennel küldi be a második lépést.
+
+A módszer csak akkor kapcsolható be és használható, ha a szerveren engedélyezve van a levelezés. Ezért a \texttt{TwoFactorMethod} interfész megkülönbözteti a beállított (\emph{enrolled}) és a használható (\emph{enabled}) állapotot: ha a levelezést a szerveren később kikapcsolják, a fiók e-mailes beállítása megmarad, de a módszer a bejelentkezéskor nem választható. Ilyenkor a módszer továbbra is kikapcsolható, a helyreállító kódok pedig újragenerálhatók.
 
 \subsubsection{Helyreállító kódok}
 \label{sec:impl:backend:2fa:recovery}
 
-Az első módszer bekapcsolásakor a szerver tíz darab nyolckarakteres helyreállító kódot állít elő. A kódok egy olyan 34 karakteres ábécéből állnak, amelyből kimaradt az I és O betűk, mivel az I az eggyel (1), az O pedig a nullával (0) könnyen összetéveszthetők. A szerver csak a kódok lenyomatát tárolja, a kódokat egyetlen alkalommal, a válaszban adja vissza. Egy kód felhasználásakor annak időpontja rögzítésre kerül, így az nem használható fel újra. Ha a felhasználó az utolsó módszert is kikapcsolja, a helyreállító kódok is törlődnek, hiszen egyedül nem nyújtanak második azonosítási lépést.
+Az első módszer bekapcsolásakor a szerver tíz darab nyolckarakteres helyreállító kódot állít elő. A kódok egy olyan 34 karakteres ábécéből állnak, amelyből kimaradt az I és O betűk, mivel az I az eggyel (1), az O pedig a nullával (0) könnyen összetéveszthetők. A szerver csak a kódok lenyomatát tárolja, a kódokat egyetlen alkalommal, a válaszban adja vissza. Egy kód felhasználásakor annak időpontja rögzítésre kerül, így az nem használható fel újra. A helyreállító kódok önállóan nem kapcsolhatók ki, a szerver az ilyen kérést elutasítja. Ha viszont a felhasználó az utolsó másik módszert kikapcsolja, a helyreállító kódok is törlődnek (hiszen egyedül nem nyújtanak második azonosítási lépést), és ezáltal ez a módszer újra kikapcsoltként lesz kezelve.
 
 \subsection{A széf tárolása és szinkronizációja}
 \label{sec:impl:backend:vault}
@@ -715,7 +717,7 @@ docker compose exec backend mvn test
 \subsection{Mappaszerkezet}
 \label{sec:impl:android:structure}
 
-Az Android alkalmazás egy egymodulos Gradle projekt az \texttt{android/} könyvtárban, amelynek egyetlen modulja az \texttt{app}. A forráskód az \texttt{app/src/main/java}, a tesztek az \texttt{app/src/test/java} könyvtárban találhatók, a \texttt{hu.urvdvy.android.secure\_password\_manager} csomagon belül. A csomagok felépítését a \ref{tab:impl:android:packages}.~táblázat mutatja be.
+Az Android alkalmazás egy egymodulos Gradle projekt az \texttt{android/} könyvtárban, amelynek egyetlen modulja az \texttt{app}. A forráskód az \texttt{app/src/main/java}, a tesztek az \texttt{app/src/test/java} és az \texttt{app/src/androidTest/java} könyvtárakban találhatók, a \texttt{hu.urvdvy.android.secure\_password\_manager} csomagon belül. A csomagok felépítését a \ref{tab:impl:android:packages}.~táblázat mutatja be.
 
 \begin{table}[H]
 	\centering
@@ -783,7 +785,7 @@ Az alkalmazás erőforrásai az \texttt{app/src/main/res} könyvtárban találha
 
 A felületen megjelenő összes szöveg mindkét nyelven szerepel (kivéve a nyelvválasztóban megjelenő nyelvneveket). A biztonsági mentés szabályai az alkalmazás minden adatát kizárják az Android felhőalapú mentéséből és az eszközök közötti adatátvitelből, így a széf helyi másolata és a titkosított kulcsok nem kerülhetnek ki az eszközről.
 
-Az \texttt{app/src/debug} könyvtár a hibakereső változatra vonatkozó kiegészítéseket tartalmazza. Az itt található manifest a helyi hálózat elérésére kér engedélyt, és egy hálózatbiztonsági beállítást (\texttt{network\_security\_config.xml}) csatol, amely titkosítatlan HTTP kapcsolatot is engedélyez. Erre azért van szükség, mert a fejlesztői gépen futó szerver HTTPS nélkül érhető el. Mivel ezek a fájlok csak a hibakereső változatba kerülnek be, a kiadott alkalmazásra nem vonatkoznak.
+Az \texttt{app/src/debug} könyvtár a hibakereső változatra vonatkozó kiegészítéseket tartalmazza. Az itt található manifest a helyi hálózat elérésére kér engedélyt, és egy hálózatbiztonsági beállítást (\texttt{network\_security\_config.xml}) csatol, amely titkosítatlan HTTP kapcsolatot is engedélyez. Erre azért van szükség, mert a fejlesztői gépen futó szerver HTTPS nélkül érhető el. Itt található a \texttt{HiltTestActivity} is, amelyet a Hilt a készüléken futó tesztekhez igényel. Mivel ezek a fájlok csak a hibakereső változatba kerülnek be, a kiadott alkalmazásra nem vonatkoznak.
 
 Az \texttt{app/src/main/keepRules/rules.keep} fájl az R8 kódoptimalizáló megőrzési szabályainak helye, a jelenlegi projekt azonban nem használja (a fájl csak a projektsablonból származó megjegyzéseket tartalmazza).
 
@@ -829,7 +831,9 @@ A függőségek verzióit a Gradle verziókatalógusa, az \texttt{android/gradle
 		\hline
 		ZXing & QR-kódok előállítása \\
 		\hline
-		JUnit, AndroidX Test, Espresso & tesztelés \\
+		WorkManager & a vágólap késleltetett törlése \\
+		\hline
+		JUnit, AndroidX Test, Espresso, Compose UI Test, Hilt Testing, Test Orchestrator & tesztelés \\
 		\hline
 	\end{tabular}
 	\caption{Az Android alkalmazás legfontosabb függőségei}
@@ -1065,7 +1069,7 @@ Ha egy elemre már van várakozó művelet, az új művelet a \ref{tab:impl:andr
 A szinkronizáció (\texttt{VaultRepository.sync}) a széf feloldásakor, a kapcsolat helyreállásakor, minden módosítás után és a lista lehúzásakor indul el. Egyszerre csak egy szinkronizáció futhat, ezt egy \texttt{Mutex} biztosítja. A folyamat két lépés ismétléséből áll (\ref{fig:impl:android:sync}.~ábra):
 
 \begin{enumerate}
-	\item \textbf{Letöltés} (\emph{pull}): az alkalmazás az utolsó ismert eseményazonosító alapján lekéri a szerveren történt változásokat, és alkalmazza őket a gyorsítótárra. Ha a szerver nem ismeri az eseményazonosítót, a teljes széfet tölti le újra.
+	\item \textbf{Letöltés} (\emph{pull}): az alkalmazás az utolsó ismert eseményazonosító alapján lekéri a szerveren történt változásokat, és alkalmazza őket a gyorsítótárra. Ha a szerver nem ismeri az eseményazonosítót, a teljes széfet tölti le újra. Ilyenkor a válasz nem tartalmazza a törölt elemeket, ezért az alkalmazás minden olyan helyi elemet töröltnek tekint, amely a teljes letöltésben nem szerepel.
 	\item \textbf{Feltöltés} (\emph{push}): az alkalmazás sorban elküldi a várakozó műveleteket. Ha a szerver egy módosítást \texttt{409 Conflict} válasszal utasít el, mert egy másik eszköz időközben megváltoztatta az elemet, a feltöltés megáll, és az alkalmazás újra letölti a változásokat.
 \end{enumerate}
 
@@ -1119,7 +1123,7 @@ Az alkalmazás a felület szintjén is igyekszik megakadályozni, hogy az érzé
 
 \begin{itemize}
 	\item \textbf{Képernyővédelem:} a \texttt{MainActivity} ablakán beállított \texttt{FLAG\_SECURE} jelző megakadályozza a képernyőképek és a képernyőfelvételek készítését, és a legutóbbi alkalmazások listájában sem jelenik meg az alkalmazás tartalma.
-	\item \textbf{Vágólap:} a \texttt{SensitiveClipboard} a kimásolt jelszavakat és kódokat érzékenyként jelöli meg (\texttt{EXTRA\_IS\_SENSITIVE}), így a 13-as Android verziótól kezdve egyes képernyőbillentyűzetek a vágólap előnézetében sem jeleníti meg őket. A kimásolt tartalmat egy perc elteltével törli, ha addig nem került más a vágólapra.
+	\item \textbf{Vágólap:} a \texttt{SensitiveClipboard} a kimásolt jelszavakat és kódokat érzékenyként jelöli meg (\texttt{EXTRA\_IS\_SENSITIVE}), így a 13-as Android verziótól kezdve egyes képernyőbillentyűzetek a vágólap előnézetében sem jeleníti meg őket. A kimásolt tartalmat egy perc elteltével törli, ha addig nem került más a vágólapra. A törlést a WorkManager ütemezi, így az akkor is megtörténik, ha az alkalmazást közben bezárják.
 	\item \textbf{Biztonsági mentés:} az alkalmazás adatai ki vannak zárva az Android felhőalapú mentéséből és az eszközök közötti adatátvitelből (\ref{sec:impl:android:structure}.~szekció).
 \end{itemize}
 
