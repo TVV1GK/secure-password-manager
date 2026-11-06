@@ -634,11 +634,13 @@ A szerveroldal tesztjei JUnit~5 keretrendszerrel készültek, a függőségek he
 
 \begin{itemize}
 	\item \textbf{Egység (\emph{unit}) tesztek} (41 teszt): az önállóan is értelmezhető segédosztályokat (\texttt{helpers}, \texttt{validators}) és bizonyos osztályokat (\texttt{SecurePasswordManagerApplication}, \texttt{SchedulingConfig}) a függőségeik Mockito-val készült helyettesítőivel tesztelik.
-	\item \textbf{Integrációs (\emph{integration}) tesztek} (171 teszt): a vezérlőket a teljes alkalmazáskörnyezettel együtt tesztelik. Egy vezérlő műkődése nem függ egy másiktól, az előkészítés során az adatok a tárolókon keresztül vannak beszúrva az adatbázisba. A HTTP kéréseket a Spring \texttt{MockMvc} küldi ki.
+	\item \textbf{Integrációs (\emph{integration}) tesztek} (171 teszt): a vezérlőket a teljes alkalmazáskörnyezettel együtt tesztelik. Egy vezérlő műkődése nem függ egy másiktól, az előkészítés során az adatok a tárolókon keresztül vannak beszúrva az adatbázisba. A HTTP kéréseket a Spring \texttt{MockMvc} küldi ki. A következő (\ref{sec:impl:backend:testing:integration}) szekció ezt részletezi.
 \end{itemize}
 
-\subsubsection{A tesztkörnyezet}
-\label{sec:impl:backend:testing:env}
+\subsubsection{Integrációs tesztek}
+\label{sec:impl:backend:testing:integration}
+
+Az integrációs tesztek a szervert kívülről, a REST API-n keresztül vizsgálják, ugyanúgy, ahogyan azt az Android alkalmazás is használja. A tesztekben is minden kérés végighalad a biztonsági szűrőláncon, a munkamenet-kezelésen, a validáción és az üzleti logikán egészen az adatbázisig.
 
 Az integrációs tesztek közös alaposztálya az \texttt{ApiTestBase}, amely a \texttt{test} profillal, valódi PostgreSQL adatbázison (\texttt{test-db}) indítja el az alkalmazást, így a tesztek a Flyway migrációkkal felépített, éles sémán futnak, és a munkamenetek is ugyanúgy az adatbázisban tárolódnak, mint üzem közben. Minden teszt előtt az összes tábla tartalma törlődik, ezzel biztosítva az egymástól való függetlenségüket. Az alaposztály és a tesztek többi segédosztálya a \texttt{testsupport} csomagban található.
 
@@ -653,9 +655,6 @@ A külső függőségeket az alaposztály a következőképpen kezeli:
 A tesztek a kéréseket az \texttt{ApiClient} segédosztályon keresztül küldik, amely a \texttt{MockMvc} köré épülve egy valódi klienshez hasonlóan viselkedik: megjegyzi a válaszokban kapott sütiket és a következő kérésekhez csatolja is azokat, a szerver által törölt sütiket pedig elfelejti. Emellett a kérések törzsét JSON formátumba alakítja, a válaszokat feldolgozza, és az e-mail-megerősítést igénylő kérésekhez hozzáadja a megerősítő tokent tartalmazó fejlécet.
 
 Az alaposztály segédmetódusai lehetővé teszik, hogy egy teszt a vizsgálni kívánt állapotból induljon, és ne kelljen minden alkalommal végigjárnia az odavezető lépéseket. Többek között létrehozható egy fiók, és beállítható hozzá a TOTP vagy az e-mailes 2FA, de akár különböző állapotú munkamenetek is előállíttathatók. A széf tesztjeihez a \texttt{VaultSeeder} segédosztály elemeket és eseményeket, az e-mail-megerősítés tesztjeihez az \texttt{EmailVerificationTokenIssuer} segédosztály tokeneket és kódokat tud létrehozni.
-
-\subsubsection{A tesztek felépítése}
-\label{sec:impl:backend:testing:structure}
 
 Minden vezérlőhöz egy tesztosztály tartozik, amelyen belül a végpontokat egy-egy \texttt{@Nested} belső osztály csoportosítja. A tesztmetódusok neve egy teljes mondatként írja le az elvárt viselkedést (például \texttt{rejectsATotpCodeWhoseTimeStepIsAlreadyUsed}). Egy végpont tesztjei általában a következő eseteket fedik le:
 
