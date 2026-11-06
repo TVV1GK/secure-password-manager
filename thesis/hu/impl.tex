@@ -630,11 +630,11 @@ A lejárt vagy már nem szükséges adatokat ütemezett feladatok törlik az ada
 \subsection{Tesztelés}
 \label{sec:impl:backend:testing}
 
-A szerveroldal tesztjei JUnit~5 keretrendszerrel készültek, a függőségek helyettesítésére a Mockito könyvtárat használtam. A tesztek a \texttt{src/test/java} könyvtárban, a tesztelt osztályéval megegyező csomagban találhatók. A tesztelés során a szerver viselkedését elsősorban a REST API-n keresztül vizsgáltam, mivel a fő célom egy kérés teljes útjának az ellenőrzése volt. A tesztek két csoportba sorolhatók:
+A szerveroldal tesztjei JUnit~5 keretrendszerrel készültek, a függőségek helyettesítésére a Mockito könyvtárat használtam. A tesztek a \texttt{src/test/java} könyvtárban, a tesztelt osztályéval megegyező csomagban találhatók. A tesztek két csoportba sorolhatók:
 
 \begin{itemize}
-	\item \textbf{Integrációs (\emph{integration}) tesztek} (171 teszt): a vezérlőket a teljes alkalmazáskörnyezettel együtt tesztelik. Egy vezérlő műkődése nem függ egy másiktól, az előkészítés során az adatok a tárolókon keresztül vannak beszúrva az adatbázisba. A HTTP kéréseket a Spring \texttt{MockMvc} küldi ki.
 	\item \textbf{Egység (\emph{unit}) tesztek} (41 teszt): az önállóan is értelmezhető segédosztályokat (\texttt{helpers}, \texttt{validators}) és bizonyos osztályokat (\texttt{SecurePasswordManagerApplication}, \texttt{SchedulingConfig}) a függőségeik Mockito-val készült helyettesítőivel tesztelik.
+	\item \textbf{Integrációs (\emph{integration}) tesztek} (171 teszt): a vezérlőket a teljes alkalmazáskörnyezettel együtt tesztelik. Egy vezérlő műkődése nem függ egy másiktól, az előkészítés során az adatok a tárolókon keresztül vannak beszúrva az adatbázisba. A HTTP kéréseket a Spring \texttt{MockMvc} küldi ki.
 \end{itemize}
 
 \subsubsection{A tesztkörnyezet}
