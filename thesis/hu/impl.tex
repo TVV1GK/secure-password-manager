@@ -1123,3 +1123,104 @@ Az alkalmazás a felület szintjén is igyekszik megakadályozni, hogy az érzé
 	\item \textbf{Vágólap:} a \texttt{SensitiveClipboard} a kimásolt jelszavakat és kódokat érzékenyként jelöli meg (\texttt{EXTRA\_IS\_SENSITIVE}), így a 13-as Android verziótól kezdve egyes képernyőbillentyűzetek a vágólap előnézetében sem jeleníti meg őket. A kimásolt tartalmat egy perc elteltével törli, ha addig nem került más a vágólapra.
 	\item \textbf{Biztonsági mentés:} az alkalmazás adatai ki vannak zárva az Android felhőalapú mentéséből és az eszközök közötti adatátvitelből (\ref{sec:impl:android:structure}.~szekció).
 \end{itemize}
+
+\subsection{Tesztelés}
+\label{sec:impl:android:testing}
+
+Az Android alkalmazás tesztjei két szinten készültek:
+
+\begin{itemize}
+	\item \textbf{Unit tesztek} (115 teszt): az \texttt{app/src/test} könyvtárban a tesztelni kívánt osztály csomagjában, a JVM-en, emulátor nélkül futnak. Az Android függőség nélküli komponenseket ellenőrzik: a kriptográfiai műveleteket, a szinkronizáció összevonási logikáját és a hálózati hibák kezelését. A segédosztályok a \texttt{testsupport} csomagban vannak.
+	\item \textbf{Végpontok közötti (\emph{end-to-end}) tesztek} (25 teszt): az \texttt{app/src/androidTest} könyvtárban az \texttt{e2e} csomagban, emulátoron vagy fizikai eszközön futnak. Az alkalmazást a felületén keresztül vezérlik, a valódi szerverrel és a Mailpit levelezőszerverrel együttműködve. Ezt a \ref{sec:impl:android:testing:e2e}.~szekció részletezi.
+\end{itemize}
+
+Mindkét szint JUnit~4 keretrendszerrel készült, mivel az Android tesztfuttató és a Compose tesztkönyvtára erre épül.
+
+\subsubsection{Végpontok közötti tesztek}
+\label{sec:impl:android:testing:e2e}
+
+A végpontok közötti tesztek a Compose tesztkönyvtárával indítják el a \texttt{MainActivity}-t, és a felhasználóhoz hasonlóan vezérlik az alkalmazást: szöveget írnak a mezőkbe, gombokat nyomnak meg, és ellenőrzik a megjelenő tartalmat. Az alkalmazás eközben a fejlesztői környezetben futó szerverrel kommunikál (\ref{sec:impl:docker}.~szekció), ezáltal ezek a tesztek a kliens és a szerver együttműködését is ellenőrzik.
+
+A tesztek közös alaposztálya az \texttt{EndToEndTest}, ez állítja fel a tesztelés alapját. Minden teszt előtt törlődnek az alkalmazás adatai, így egy teszt által létrehozott munkamenet vagy helyi széf nem befolyásolhatja a következőt. A megerősítő kódokat a \texttt{MailpitCodeFetcher} a Mailpit REST API-ján keresztül olvassa ki az elfogott levelekből. Azokban a tesztekben, ahol nem maga a regisztráció a vizsgált funkció, a fiókot az \texttt{ApiClient} közvetlenül a szerver API-ján keresztül hozza létre, a regisztrációs folyamat gyorsítása végett. Ezek a segédosztályok az \texttt{e2e.support} csomagban találhatók.
+
+A felület vezérlését az \texttt{AppRobot} osztály végzi. A robot a gyakori felhasználói lépéseket (például bejelentkezés, elem felvétele, a hitelesítő alkalmazás beállítása) egy-egy metódusba foglalja. A felületi elemeket a megjelenített szövegük alapján keresi meg. Ha egy várt elem nem jelenik meg időben, a robot a hibaüzenet mellé a teljes képernyő felépítését is kiírja a naplóba, hogy megkönnyítse a hiba okának megtalálását. A TOTP kódokat a tesztek az alkalmazás saját \texttt{Totp} osztályával állítják elő a beállításkor megjelenített kulcsból, és szükség esetén megvárják a következő időlépést, mivel a szerver egy kódot csak egyszer fogad el.
+
+A \ref{lst:impl:android:test}.~forráskód egy jellemző tesztet mutat be, amely azt ellenőrzi, hogy az elemek létrehozása, módosítása és törlése szinkronizálódik a szerverre, és egy újbóli bejelentkezés után a szerverről letöltött széf a módosított állapotot tartalmazza.
+
+\begin{lstlisting}[language=java, caption={A szinkronizáció végpontok közötti tesztje}, label={lst:impl:android:test}]
+@Test
+fun syncsEditsAndRemovalsToTheServer() {
+    registerAccountAndLogin()
+
+    app.addItem(ITEM_NAME, ITEM_USERNAME, ITEM_PASSWORD)
+    app.addItem(OTHER_NAME, "", ITEM_PASSWORD)
+    app.openItem(ITEM_NAME)
+    app.changeUsernameOfOpenItem(OTHER_USERNAME)
+    app.tapIcon(string(R.string.action_back))
+    app.openItem(OTHER_NAME)
+    app.removeOpenItem()
+    app.waitForSync()
+
+    app.logout()
+    app.loginToVault(EMAIL, PASSWORD)
+
+    app.waitForText(OTHER_USERNAME)
+    assertTrue(app.isShown(ITEM_NAME))
+    assertFalse(app.isShown(OTHER_NAME))
+    assertFalse(app.isShown(ITEM_USERNAME))
+}
+\end{lstlisting}
+
+A végpontok közötti tesztosztályokat a \ref{tab:impl:android:tests:e2e}.~táblázat foglalja össze.
+
+\begin{table}[H]
+	\centering
+	\small
+	\begin{tabular}{|p{0.33\linewidth}|p{0.07\linewidth}|p{0.51\linewidth}|}
+		\hline
+		\textbf{Tesztosztály} & \textbf{Tesz\-tek} & \textbf{Ellenőrzött működés} \\
+		\hline
+		\texttt{RegistrationEndToEndTest} & 5 & az űrlap ellenőrzései, az e-mail-cím megerősítése hibás és helyes kóddal, a kód újraküldése, a már regisztrált e-mail-cím kezelése, új fiók regisztrálása kijelentkezés után \\
+		\hline
+		\texttt{SessionEndToEndTest} & 4 & a bejelentkezési űrlap, újbóli bejelentkezés kijelentkezés után, a széf zárolása és feloldása, kijelentkezés zárolt állapotból \\
+		\hline
+		\texttt{VaultEndToEndTest} & 7 & az elemek felvétele, megtekintése, szerkesztése és törlése, az űrlap ellenőrzései, az elemek megmaradása és szinkronizációja a szerveren \\
+		\hline
+		\texttt{TwoFactorEndToEndTest} & 5 & a hitelesítő alkalmazás és az e-mailes módszer beállítása és használata, a helyreállító kódok egyszeri felhasználhatósága, bejelentkezés a második lépés kikapcsolása után, a második lépés megszakítása \\
+		\hline
+		\texttt{PreferencesEndToEndTest} & 4 & az automatikus zárolás ideje és a zárolás a háttérben töltött idő után, a téma és a nyelv váltása \\
+		\hline
+	\end{tabular}
+	\caption{Az Android alkalmazás végpontok közötti tesztjei}
+	\label{tab:impl:android:tests:e2e}
+\end{table}
+
+\subsubsection{A tesztek futtatása}
+\label{sec:impl:android:testing:run}
+
+A unit tesztek az \texttt{android/} könyvtárban az alábbi paranccsal futtathatók:
+
+\begin{lstlisting}[language=bash]
+./gradlew testDebugUnitTest
+\end{lstlisting}
+
+A végpontok közötti tesztek futtatásához a következők szükségesek:
+
+\begin{itemize}
+	\item a konténerizált környezet fut (\ref{sec:impl:docker}.~szekció), a szerveren engedélyezve van a levelezés, és a levelek a Mailpithez érkeznek (\ref{sec:impl:backend:env}.~szekció);
+	\item egy emulátor vagy fizikai eszköz csatlakoztatva van, és eléri a szervert a \texttt{spm.api.base-url} címen;
+	\item a Mailpit REST API-ja elérhető az eszközről. Ennek címét a \texttt{local.properties} fájl \texttt{spm.mailpit.base-url} beállítása adja meg, alapértelmezés szerint a szerver címe a 8025-ös porttal.
+\end{itemize}
+
+Ezután a tesztek az alábbi paranccsal indíthatók:
+
+\begin{lstlisting}[language=bash]
+./gradlew connectedDebugAndroidTest
+\end{lstlisting}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=\linewidth]{android_e2e_test_results.png}
+	\caption{Az Android alkalmazás végpontok közötti tesztjeinek sikeres futása az Android Studio-ban}
+	\label{fig:impl:android:tests}
+\end{figure}
