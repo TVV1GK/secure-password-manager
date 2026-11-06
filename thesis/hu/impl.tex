@@ -633,8 +633,8 @@ A lejárt vagy már nem szükséges adatokat ütemezett feladatok törlik az ada
 A szerveroldal tesztjei JUnit~5 keretrendszerrel készültek, a függőségek helyettesítésére a Mockito könyvtárat használtam. A tesztek a \texttt{src/test/java} könyvtárban, a tesztelt osztályéval megegyező csomagban találhatók. A tesztelés során a szerver viselkedését elsősorban a REST API-n keresztül vizsgáltam, mivel a fő célom egy kérés teljes útjának az ellenőrzése volt. A tesztek két csoportba sorolhatók:
 
 \begin{itemize}
-	\item \textbf{Integrációs tesztek} (171 teszt): a vezérlőket a teljes alkalmazáskörnyezettel együtt tesztelik. Egy vezérlő műkődése nem függ egy másiktól, az előkészítés során az adatok a tárolókon keresztül vannak beszúrva az adatbázisba. A HTTP kéréseket a Spring \texttt{MockMvc} küldi ki.
-	\item \textbf{Unit tesztek} (41 teszt): az önállóan is értelmezhető segédosztályokat (\texttt{helpers}, \texttt{validators}) és bizonyos osztályokat (\texttt{SecurePasswordManagerApplication}, \texttt{SchedulingConfig}) a függőségeik Mockito-val készült helyettesítőivel tesztelik.
+	\item \textbf{Integrációs (\emph{integration}) tesztek} (171 teszt): a vezérlőket a teljes alkalmazáskörnyezettel együtt tesztelik. Egy vezérlő műkődése nem függ egy másiktól, az előkészítés során az adatok a tárolókon keresztül vannak beszúrva az adatbázisba. A HTTP kéréseket a Spring \texttt{MockMvc} küldi ki.
+	\item \textbf{Egység (\emph{unit}) tesztek} (41 teszt): az önállóan is értelmezhető segédosztályokat (\texttt{helpers}, \texttt{validators}) és bizonyos osztályokat (\texttt{SecurePasswordManagerApplication}, \texttt{SchedulingConfig}) a függőségeik Mockito-val készült helyettesítőivel tesztelik.
 \end{itemize}
 
 \subsubsection{A tesztkörnyezet}
@@ -1130,7 +1130,7 @@ Az alkalmazás a felület szintjén is igyekszik megakadályozni, hogy az érzé
 Az Android alkalmazás tesztjei két szinten készültek:
 
 \begin{itemize}
-	\item \textbf{Unit tesztek} (115 teszt): az \texttt{app/src/test} könyvtárban a tesztelni kívánt osztály csomagjában, a JVM-en, emulátor nélkül futnak. Az Android függőség nélküli komponenseket ellenőrzik: a kriptográfiai műveleteket, a szinkronizáció összevonási logikáját és a hálózati hibák kezelését. A segédosztályok a \texttt{testsupport} csomagban vannak.
+	\item \textbf{Egység (\emph{unit}) tesztek} (115 teszt): az \texttt{app/src/test} könyvtárban a tesztelni kívánt osztály csomagjában, a JVM-en, emulátor nélkül futnak. Az Android függőség nélküli komponenseket ellenőrzik: a kriptográfiai műveleteket, a szinkronizáció összevonási logikáját és a hálózati hibák kezelését. A segédosztályok a \texttt{testsupport} csomagban vannak.
 	\item \textbf{Végpontok közötti (\emph{end-to-end}) tesztek} (25 teszt): az \texttt{app/src/androidTest} könyvtárban az \texttt{e2e} csomagban, emulátoron vagy fizikai eszközön futnak. Az alkalmazást a felületén keresztül vezérlik, a valódi szerverrel és a Mailpit levelezőszerverrel együttműködve. Ezt a \ref{sec:impl:android:testing:e2e}.~szekció részletezi.
 \end{itemize}
 
@@ -1198,7 +1198,7 @@ A végpontok közötti tesztosztályokat a \ref{tab:impl:android:tests:e2e}.~tá
 \subsubsection{A tesztek futtatása}
 \label{sec:impl:android:testing:run}
 
-A unit tesztek az \texttt{android/} könyvtárban az alábbi paranccsal futtathatók:
+Az egység tesztek az \texttt{android/} könyvtárban az alábbi paranccsal futtathatók:
 
 \begin{lstlisting}[language=bash]
 ./gradlew testDebugUnitTest
