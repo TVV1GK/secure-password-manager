@@ -1,7 +1,9 @@
 package hu.urvdvy.secure_password_manager.configurations.security;
 
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.Ordered;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authorization.AuthenticatedAuthorizationManager;
 import org.springframework.security.authorization.AuthorityAuthorizationManager;
@@ -17,6 +19,7 @@ import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 
+import hu.urvdvy.secure_password_manager.configurations.properties.OriginProperties;
 import hu.urvdvy.secure_password_manager.helpers.SessionResolver;
 import hu.urvdvy.secure_password_manager.services.localization.LocalizationService;
 
@@ -102,5 +105,20 @@ public class SecurityConfig {
     @Bean
     public SecurityContextRepository securityContextRepository() {
         return new HttpSessionSecurityContextRepository();
+    }
+
+    @Bean
+    public FilterRegistrationBean<OriginSecretFilter> originSecretFilter(
+            OriginProperties properties,
+            LocalizationService ls) {
+        if (!properties.enabled()) {
+            return null;
+        }
+
+        FilterRegistrationBean<OriginSecretFilter> registration =
+                new FilterRegistrationBean<>(new OriginSecretFilter(properties, ls));
+        registration.setOrder(Ordered.HIGHEST_PRECEDENCE);
+        registration.addUrlPatterns("/*");
+        return registration;
     }
 }

@@ -7,6 +7,7 @@ import org.springframework.context.annotation.Configuration;
 @EnableConfigurationProperties({
         MailProperties.class,
         PgpProperties.class,
+        OriginProperties.class,
         SecurityProperties.class,
         TotpProperties.class,
         TotpUsedTimeStepProperties.class,

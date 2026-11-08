@@ -63,7 +63,12 @@
         {
             "name": "spm.pgp.secret-key-file-path",
             "type": "java.lang.String",
-            "description": "Path to the OpenPGP secret key ring (armored or binary) file."
+            "description": "Path to the OpenPGP secret key ring (armored or binary) file. Alternative to spm.pgp.secret-key-base64."
+        },
+        {
+            "name": "spm.pgp.secret-key-base64",
+            "type": "java.lang.String",
+            "description": "The OpenPGP secret key ring (armored or binary), Base64-encoded. Alternative to spm.pgp.secret-key-file-path."
         },
         {
             "name": "spm.pgp.secret-key-passphrase",
@@ -129,6 +134,11 @@
             "name": "spm.2fa.recovery-code.attempts.max-attempts",
             "type": "java.lang.Integer",
             "description": "The maximum number of wrong recovery codes tolerated before recovery codes are locked."
+        },
+        {
+            "name": "spm.origin.secret",
+            "type": "java.lang.String",
+            "description": "Shared secret the edge proxy adds to every forwarded request. When set, requests without it are rejected with 404. In production, this must be at least 32 characters long."
         }
     ]
 }
