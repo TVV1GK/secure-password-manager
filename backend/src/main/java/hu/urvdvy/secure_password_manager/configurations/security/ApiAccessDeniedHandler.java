@@ -16,11 +16,14 @@ public class ApiAccessDeniedHandler implements AccessDeniedHandler {
 
     private final LocalizationService ls;
 
+    private final boolean exposeCause;
+
     @Override
     public void handle(
             HttpServletRequest request,
             HttpServletResponse response,
             AccessDeniedException ex) throws IOException {
-        SecurityErrorResponder.respond(response, HttpStatus.FORBIDDEN, ls.t("error.endpoint.forbidden"), ex);
+        SecurityErrorResponder.respond(response, HttpStatus.FORBIDDEN, ls.t("error.endpoint.forbidden"),
+                exposeCause ? ex : null);
     }
 }

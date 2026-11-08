@@ -1,7 +1,10 @@
 package hu.urvdvy.secure_password_manager.configurations.security;
 
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.Ordered;
+import org.springframework.core.env.Environment;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authorization.AuthenticatedAuthorizationManager;
 import org.springframework.security.authorization.AuthorityAuthorizationManager;
@@ -17,6 +20,8 @@ import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 
+import hu.urvdvy.secure_password_manager.configurations.ProfileValidator;
+import hu.urvdvy.secure_password_manager.configurations.properties.OriginProperties;
 import hu.urvdvy.secure_password_manager.helpers.SessionResolver;
 import hu.urvdvy.secure_password_manager.services.localization.LocalizationService;
 
@@ -54,7 +59,10 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
             SecurityContextRepository securityContextRepository,
             SessionResolver sessionResolver,
-            LocalizationService ls) {
+            LocalizationService ls,
+            Environment environment) {
+        boolean exposeCause = environment.matchesProfiles(ProfileValidator.PROFILE_DEV);
+
         return http
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session
@@ -64,8 +72,8 @@ public class SecurityConfig {
                 .formLogin(form -> form.disable())
                 .httpBasic(httpBasic -> httpBasic.disable())
                 .exceptionHandling(exceptionHandling -> exceptionHandling
-                        .authenticationEntryPoint(new ApiAuthenticationEntryPoint(ls))
-                        .accessDeniedHandler(new ApiAccessDeniedHandler(ls)))
+                        .authenticationEntryPoint(new ApiAuthenticationEntryPoint(ls, exposeCause))
+                        .accessDeniedHandler(new ApiAccessDeniedHandler(ls, exposeCause)))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(ACTUATOR_HEALTH).permitAll()
 
@@ -102,5 +110,17 @@ public class SecurityConfig {
     @Bean
     public SecurityContextRepository securityContextRepository() {
         return new HttpSessionSecurityContextRepository();
+    }
+
+    @Bean
+    public FilterRegistrationBean<OriginSecretFilter> originSecretFilter(
+            OriginProperties properties,
+            LocalizationService ls) {
+        FilterRegistrationBean<OriginSecretFilter> registration =
+                new FilterRegistrationBean<>(new OriginSecretFilter(properties, ls));
+        registration.setEnabled(properties.enabled());
+        registration.setOrder(Ordered.HIGHEST_PRECEDENCE);
+        registration.addUrlPatterns("/*");
+        return registration;
     }
 }

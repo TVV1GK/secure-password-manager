@@ -1,0 +1,23 @@
+# Local configuration / secrets
+.env
+.env.*
+*.asc
+
+# IDE & tooling
+.idea/
+.vscode/
+
+.mvn/
+mvnw
+mvnw.cmd
+
+Dockerfile
+.dockerignore
+
+.gitignore
+.gitattributes
+
+railway.toml
+
+# Build outputs
+target/

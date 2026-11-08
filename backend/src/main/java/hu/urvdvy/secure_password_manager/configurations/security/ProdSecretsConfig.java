@@ -11,6 +11,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.core.env.Environment;
 
 import hu.urvdvy.secure_password_manager.configurations.ProfileValidator;
+import hu.urvdvy.secure_password_manager.configurations.properties.OriginProperties;
 import hu.urvdvy.secure_password_manager.configurations.properties.PgpProperties;
 import hu.urvdvy.secure_password_manager.configurations.properties.SecurityProperties;
 
@@ -26,7 +27,8 @@ public class ProdSecretsConfig {
     public ProdSecretsConfig(
             Environment environment,
             PgpProperties pgpProperties,
-            SecurityProperties securityProperties) {
+            SecurityProperties securityProperties,
+            OriginProperties originProperties) {
         List<RequiredSecret> requiredSecrets = new ArrayList<>(List.of(
                 RequiredSecret.of(PgpProperties.class, "secret-key-passphrase",
                         pgpProperties.secretKeyPassphrase()),
@@ -35,7 +37,9 @@ public class ProdSecretsConfig {
                 RequiredSecret.of(SecurityProperties.class, "secret-hash-key",
                         securityProperties.secretHashKey()),
                 RequiredSecret.of(SecurityProperties.class, "secret-encryption-key",
-                        securityProperties.secretEncryptionKey())));
+                        securityProperties.secretEncryptionKey()),
+                RequiredSecret.of(OriginProperties.class, "secret",
+                        originProperties.secret())));
         requiredSecrets.addAll(REQUIRED_PREDEFINED_SECRETS.stream()
                 .map(name -> RequiredSecret.named(name, environment.getProperty(name)))
                 .toList());

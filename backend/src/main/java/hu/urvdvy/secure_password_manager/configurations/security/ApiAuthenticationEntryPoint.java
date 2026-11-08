@@ -17,13 +17,16 @@ public class ApiAuthenticationEntryPoint implements AuthenticationEntryPoint {
 
     private final LocalizationService ls;
 
+    private final boolean exposeCause;
+
     @Override
     public void commence(
             HttpServletRequest request,
             HttpServletResponse response,
             AuthenticationException ex) throws IOException {
         SecurityErrorResponder.respond(
-                response, HttpStatus.UNAUTHORIZED, messageFor(ex.getAuthenticationRequest()), ex);
+                response, HttpStatus.UNAUTHORIZED, messageFor(ex.getAuthenticationRequest()),
+                exposeCause ? ex : null);
     }
 
     private String messageFor(Authentication authentication) {
