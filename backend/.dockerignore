@@ -17,7 +17,5 @@ Dockerfile
 .gitignore
 .gitattributes
 
-railway.toml
-
 # Build outputs
 target/
