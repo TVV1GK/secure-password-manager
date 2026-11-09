@@ -12,15 +12,18 @@
 
 	<groupId>hu.urvdvy</groupId>
 	<artifactId>secure-password-manager</artifactId>
-	<version>0.0.1-SNAPSHOT</version>
-	<name/>
-	<description/>
-	<url/>
+	<version>1.0.0</version>
+	<name>Secure Password Manager</name>
+	<description>Secure password manager backend, developed for a university thesis.</description>
+	<url>https://github.com/TVV1GK/secure-password-manager</url>
 	<licenses>
 		<license/>
 	</licenses>
 	<developers>
-		<developer/>
+		<developer>
+			<name>Benedek Zoltán Szabó</name>
+			<url>https://github.com/TVV1GK</url>
+		</developer>
 	</developers>
 	<scm>
 		<connection/>
