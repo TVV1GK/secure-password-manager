@@ -9,7 +9,7 @@ participant "Szerver" as S
 actor "Felhasználó\ne-mail fiókja" as M
 
 C -> S : GET /auth/register/modulus
-S --> C : PGP-vel aláírt\n{modulus, generator, hashAlgorithm, ...}
+S --> C : OpenPGP-vel aláírt\n{modulus, generator, hashAlgorithm, ...}
 
 C -> S : POST /auth/register\n{email, salt, verifier}
 S ->> M : 6 jegyű megerősítő kód

@@ -29,7 +29,7 @@ viewmodels -down-> core
 repositories -right-> apis
 repositories -down-> core
 
-core -down-> local
+core -left-> local
 apis -down-> server : HTTP, JSON,\nmunkamenet-süti
 
 @enduml

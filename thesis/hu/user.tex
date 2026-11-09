@@ -6,11 +6,11 @@ Ebben a fejezetben bemutatom, hogyan telepíthető és használható a jelszóke
 \section{Rendszerkövetelmények}
 \label{sec:user:requirements}
 
-Az alkalmazás futtatásához szükséges feltételeket az alábbi táblázat foglalja össze. Ezek megállapításához az Android Studio által nyújtott „Profiler”-t és az Android SDK verziókiadási gyűjteményt~\cite{android-sdk-platforms} vettem igénybe.
+Az alkalmazás futtatásához szükséges feltételeket az alábbi táblázat foglalja össze. Ezek megállapításához az Android Studio által nyújtott „Profiler”-t és az Android SDK\nomenclature{SDK}{szoftverfejlesztői készlet (\emph{software development kit})} verziókiadási gyűjteményt~\cite{android-sdk-platforms} vettem igénybe.
 
 \begin{table}[H]
 	\centering
-	\begin{tabular}{|p{0.27\linewidth}|p{0.67\linewidth}|}
+	\begin{tabular}{|p{0.25\linewidth}|p{0.69\linewidth}|}
 		\hline
 		\textbf{Követelmény} & \textbf{Leírás} \\
 		\hline
@@ -22,9 +22,9 @@ Az alkalmazás futtatásához szükséges feltételeket az alábbi táblázat fo
 		\hline
 		Internetkapcsolat & a regisztrációhoz, a bejelentkezéshez és a széf szinkronizálásához szükséges, a már letöltött széf offline is elérhető \\
 		\hline
-		Biometrikus érzékelő (opcionális) & az erős (\emph{Class 3}) besorolású ujjlenyomat- vagy arcfelismerő érzékelővel a széf biometrikusan is feloldható \\
+		Biometrikus érzékelő (opcionális) & ujjlenyomat- vagy arcfelismerő érzékelővel a széf biometrikusan is feloldható \\
 		\hline
-		Hitelesítő alkalmazás (opcionális) & a kétfaktoros hitelesítés TOTP alapú módszeréhez szükséges (például \href{https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2}{Google Hitelesítő}) \\
+		Hitelesítő alkalmazás (opcionális) & a kétfaktoros hitelesítés TOTP alapú módszeréhez szükséges (például Google Hitelesítő) \\
 		\hline
 	\end{tabular}
 	\caption{Az alkalmazás rendszerkövetelményei}
@@ -36,10 +36,10 @@ Az alkalmazás felülete magyar és angol nyelven érhető el. Alapértelmezette
 \section{Telepítés}
 \label{sec:user:install}
 
-Az alkalmazás egy APK\nomenclature{APK}{Android alkalmazáscsomag (\emph{Android Package})} fájl formájában érhető el, amelyet a dolgozathoz mellékeltem. A telepítés lépései a következők:
+Az alkalmazás egy APK fájl formájában érhető el, amelyet a dolgozathoz mellékeltem. A telepítés lépései a következők:
 
 \begin{enumerate}
-	\item Másoljuk át az APK fájlt a készülékre, vagy töltsük le rá közvetlenül.
+	\item Másoljuk át az APK fájlt a telefonunkra, vagy töltsük le rá közvetlenül.
 	\item Nyissuk meg a fájlt egy fájlkezelő alkalmazással vagy a letöltések listájából.
 	\begin{itemize}
 		\item Ha a rendszer erre figyelmeztet, engedélyezzük az ismeretlen alkalmazások telepítését annak az alkalmazásnak, amelyből a fájlt megnyitottuk (\ref{fig:user:install:unknown}.~ábra). Ez a beállítás a telepítés után vissza is vonható.
@@ -121,7 +121,7 @@ A regisztráció, a bejelentkezés és a széf feloldásának részleteit a köv
 
 Ha valamelyik mező nem felel meg a feltételeknek, az alkalmazás a mező alatt jelzi a hibát (például „Adj meg egy érvényes e-mail-címet.” vagy „A jelszavak nem egyeznek.”). A „Már van fiókom” gombbal visszatérhetünk a bejelentkezési képernyőre. Ha a megadott e-mail-címhez már tartozik fiók, az alkalmazás a bejelentkezési képernyőre irányít, ahol „Az email-cím már használatban van” üzenet jelenik meg, és az e-mail-cím mező már ki van töltve.
 
-A mesterjelszó megválasztásakor különösen körültekintően kell eljárni. A széf tartalmát kizárólag a mesterjelszóból előállított kulcs képes visszafejteni, és ezt a jelszót a szerver sem ismeri. Emiatt egy elfelejtett mesterjelszó nem állítható vissza: elvesztése a széfben tárolt összes adat elvesztését jelenti. Erre a regisztrációs képernyő is figyelmeztet.
+A mesterjelszó megválasztásakor különösen körültekintően kell eljárni, mert a széf tartalmát kizárólag a mesterjelszóból előállított kulcs képes visszafejteni, és ezt a jelszót a szerver sem ismeri. Emiatt egy elfelejtett mesterjelszó nem állítható vissza: elvesztése a széfben tárolt összes adat elvesztését jelenti. Erre a regisztrációs képernyő is figyelmeztet.
 
 Ha a szolgáltatás megköveteli az e-mail-cím megerősítését, a „Fiók létrehozása” gomb megnyomása után egy hatjegyű kódot kapunk a megadott címre. Ezt a megjelenő „E-mail-cím megerősítése” képernyőn kell beírni, majd a „Megerősítés” gombot választani (\ref{fig:user:register:verify}.~ábra). Ha a kód nem érkezett meg vagy lejárt, a „Kód újraküldése” gombbal újat kérhetünk (két kód kérése között legalább 30 másodperc kell, hogy elteljen). Sikeres regisztráció után az alkalmazás automatikusan bejelentkeztet.
 
@@ -151,7 +151,7 @@ Bejelentkezéshez a bejelentkezési képernyőn (\ref{fig:user:start:login}.~áb
 
 A mesterjelszó a bejelentkezés során sem jut el a szerverhez: az alkalmazás és a szerver egy olyan protokollal igazolják egymást, amelyben a jelszó helyett csak abból származtatott értékek közlekednek. Ha a szerver nem tudja igazolni a saját azonosságát, az alkalmazás biztonsági okokból megszakítja a bejelentkezést.
 
-Ha a munkamenet lejárt, például mert hosszabb ideig nem használtuk az alkalmazást, a bejelentkezési képernyő ezt egy „A munkamenet lejárt. Kérlek, jelentkezz be újra.” üzenettel jelzi.
+Ha a munkamenet lejárt (például mert hosszabb ideig nem használtuk az alkalmazást), a bejelentkezési képernyő ezt egy „A munkamenet lejárt. Kérlek, jelentkezz be újra.” üzenettel jelzi.
 
 \subsection{Kétlépcsős azonosítás}
 \label{sec:user:login:2fa}
@@ -161,7 +161,7 @@ Ha a fiókunkhoz bekapcsoltuk a kétlépcsős azonosítást (lásd \ref{sec:user
 \begin{itemize}
 	\item \textbf{Hitelesítő:} a hitelesítő alkalmazásban megjelenő hatjegyű kódot kell beírni.
 	\item \textbf{E-mail:} a „Kód küldése” gomb megnyomása után a regisztrált e-mail-címre érkező kódot kell beírni.
-	\item \textbf{Helyreállító kód:} az egyik korábban elmentett, még fel nem használt helyreállító kódot kell megadni. Ez akkor hasznos, ha a többi módszerhez már nem férünk hozzá, például elveszett a telefonunk.
+	\item \textbf{Helyreállító kód:} az egyik korábban elmentett, még fel nem használt helyreállító kódot kell megadni. Ez akkor hasznos, ha a többi módszerhez már nem férünk hozzá (például elveszett a telefonunk).
 \end{itemize}
 
 A kód beírása után a „Hitelesítés” gombbal fejezhetjük be a bejelentkezést. Hibás kód esetén az alkalmazás kiírja, hány próbálkozásunk maradt. A második lépésre korlátozott idő áll rendelkezésre, ennek letelte után a bejelentkezést elölről kell kezdeni.
@@ -204,9 +204,9 @@ A „Rendezés” gombbal az elemek sorrendje állítható be. A választható l
 		\hline
 		\textbf{Rendezés} & \textbf{Leírás} \\
 		\hline
-		Név (A–Z) & az elemek neve szerint, ábécérendben \\
+		Név (A--Z) & az elemek neve szerint, ábécérendben \\
 		\hline
-		Név (Z–A) & az elemek neve szerint, fordított ábécérendben \\
+		Név (Z--A) & az elemek neve szerint, fordított ábécérendben \\
 		\hline
 		Legutóbb módosított & a legutoljára módosított elemek kerülnek előre \\
 		\hline
@@ -230,14 +230,14 @@ A „Rendezés” gombbal az elemek sorrendje állítható be. A választható l
 Egy elemre koppintva megnyílik annak részletes nézete (\ref{fig:user:vault:detail}.~ábra). Itt a következő műveletek érhetők el:
 
 \begin{itemize}
-	\item A felhasználónév, a jelszó és az egyszer használatos kód a mellettük lévő „Másolás” gombbal a vágólapra másolható.
+	\item A felhasználónév, a jelszó, az egyszer használatos kód és a weboldalak a mellettük lévő „Másolás” gombbal a vágólapra másolható.
 	\item A jelszó alapértelmezetten rejtve jelenik meg, a „Jelszó megjelenítése” gombbal tehető láthatóvá.
 	\item Ha az elemhez hitelesítő kulcsot adtunk meg, az „Egyszer használatos kód” mezőben az aktuális TOTP kód látható, alatta pedig az, hogy hány másodperc múlva jár le. A kód lejáratkor automatikusan frissül.
 	\item Az elemhez tartozó weboldalak a „Weboldal megnyitása” gombbal az alapértelmezett böngészőben megnyithatók.
 	\item Az elem alján látható, hogy mikor hoztuk létre és mikor módosítottuk utoljára.
 \end{itemize}
 
-A képernyő tetején található gombokkal az elem szerkeszthető („Szerkesztés”) vagy eltávolítható („Eltávolítás”).
+A képernyő tetején található gombokkal az elem szerkeszthető („Szerkesztés”) (lásd \ref{sec:user:vault:editor}.~szekció) vagy eltávolítható („Eltávolítás”) (lásd \ref{sec:user:vault:delete}.~szekció).
 
 \begin{figure}[H]
 	\centering
@@ -246,7 +246,7 @@ A képernyő tetején található gombokkal az elem szerkeszthető („Szerkeszt
 	\label{fig:user:vault:detail}
 \end{figure}
 
-A vágólapra másolt érzékeny adatok (jelszavak, kódok) egy perc elteltével automatikusan törlődnek a vágólapról, ha addig nem másoltunk oda mást. Az alkalmazás az ilyen tartalmat érzékenyként jelöli meg, így egyes képernyőbillentyűzetek (például \href{https://play.google.com/store/apps/details?id=com.google.android.inputmethod.latin&hl=hu}{Gboard}) a vágólap előnézetében sem jelenítik meg.
+A vágólapra másolt érzékeny adatok (jelszavak, kódok) egy perc elteltével automatikusan törlődnek a vágólapról, ha addig nem másoltunk oda mást. Az alkalmazás az ilyen tartalmat érzékenyként jelöli meg, emiatt egyes képernyőbillentyűzetek (például Gboard) a vágólap előnézetében sem jelenítik meg.
 
 \subsection{Új elem felvétele és szerkesztése}
 \label{sec:user:vault:editor}
@@ -304,7 +304,7 @@ Egy elemet a részletes nézet vagy a lista menüjének „Eltávolítás” gom
 \section{Szinkronizáció és offline mód}
 \label{sec:user:sync}
 
-Az alkalmazás a széf tartalmát az eszközön is eltárolja, és a változásokat automatikusan szinkronizálja a szerverrel. Így ugyanaz a széf több eszközről is elérhető, és egy eszközön végzett módosítás a többin is megjelenik. A szinkronizációt a lista lehúzásával kézzel is elindíthatjuk.
+Az alkalmazás a széf tartalmát az eszközön is eltárolja, és a változásokat automatikusan szinkronizálja a szerverrel, így ugyanaz a széf több eszközről is elérhető, és egy eszközön végzett módosítás a többin is megjelenik. A szinkronizációt a lista lehúzásával mi is elindíthatjuk.
 
 Internetkapcsolat hiányában az alkalmazás offline módban működik, ezt a lista tetején megjelenő „Offline mód. Az eszközön tárolt másolat látható.” felirat jelzi. Offline módban is lehetséges a széf feloldása, az elemek megtekintése, másolása, valamint új elemek felvétele, szerkesztése és törlése. A még nem szinkronizált módosításokat az alkalmazás megjegyzi és a „Még nincs szinkronizálva” ikon látható. A kapcsolat helyreállása után a módosítások automatikusan feltöltődnek a szerverre. Ha a szinkronizálás nem sikerül, a „Húzd le az újrapróbáláshoz” üzenet jelenik meg.
 

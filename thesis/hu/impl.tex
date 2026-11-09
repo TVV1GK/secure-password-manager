@@ -21,13 +21,13 @@ git clone https://github.com/TVV1GK/secure-password-manager.git
 \subsection{Verziókezelés}
 \label{sec:impl:source:vcs}
 
-A fejlesztés során a Git elosztott verziókezelő rendszert használtam, a távoli tároló a GitHub-on található. Mivel a projekten egyedül dolgoztam, ezért a fejlesztés egyetlen, \texttt{main} nevű ágon zajlott, így külön ágakkal nem foglalkoztam.
+A fejlesztés során a Git elosztott verziókezelő szoftvert használtam, a távoli tároló a GitHub-on található. Mivel a projekten egyedül dolgoztam, ezért a fejlesztés egyetlen, \texttt{main} nevű ágon zajlott, így külön ágakkal nem foglalkoztam.
 
 A commit üzeneteket angol nyelven, felszólító módban, egy rövid összefoglaló sorral írtam (például \emph{„Add two factor setup documentation”} vagy \emph{„Reset second factor state if its session has expired”}).
 
 A tároló gyökerében található \texttt{.gitattributes} fájl gondoskodik arról, hogy a szöveges fájlok sorvégjelei a tárolóban egységesek legyenek, a \texttt{.sh} kiterjesztésű szkriptek pedig minden operációs rendszeren Unix-stílusú sorvéggel kerüljenek ki. Erre azért volt szükség, mert a fejlesztés Windows rendszeren történt, a szkriptek viszont Linux alapú konténerekben futnak.
 
-A titkos adatokat tartalmazó fájlokat (\texttt{.env}, \texttt{local.properties}, PGP kulcsfájlok), a fordítási kimeneteket és a fejlesztőkörnyezetek lokális beállításait a \texttt{.gitignore} fájlok kizárják a verziókezelésből. A szükséges beállítások mintáit \texttt{.example} végződésű fájlok tartalmazzák.
+A titkos adatokat tartalmazó fájlokat (\texttt{.env}, \texttt{local.properties}, OpenPGP kulcsfájlok), a fordítási kimeneteket és a fejlesztőkörnyezetek lokális beállításait a \texttt{.gitignore} fájlok kizárják a verziókezelésből. A szükséges beállítások mintáit \texttt{.example} végződésű fájlok tartalmazzák.
 
 \section{A forráskód gyökérkönyvtára}
 \label{sec:impl:root}
@@ -85,11 +85,11 @@ A szerveroldal fejlesztéséhez szükséges szolgáltatásokat Docker~\cite{dock
 	\label{tab:impl:docker:services}
 \end{table}
 
-A \texttt{backend} konténer nem egy előre elkészített képfájlból indul, hanem a gazdagépen lévő \texttt{backend/} könyvtárat csatolja, és abban a Maven segítségével fordítja és futtatja az alkalmazást. A letöltött Maven függőségek egy külön kötetben (\texttt{m2}) tárolódnak, így azokat csak az első indításkor kell letölteni. A konténer a Java hibakereső protokollját (Java Debug Wire Protocol~\cite{java-debug-wire-protocol}) is elérhetővé teszi, így a fejlesztőkörnyezet hibakeresője csatlakoztatható a futó alkalmazáshoz.
+A \texttt{backend} konténer nem egy előre elkészített képfájlból indul, hanem a gazdagépen lévő \texttt{backend/} könyvtárat csatolja, és abban a Maven segítségével fordítja és futtatja az alkalmazást. A letöltött Maven függőségek egy külön kötetben (\texttt{m2}) tárolódnak, hogy azokat a Docker csak az első indításkor töltse le. A konténer a Java hibakereső protokollját (Java Debug Wire Protocol~\cite{java-debug-wire-protocol}) is elérhetővé teszi, amelyen keresztül a fejlesztőkörnyezet hibakeresője csatlakoztatható a futó alkalmazáshoz.
 
-A szolgáltatások három hálózatra vannak osztva. Az adatbázisok egy-egy belső (\emph{internal}) hálózaton érhetők el, amelyhez csak a \texttt{backend} és az \texttt{adminer} csatlakozik, a gazdagép felé pedig csak a szükséges portok vannak kivezetve. A \texttt{backend} csak azután indul el, hogy mindkét adatbázis állapotellenőrzése (\emph{healthcheck}) sikeres volt, így az alkalmazás indulásakor az adatbázis már biztosan fogad kapcsolatokat.
+A szolgáltatások három hálózatra vannak osztva. Az adatbázisok egy-egy belső (\emph{internal}) hálózaton érhetők el, amelyhez csak a \texttt{backend} és az \texttt{adminer} csatlakozik, a gazdagép felé pedig csak a szükséges portok vannak kivezetve. A \texttt{backend} csak azután indul el, hogy mindkét adatbázis állapotellenőrzése (\emph{healthcheck}) sikeres volt, ezért az alkalmazás indulásakor az adatbázis már biztosan képes fogadni kapcsolatokat.
 
-A konténerek indítása előtt a gyökérkönyvtárban létre kell hozni a \texttt{.env} fájlt a \texttt{.env.example} alapján. Ebben kell megadni az adatbázis nevét, felhasználóját és jelszavát (\texttt{POSTGRES\_DB}, \texttt{POSTGRES\_USER}, \texttt{POSTGRES\_PASSWORD}), valamint a gazdagépen kivezetett portokat (\texttt{BACKEND\_PORT}, \texttt{DEBUG\_PORT}, \texttt{ADMINER\_PORT}, \texttt{MAILPIT\_UI\_PORT}). Ezután a környezet az alábbi paranccsal indítható el, illetve állítható le:
+A konténerek indítása előtt a gyökérkönyvtárban létre kell hozni a \texttt{.env} fájlt a \texttt{.env.example} alapján. Ebben kell megadni az adatbázis nevét, felhasználóját és jelszavát (\texttt{POSTGRES\_DB}, \texttt{POSTGRES\_USER}, \texttt{POSTGRES\_PASSWORD}), valamint a gazdagépen kivezetett portokat (\texttt{BACKEND\_PORT}, \texttt{DEBUG\_PORT}, \texttt{ADMINER\_PORT}, \texttt{MAILPIT\_UI\_PORT}). A környezet sikeres indulása azonban a szerveroldal beállításaitól is függ: a \texttt{backend} konténer csak akkor indul el, ha a \texttt{backend/.env} fájl és a szerver OpenPGP kulcsa is elő van készítve, ezek lépéseit a \ref{sec:impl:backend:env}.~szekció írja le. Ezután a környezet az alábbi paranccsal indítható el, illetve állítható le:
 
 \begin{lstlisting}[language=bash]
 docker compose up -d
@@ -110,30 +110,30 @@ A szerveroldal egy szabványos felépítésű Maven projekt a \texttt{backend/} 
 		\hline
 		\textbf{Csomag} & \textbf{Tartalom} \\
 		\hline
-		\texttt{controllers} & a REST végpontokat definiáló vezérlők \\
+		\texttt{configurations} & a Spring konfigurációs osztályai: biztonság, ütemezett feladatok, a saját (\texttt{spm.} előtagú) beállítások \\
 		\hline
-		\texttt{services} & az üzleti logika, funkciónként alcsomagokra bontva (például \texttt{login}, \texttt{twofactor}, \texttt{vault}) \\
+		\texttt{controllers} & a REST\nomenclature{REST}{Representational State Transfer} végpontokat definiáló vezérlők \\
 		\hline
-		\texttt{repositories} & a Spring Data JPA adatelérési interfészei \\
+		\texttt{dtos} & a kérések és válaszok DTO\nomenclature{DTO}{adatátviteli objektum (\emph{data transfer object})}-i \\
 		\hline
-		\texttt{entities} & az adatbázistáblákat leképező JPA entitások \\
-		\hline
-		\texttt{dtos} & a kérések és válaszok adatátviteli objektumai \\
-		\hline
-		\texttt{configurations} & a Spring konfigurációs osztályai: biztonság, ütemezett feladatok, típusos beállítások \\
+		\texttt{entities} & az adatbázistáblákat leképező JPA\nomenclature{JPA}{Java Persistence API} entitások \\
 		\hline
 		\texttt{exceptions} & az alkalmazás kivételei és a hibákat egységes válasszá alakító kezelő \\
 		\hline
-		\texttt{validators} & a saját bemeneti validációs annotációk és azok ellenőrzői \\
-		\hline
 		\texttt{helpers} & kisebb, több helyen használt segédosztályok \\
+		\hline
+		\texttt{repositories} & a Spring Data JPA adatelérési interfészei \\
+		\hline
+		\texttt{services} & az üzleti logika, funkciónként alcsomagokra bontva (például \texttt{login}, \texttt{twofactor}, \texttt{vault}) \\
+		\hline
+		\texttt{validators} & a saját bemeneti validációs annotációk és azok ellenőrzői \\
 		\hline
 	\end{tabular}
 	\caption{A szerveroldal csomagjai}
 	\label{tab:impl:backend:packages}
 \end{table}
 
-Az alkalmazás erőforrásai a \texttt{src/main/resources} könyvtárban találhatók. A könyvtár tartalmát a \ref{tab:impl:backend:resources}.~táblázat foglalja össze.
+Az alkalmazás erőforrásai a \texttt{src/main/resources} könyvtárban találhatók, a tartalmát a \ref{tab:impl:backend:resources}.~táblázat foglalja össze.
 
 \begin{table}[H]
 	\centering
@@ -141,40 +141,42 @@ Az alkalmazás erőforrásai a \texttt{src/main/resources} könyvtárban találh
 		\hline
 		\textbf{Elem} & \textbf{Tartalom} \\
 		\hline
-		\texttt{application.properties} & az alkalmazás beállításai \\
-		\hline
-		\texttt{application-dev.}\newline\texttt{properties} & a \texttt{dev} profil kiegészítő beállításai \\
-		\hline
 		\texttt{db/migration} & a Flyway által sorrendben lefuttatott SQL migrációk, amelyek az adatbázissémát felépítik \\
 		\hline
 		\texttt{messages} & a kliensnek visszaküldött hibaüzenetek és az e-mailek szövegei angol (\texttt{messages.properties}) és magyar (\texttt{messages\_hu.properties}) nyelven \\
 		\hline
-		\texttt{templates} & a kiküldött e-mailek FreeMarker sablonjai HTML (\texttt{html}) és csak szöveges (\texttt{plain-text}) változatban \\
+		\texttt{META-INF/}\newline\texttt{additional-spring-}\newline\texttt{configuration-}\newline\texttt{metadata.json} & a saját (\texttt{spm.} előtagú) beállítások típusa és leírása, amelyet a fejlesztőkörnyezet automatikus kiegészítéshez és dokumentációhoz használ \\
 		\hline
 		\texttt{META-INF/}\newline\texttt{spring.factories} & a \texttt{ProfileValidator} regisztrálása, hogy a profilok ellenőrzése még az alkalmazás konfigurálása előtt lefusson \\
 		\hline
-		\texttt{META-INF/}\newline\texttt{additional-spring-}\newline\texttt{configuration-}\newline\texttt{metadata.json} & a saját (\texttt{spm.} előtagú) beállítások típusa és leírása, amelyet a fejlesztőkörnyezet automatikus kiegészítéshez és dokumentációhoz használ \\
+		\texttt{templates} & a kiküldött e-mailek FreeMarker sablonjai HTML (\texttt{html}) és csak szöveges (\texttt{plain-text}) változatban \\
+		\hline
+		\texttt{application-dev.}\newline\texttt{properties} & a \texttt{dev} profil kiegészítő beállításai \\
+		\hline
+		\texttt{application-prod.}\newline\texttt{properties} & a \texttt{prod} profil kiegészítő beállításai \\
+		\hline
+		\texttt{application.properties} & az alkalmazás alapértelmezett beállításai \\
 		\hline
 	\end{tabular}
 	\caption{A szerveroldal erőforrásai}
 	\label{tab:impl:backend:resources}
 \end{table}
 
-A tesztek erőforrásai a \texttt{src/test/resources} könyvtárban találhatók. Az itt lévő \texttt{application-test.properties} a \texttt{test} profil beállításait tartalmazza: a tesztadatbázis elérését, a levelezés és a kikapcsolt ütemezett feladatok beállításait, valamint a csak tesztelésre szolgáló titkos kulcsokat. A levelezés a tesztekben be van kapcsolva, a levelek kiküldését azonban a tesztkörnyezet helyettesítővel cseréli le (\ref{sec:impl:backend:testing:integration}.~szekció).
+A tesztek erőforrásai a \texttt{src/test/resources} könyvtárban találhatók. Az itt lévő \texttt{application-test.properties} a \texttt{test} profil beállításait tartalmazza: a tesztadatbázis elérését, a levelezés és a kikapcsolt ütemezett feladatok beállításait, valamint a csak tesztelésre szolgáló titkos kulcsokat. A levelezés a tesztekben be van kapcsolva, a levelek kiküldését azonban a tesztkörnyezet helyettesítővel cseréli le (lásd \ref{sec:impl:backend:testing:integration}.~szekció).
 
 \subsection{Keretrendszer választása}
 \label{sec:impl:backend:framework}
 
-A szerveroldali keretrendszer kiválasztásakor a legfontosabb szempont az volt, hogy az Android alkalmazás Kotlin nyelven, vagyis a Java virtuális gépre (JVM) épülő nyelven készül.\nomenclature{JVM}{Java virtuális gép (\emph{Java Virtual Machine})} Ugyanis ha a szerveroldal is JVM alapú, akkor a két oldal ugyanazokat a könyvtárakat használhatja, ami azért fontos, mert a kliens és a szerver kriptográfiai műveleteinek bitre pontosan ugyanazt az eredményt kell produkálniuk. A projektben ezért mindkét oldal a Bouncy Castle~\cite{bouncy-castle} és a \texttt{java-otp}~\cite{java-otp} könyvtárakat használja, így az oldalak közötti eltérések (például a bájtsorrend vagy a paraméterek alapértelmezett értékei) eleve kizárhatók, és a hibakeresést jelentősen felgyorsítják.
+A szerveroldali keretrendszer kiválasztásakor a legfontosabb szempont az volt, hogy az Android alkalmazás Kotlin nyelven, vagyis a Java virtuális gépre (JVM\nomenclature{JVM}{Java virtuális gép (\emph{Java virtual machine})}) épülő nyelven készül. Ugyanis ha a szerveroldal is JVM alapú, akkor a két oldal ugyanazokat a könyvtárakat használhatja, ami azért fontos, mert a kliens és a szerver kriptográfiai műveleteinek bitre pontosan ugyanazt az eredményt kell produkálniuk. A projektben ezért mindkét oldal a Bouncy Castle~\cite{bouncy-castle} és a \texttt{java-otp}~\cite{java-otp} könyvtárakat használja, ezáltal az oldalak közötti eltérések (például a bájtsorrend vagy a paraméterek alapértelmezett értékei) eleve kizárhatók, ami a hibakeresést is jelentősen felgyorsítja.
 
-A JVM alapú keretrendszerek közül a Spring Boot~\cite{spring-boot} mellett döntöttem, így a szerveroldal Java nyelven valósult meg. A projekt a Java 25-ös verzióját használja, amely egy hosszú távú támogatású (LTS) kiadás.\nomenclature{LTS}{hosszú távú támogatás (\emph{Long-Term Support})}
+A JVM alapú keretrendszerek közül a Spring Boot~\cite{spring-boot} mellett döntöttem, a szerveroldal tehát Java nyelven valósult meg. A projekt a Java 25-ös verzióját használja, amely egy hosszú távon támogatott (LTS\nomenclature{LTS}{hosszú távú támogatás (\emph{long-term support})}) kiadás.
 
-Adatbázis-kezelőnek a PostgreSQL-t választottam, mivel nyílt forráskódú, széles körben használt relációs adatbázis-kezelő, amely natívan támogatja az UUID típusú azonosítókat.\nomenclature{UUID}{univerzálisan egyedi azonosító (\emph{Universally Unique Identifier})}
+Adatbázis-kezelőnek a PostgreSQL-t választottam, mivel nyílt forráskódú, széles körben használt relációs adatbázis-kezelő, amely natívan támogatja az UUID\nomenclature{UUID}{univerzálisan egyedi azonosító (\emph{universally unique identifier})} típusú azonosítókat.
 
 \subsection{Függőségek}
 \label{sec:impl:backend:dependencies}
 
-A projekt függőségeit a Maven kezeli a \texttt{pom.xml} fájl alapján. A Spring Boot függőségeinek verzióit a \texttt{spring-boot-starter-parent} (4.1.1) szülőprojekt határozza meg, így ezeknél nem kell külön verziót megadni. A legfontosabb függőségeket a \ref{tab:impl:backend:dependencies}.~táblázat foglalja össze.
+A projekt függőségeit a Maven kezeli a \texttt{pom.xml} fájl alapján. A Spring Boot függőségeinek verzióit a \texttt{spring-boot-starter-parent} (4.1.1) szülőprojekt határozza meg, ezért ezeknél nem kell külön verziót megadni. A legfontosabb függőségeket a \ref{tab:impl:backend:dependencies}.~táblázat foglalja össze.
 
 \begin{table}[H]
 	\centering
@@ -228,21 +230,21 @@ A szerveroldal fejlesztése során a következő konvenciókat követtem:
 	\item A forráskódban minden azonosító és megjegyzés angol nyelvű, az elnevezések a Java szabványos konvencióit követik: az osztályok \texttt{PascalCase}, a metódusok és változók \texttt{camelCase}, a konstansok \texttt{UPPER\_SNAKE\_CASE} formájúak.
 	\item A szolgáltatások egy interfészből és egy \texttt{Impl} utótagú megvalósításból állnak (például \texttt{VaultService} és \texttt{VaultServiceImpl}). A többi osztály mindig az interfészre hivatkozik.
 	\item A függőségeket konstruktoron keresztül injektálom: az osztályok \texttt{final} mezőkben tárolják a függőségeiket, a konstruktort pedig (alapesetben) a Lombok \texttt{@RequiredArgsConstructor} annotációja generálja.
-	\item Az adatátviteli objektumok megváltoztathatatlan Java rekordok (\texttt{record}), a kérések validációja a mezőkre helyezett annotációkkal történik.
-	\item A REST végpontok a \texttt{/api/v1} előtag alatt érhetők el, így egy későbbi, nem kompatibilis API-változás új verziószám alatt vezethető be.\nomenclature{API}{alkalmazásprogramozási felület (\emph{Application Programming Interface})}\nomenclature{REST}{reprezentációs állapotátvitel (\emph{Representational State Transfer})}
+	\item A DTO-k megváltoztathatatlan Java rekordok (\texttt{record}), a kérések validációja a mezőkre helyezett annotációkkal történik.
+	\item A REST végpontok a \texttt{/api/v1} előtag alatt érhetők el, hogy egy későbbi, nem kompatibilis API\nomenclature{API}{alkalmazásprogramozási felület (\emph{application programming interface})}-változást könnyedén lehessen bevezetni.
 	\item Az adatbázisséma kizárólag Flyway~\cite{flyway} migrációkon keresztül változik. A migrációs fájlok neve \texttt{V<sorszám>\_\_<leírás>.sql} formájú, egy már lefuttatott migrációt nem módosítok, hanem újat hozok létre. A Hibernate csak ellenőrzi, hogy az entitások megfelelnek-e a sémának (\texttt{ddl-auto=validate}), de nem módosítja azt.
-	\item Az alkalmazás beállításai környezeti változókból származnak. A saját beállítások \texttt{spm.} előtagot kapnak, és típusos \texttt{@ConfigurationProperties} osztályokon keresztül érhetők el. Minden új \texttt{spm.} beállításhoz bejegyzést kell felvenni a \texttt{META-INF/additional-spring-configuration-metadata.json} fájlba is (név, típus, leírás), így a fejlesztőkörnyezet a \texttt{.properties} fájlokban felismeri a beállítást.
+	\item Az alkalmazás beállításai környezeti változókból származnak. A saját beállítások \texttt{spm.} előtagot kapnak, és típusos \texttt{@ConfigurationProperties} osztályokon keresztül érhetők el. Minden új \texttt{spm.} beállításhoz bejegyzést kell felvenni a \texttt{META-INF/additional-spring-configuration-metadata.json} fájlba is (név, típus, leírás), ami azért szükséges, hogy a fejlesztőkörnyezet felismerje azt a \texttt{.properties} fájlokban.
 	\item A kliensnek szóló szövegek nem szerepelnek a kódban, hanem a \texttt{messages/messages\_<nyelvkód>.properties} erőforrásfájlokban. Minden kulcs angol és magyar fordítással is rendelkezik.
 \end{itemize}
 
 \subsection{Fejlesztői környezet}
 \label{sec:impl:backend:env}
 
-A szerveroldal fejlesztéséhez a Docker és a Docker Compose telepítése alapvetően elegendő, mert a Java fejlesztőkészletet és a Mavent a \texttt{backend} konténer tartalmazza. A konténerek indítása előtt a következő lépéseket kell elvégezni:
+A szerveroldal fejlesztéséhez a Docker és a Docker Compose telepítése alapvetően elegendő, mert a JDK\nomenclature{JDK}{Java Development Kit}-t és a Maven-t a \texttt{backend} konténer már tartalmazza. A konténerek indítása előtt a következő lépéseket kell elvégezni:
 
 \begin{enumerate}
 	\item A gyökérkönyvtárban hozzuk létre a \texttt{.env} fájlt a \texttt{.env.example} alapján (lásd \ref{sec:impl:docker}.~szekció).
-	\item A \texttt{backend/} könyvtárban hozzuk létre a \texttt{.env} fájlt a \texttt{.env.docker.example} alapján. Ebben kell megadni az alkalmazás titkos kulcsait, valamint a levelezés, a bejelentkezés és a kétlépcsős azonosítás beállításait. Az adatbázis elérését a Docker Compose állítja be, a levelek pedig a \texttt{mailpit} szolgáltatáshoz érkeznek.
+	\item A \texttt{backend/} könyvtárban hozzuk létre a \texttt{.env} fájlt a \texttt{.env.docker.example} alapján. Ebben kell megadni az alkalmazás titkos kulcsait (\texttt{SPM\_SECURITY\_*\_KEY}), valamint a levelezés és a kétlépcsős azonosítás hiányzó beállításait (\texttt{SPM\_MAIL\_FROM}, \texttt{SPM\_2FA\_TOTP\_ISSUER}). Az adatbázis elérését a Docker Compose állítja be.
 	\item Hozzunk létre egy OpenPGP kulcspárt, amellyel a szerver majd aláírja a hitelesítéshez használt biztonsági paramétereit. Ehhez a GnuPG~\cite{gnupg} (\texttt{gpg}) parancssori eszközt használom. A kulcspár elkészítésének lépései:
 	\begin{enumerate}
 		\item Indítsuk el a kulcsgenerálást:
@@ -250,7 +252,7 @@ A szerveroldal fejlesztéséhez a Docker és a Docker Compose telepítése alapv
 		gpg --full-generate-key
 		\end{lstlisting}
 		A program kérdéseire válaszolva válasszuk az \emph{RSA and RSA} kulcstípust 4096 bites kulcsmérettel, adjuk meg a lejárati időt, egy nevet és egy e-mail-címet (például \texttt{SPM Local Server <server@spm.local>}), végül egy jelmondatot, amely a titkos kulcsot védi.
-		\item Kérdezzük le az elkészült kulcs azonosítóját, amely a \texttt{sec} kezdetű sorban közvetlenül az \texttt{rsa4096/} után található:
+		\item Kérdezzük le az elkészült kulcs azonosítóját, amely (a parancs lefuttatása után) a \texttt{sec} kezdetű sorban közvetlenül az \texttt{rsa4096/} után található:
 		\begin{lstlisting}[language=bash]
 		gpg --list-secret-keys --keyid-format long
 		\end{lstlisting}
@@ -258,7 +260,7 @@ A szerveroldal fejlesztéséhez a Docker és a Docker Compose telepítése alapv
 		\begin{lstlisting}[language=bash]
 		gpg --armor --export-secret-keys <azonosito> > kulcs.asc
 		\end{lstlisting}
-		\item A \texttt{backend/.env} fájlban adjuk meg a \texttt{SPM\_PGP\_SECRET\_KEY\_FILE\_PATH} változónak a kulcsfájl konténeren belüli relatív vagy abszolút elérési útját (például \texttt{kulcs.asc} vagy \texttt{/app/kulcs.asc}), a \texttt{SPM\_PGP\_SECRET\_KEY\_PASSPHRASE}-nek pedig a kulcs jelmondatát. A szerver induláskor ellenőrzi, hogy a kulcs a megadott jelmondattal feloldható-e, és ha nem, nem indul el.
+		\item A \texttt{backend/.env} fájlban adjuk meg a \texttt{SPM\_PGP\_SECRET\_KEY\_FILE\_PATH} változónak a kulcsfájl konténeren belüli relatív vagy abszolút elérési útját (például \texttt{kulcs.asc} vagy \texttt{/app/kulcs.asc}), a \texttt{SPM\_PGP\_SECRET\_KEY\_PASSPHRASE}-nek pedig a kulcs jelmondatát. A szerver induláskor ellenőrzi, hogy a kulcs a megadott jelmondattal feloldható-e, és ha nem, el sem indul.
 		\item Exportáljuk a nyilvános kulcsot is, amelyre az Android alkalmazás fordításakor lesz szükség (\ref{sec:impl:android:env}.~szekció):
 		\begin{lstlisting}[language=bash]
 		gpg --armor --export <azonosito> > android/kulcs.pub.asc
@@ -266,13 +268,13 @@ A szerveroldal fejlesztéséhez a Docker és a Docker Compose telepítése alapv
 	\end{enumerate}
 \end{enumerate}
 
-Ezek után a \texttt{docker compose up -d} paranccsal elindul a teljes környezet. Az alkalmazás a \texttt{BACKEND\_PORT}, a hibakereső a \texttt{DEBUG\_PORT}, az Adminer a \texttt{ADMINER\_PORT}, a Mailpit webes felülete pedig a \texttt{MAILPIT\_UI\_PORT} változóban megadott porton érhető el a gazdagépen. A szerveroldal futása a konténer naplójában követhető:
+Ezek után a \texttt{docker compose up -d} paranccsal elindul a teljes környezet. Az alkalmazás a \texttt{BACKEND\_PORT}, a hibakereső a \texttt{DEBUG\_PORT}, az Adminer a \texttt{ADMINER\_PORT}, a Mailpit webes felülete pedig a \texttt{MAILPIT\_UI\_PORT} változóban megadott porton érhető el a gazdagépen (\texttt{localhost}). A szerver futása a konténer naplójában követhető:
 
 \begin{lstlisting}[language=bash]
 docker compose logs -f backend
 \end{lstlisting}
 
-A forráskód szerkesztéséhez az olyan fejlesztőkörnyezetek ajánlottak, amelyek támogatják a Maven projekteket és a Lombok annotációfeldolgozóját (például az IntelliJ IDEA vagy a Visual Studio Code Java bővítményekkel), ezekhez viszont telepíteni kell a JDK 25 fejlesztői készletet~\cite{jdk-25}. A futó alkalmazáshoz a fejlesztőkörnyezet hibakeresője távoli hibakeresésként csatlakoztatható a \texttt{localhost:DEBUG\_PORT} címen.
+A forráskód szerkesztéséhez az olyan fejlesztőkörnyezetek ajánlottak, amelyek támogatják a Maven projekteket és a Lombok annotációfeldolgozóját (ilyen például az IntelliJ IDEA vagy a Visual Studio Code Java bővítményekkel), ezekhez viszont telepíteni kell a JDK 25-öt~\cite{jdk-25}. A futó alkalmazáshoz a fejlesztőkörnyezet hibakeresője távoli hibakeresésként csatlakoztatható a \texttt{localhost:DEBUG\_PORT} címen.
 
 \subsection{Architektúra}
 \label{sec:impl:backend:architecture}
@@ -281,8 +283,8 @@ A szerveroldal egy rétegelt felépítésű REST API, amelyet kizárólag az And
 
 \begin{enumerate}
 	\item \textbf{Biztonsági szűrőlánc:} a Spring Security szűrői a kéréshez tartozó munkamenet alapján megállapítják, hogy ki küldte a kérést, és hogy az adott végpont elérhető-e számára (\ref{sec:impl:backend:auth}.~szekció).
-	\item \textbf{Vezérlők} (\texttt{controllers}): a kérés törzsét adatátviteli objektummá alakítják, lefuttatják rajta a validációt, majd továbbítják a megfelelő szolgáltatásnak. A vezérlők nem tartalmaznak üzleti logikát.
-	\item \textbf{Szolgáltatások} (\texttt{services}): itt valósul meg az üzleti logika. A szolgáltatások metódusai tranzakcióban (\texttt{@Transactional}) futnak, így egy hiba esetén az adatbázis-módosítások visszagörgetődnek~\cite{spring-docs-@Transactional}.
+	\item \textbf{Vezérlők} (\texttt{controllers}): a kérés törzsét DTO-kra alakítják, lefuttatják rajta a validációt, majd továbbítják a megfelelő szolgáltatásnak. A vezérlők nem tartalmaznak üzleti logikát.
+	\item \textbf{Szolgáltatások} (\texttt{services}): itt valósul meg az üzleti logika. A szolgáltatások metódusai tranzakcióban (\texttt{@Transactional}) futnak, így egy hiba esetén az adatbázis-módosítások visszagörgetődnek~\cite{spring-docs-atTransactional}.
 	\item \textbf{Adatelérési réteg} (\texttt{repositories}): a Spring Data JPA interfészei, amelyek a metódusnevükből (például \texttt{findAllByAccountAndIdIn}) automatikusan előállítják a szükséges SQL lekérdezéseket~\cite{spring-docs-jpa-query-methods}.
 \end{enumerate}
 
@@ -290,7 +292,7 @@ A rétegeken bárhol keletkező nem kezelt kivételeket egy központi kivételke
 
 \begin{figure}[H]
 	\centering
-	\includegraphics[width=\linewidth]{hu/figures/backend_layers.pdf}
+	\includegraphics[width=0.9\linewidth]{hu/figures/backend_layers.pdf}
 	\caption{A szerveroldal rétegei és egy kérés útja}
 	\label{fig:impl:backend:layers}
 \end{figure}
@@ -298,7 +300,7 @@ A rétegeken bárhol keletkező nem kezelt kivételeket egy központi kivételke
 \subsection{Adatmodell}
 \label{sec:impl:backend:datamodel}
 
-Az adatbázisséma a Flyway~\cite{flyway} migrációk lefuttatásával jön létre. Az alkalmazás tábláit és azok szerepét a \ref{tab:impl:backend:tables}.~táblázat, a köztük lévő kapcsolatokat a \ref{fig:impl:backend:er}.~ábra mutatja be. Az elsődleges kulcsok UUID típusúak, a fiókhoz tartozó táblák pedig az \texttt{account\_id} idegen kulcson keresztül kapcsolódnak az \texttt{accounts} táblához. Egy fiók törlésekor a hozzá tartozó összes adat is törlődik.
+Az adatbázisséma a Flyway migrációk lefuttatásával jön létre. Az alkalmazás tábláit és azok szerepét a \ref{tab:impl:backend:tables}.~táblázat, a köztük lévő kapcsolatokat a \ref{fig:impl:backend:er}.~ábra mutatja be. Az elsődleges kulcsok UUID típusúak, a fiókhoz tartozó táblák pedig az \texttt{account\_id} idegen kulcson keresztül kapcsolódnak az \texttt{accounts} táblához. Egy fiók törlésekor a hozzá tartozó összes adat is törlődik.
 
 \begin{table}[H]
 	\centering
@@ -306,23 +308,23 @@ Az adatbázisséma a Flyway~\cite{flyway} migrációk lefuttatásával jön lét
 		\hline
 		\textbf{Tábla} & \textbf{Tartalom} \\
 		\hline
-		\texttt{accounts} & a fiókok: e-mail-cím, az SRP protokoll és a kétlépcsős azonosítás mezői \\
+		\texttt{accounts} & a fiókok: e-mail-cím, az SRP\nomenclature{SRP}{Secure Remote Password protokoll} protokoll és a kétlépcsős azonosítás mezői \\
 		\hline
 		\texttt{vault\_items} & a széf elemei a kliens által titkosított formában \\
 		\hline
 		\texttt{vault\_events} & a széf változásainak naplója, a szinkronizációhoz \\
 		\hline
-		\texttt{two\_factor\_recovery\_codes} & a helyreállító kódok lenyomatai és felhasználásuk időpontja \\
+		\texttt{two\_factor\_recovery\_codes} & a helyreállító kódok hash-jei és felhasználásuk időpontja \\
 		\hline
 		\texttt{totp\_used\_time\_steps} & a már felhasznált TOTP időablakok, az ismételt felhasználás megakadályozására \\
 		\hline
-		\texttt{two\_factor\_failed\_attempts} & a sikertelen második lépéses próbálkozások módszerenként \\
+		\texttt{two\_factor\_failed\_attempts} & a sikertelen második lépéses próbálkozások, módszerenként \\
 		\hline
-		\texttt{login\_attempts} & a sikertelen bejelentkezési próbálkozások e-mail-címenként \\
+		\texttt{login\_attempts} & a sikertelen bejelentkezési próbálkozások, e-mail-címenként \\
 		\hline
-		\texttt{email\_verification\_tokens} & a folyamatban lévő e-mail-megerősítések tokenjeinek lenyomatai \\
+		\texttt{email\_verification\_tokens} & a folyamatban lévő e-mail-megerősítések tokenjeinek hash-jei \\
 		\hline
-		\texttt{email\_verification\_codes} & a kiküldött megerősítő kódok lenyomatai \\
+		\texttt{email\_verification\_codes} & a kiküldött megerősítő kódok hash-jei \\
 		\hline
 		\texttt{spring\_session}, \texttt{spring\_session\_attributes} & a munkamenetek és azok attribútumai (a Spring Session kezeli) \\
 		\hline
@@ -348,7 +350,7 @@ A kliens és a szerver JSON formátumú kérésekkel és válaszokkal kommuniká
 \begin{table}[H]
 	\centering
 	\small
-	\begin{tabular}{|p{0.1\linewidth}|p{0.38\linewidth}|p{0.08\linewidth}|p{0.32\linewidth}|}
+	\begin{tabular}{|p{0.11\linewidth}|p{0.37\linewidth}|p{0.08\linewidth}|p{0.32\linewidth}|}
 		\hline
 		\textbf{Metódus} & \textbf{Útvonal} & \textbf{Hozzá\-férés} & \textbf{Leírás} \\
 		\hline
@@ -427,16 +429,14 @@ Egy kérés útját a szűrőláncon keresztül a \ref{fig:impl:backend:security
 	\label{fig:impl:backend:security}
 \end{figure}
 
-A munkamenet rögzítéses (\emph{session fixation}) támadások ellen a szerver minden hitelesítési állapotváltáskor új munkamenet-azonosítót oszt ki (\texttt{SessionResolver.link}), így egy korábban megszerzett azonosító a bejelentkezés után már nem használható.
-
-A CSRF elleni védelmet kikapcsoltam, mivel ez a támadás a böngészőt használja ki, viszont a szervert kizárólag az Android alkalmazás hívogatja, amely a sütiket maga kezeli, így ez a támadási forma nem áll fenn.\nomenclature{CSRF}{webhelyek közötti kéréshamisítás (\emph{Cross-Site Request Forgery})}
+A munkamenet rögzítéses (\emph{session fixation}) támadások~\cite{session-fixation} ellen a szerver minden hitelesítési állapotváltáskor új munkamenet-azonosítót oszt ki (\texttt{SessionResolver.link}). A CSRF\nomenclature{CSRF}{oldalon-keresztüli kéréshamisítás (\emph{cross-site request forgery})} elleni védelmet kikapcsoltam, mivel ez a támadás a böngészőt használja ki, viszont a szervert kizárólag az Android alkalmazás hívogatja, amely a sütiket maga kezeli, szóval ez a támadási forma nem áll fenn.
 
 \subsection{Regisztráció}
 \label{sec:impl:backend:register}
 
-A regisztráció során a mesterjelszó nem kerül a szerverhez. Ehelyett a kliens a Secure Remote Password (SRP-6a) protokoll~\cite{rfc2945}\cite{rfc5054} szerint egy véletlenszerű sót (\emph{salt}) választ, és a mesterjelszóból származtatott titkos értékből kiszámítja a fiókhoz tartozó igazolót (\emph{verifier}) ($v = g^x \bmod N$). A szerver csak a sót és az igazolót tárolja.\nomenclature{SRP}{biztonságos távoli jelszó protokoll (\emph{Secure Remote Password})} Ezekből a mesterjelszó nem állítható vissza közvetlenül, egy adatbázis-szivárgás esetén a támadónak minden egyes „jelszójelöltet” egyenként ki kellene próbálnia.
+A regisztráció során a mesterjelszó nem kerül a szerverhez. Ehelyett a kliens a Secure Remote Password (SRP-6a) protokoll~\cite{rfc2945}\cite{rfc5054} szerint egy véletlenszerű sót (\emph{salt}) választ, és a mesterjelszóból származtatott titkos értékből kiszámítja a fiókhoz tartozó igazolót (\emph{verifier}). A szerver csak a sót és az igazolót tárolja. Ezekből a mesterjelszó nem állítható vissza közvetlenül, egy adatbázis-szivárgás esetén a támadónak minden egyes „jelszójelöltet” egyenként ki kellene próbálnia.
 
-A számításhoz a kliensnek ismernie kell az SRP csoport paramétereit (az $N$ modulust és a $g$ generátort). A szerver az RFC~5054 szabvány 2048 bites csoportját és SHA-256 hash-függvényt használ. A kliens ezeket a \texttt{GET /auth/register/modulus} végponttól kéri le. A válasz egy JSON objektum a paraméterekkel, amelyet a szerver OpenPGP~\cite{rfc9580} formátumban digitálisan aláír. A kliensbe fordításkor beépül a szerver nyilvános kulcsa, így ellenőrizni tudja, hogy a paraméterek valóban a szervertől származnak. Erre azért van szükség, mert egy hálózati támadó gyenge paraméterekkel olyan igazoló előállítására vehetné rá a klienst, amelyből a jelszó könnyen visszafejthető.
+A számításhoz a kliensnek ismernie kell az SRP csoport paramétereit (az $N$ modulust és a $g$ generátort). A szerver az RFC~5054 szabvány 2048 bites csoportját és SHA-256 hash-függvényt használ. A kliens ezeket a \texttt{GET /auth/register/modulus} végponttól tudja lekérni. A válasz egy JSON objektum a paraméterekkel, amelyet a szerver OpenPGP~\cite{rfc9580} formátumban digitálisan aláír. A kliensbe fordításkor beépül a szerver nyilvános kulcsa, ezért az ellenőrizni tudja, hogy a paraméterek valóban a szervertől származnak. Erre azért van szükség, mert egy hálózati támadó gyenge paraméterekkel olyan igazoló előállítására vehetné rá a klienst, amelyből a jelszó könnyen visszafejthető.
 
 Ha a levelezés engedélyezve van, a regisztrációhoz az e-mail-cím megerősítése is szükséges (\ref{sec:impl:backend:emailverification}.~szekció). A szerver a regisztrációt \texttt{409 Conflict} válasszal utasítja el, ha az e-mail-cím már foglalt.
 
@@ -445,7 +445,7 @@ A regisztráció teljes folyamatát a \ref{fig:impl:backend:register}.~ábra sze
 \begin{figure}[H]
 	\centering
 	\includegraphics[width=\linewidth]{hu/figures/backend_register.pdf}
-	\caption{A regisztráció folyamata}
+	\caption{A regisztráció folyamata e-mail-megerősítéssel}
 	\label{fig:impl:backend:register}
 \end{figure}
 
@@ -466,7 +466,7 @@ A tokenek és a kódok egyaránt 15 percig érvényesek (\texttt{SPM\_EMAIL\_VER
 \subsection{Bejelentkezés}
 \label{sec:impl:backend:login}
 
-A bejelentkezés az SRP-6a protokoll~\cite{rfc2945}\cite{rfc5054} szerint két lépésben történik (\ref{fig:impl:backend:login}.~ábra). A protokoll végén mindkét fél igazolja a másiknak, hogy ismeri a közös titkot, így nemcsak a kliens bizonyítja a jelszó ismeretét, hanem a szerver is azt, hogy valóban az a szerver, amelynél a felhasználó regisztrált.
+A bejelentkezés az SRP-6a protokoll szerint két lépésben történik (\ref{fig:impl:backend:login}.~ábra). A protokoll végén mindkét fél igazolja a másiknak, hogy ismeri a közös titkot, azaz nemcsak a kliens bizonyítja a jelszó ismeretét, hanem a szerver is azt, hogy valóban az a szerver, amelynél a felhasználó regisztrált.
 
 \begin{enumerate}
 	\item \textbf{Kezdeményezés} (\texttt{POST /auth/login/init}): a kliens elküldi az e-mail-címet. A szerver előállítja a saját véletlen titkos értékét ($b$) és az ebből számított nyilvános értéket ($B$), majd visszaküldi azt a fiók sójával együtt. A csere állapotát (\texttt{SrpServerExchange}) a munkamenetben tárolja.
@@ -482,7 +482,7 @@ Ha a fiókhoz be van kapcsolva a kétlépcsős azonosítás, a sikeres befejezé
 	\label{fig:impl:backend:login}
 \end{figure}
 
-Ha a megadott e-mail-címhez nem tartozik fiók, a szerver ezt nem árulja el, hanem egy hamis sóval és igazolóval folytatja a protokollt, amely a befejezésnél ugyanúgy sikertelen lesz, mint egy hibás jelszó esetén. A hamis só az e-mail-cím és egy titkos kulcs (\texttt{SPM\_SECURITY\_FAKE\_SALT\_SECRET\_KEY}) HMAC-SHA256 lenyomata. Így ugyanarra a címre mindig ugyanazt a sót kapja a kérdező, és a válaszokból nem állapítható meg, hogy egy cím regisztrálva van-e.\nomenclature{HMAC}{kulcsolt lenyomaton alapuló üzenethitelesítő kód (\emph{Hash-based Message Authentication Code})}
+Ha a megadott e-mail-címhez nem tartozik fiók, a szerver ezt nem árulja el, hanem egy hamis sóval és igazolóval folytatja a protokollt, amely a befejezésnél ugyanúgy sikertelen lesz, mint egy hibás jelszó esetén. A hamis só az e-mail-cím és egy titkos kulcs (\texttt{SPM\_SECURITY\_FAKE\_SALT\_SECRET\_KEY}) HMAC-SHA256 hash-je. Ez azt eredményezi, hogy ugyanarra a címre mindig ugyanazt a sót kapja a kérdező, és a válaszokból nem állapítható meg, hogy egy cím regisztrálva van-e.
 
 A jelszavak próbálgatása ellen a szerver e-mail-címenként számolja a sikertelen bejelentkezéseket. Alapértelmezés szerint 20 percen belül legfeljebb 7 sikertelen próbálkozás engedélyezett (\texttt{SPM\_LOGIN\_ATTEMPT\_WINDOW}, \texttt{SPM\_LOGIN\_ATTEMPT\_MAX\_ATTEMPTS}), ezt követően a szerver \texttt{429 Too Many Requests} válasszal elutasítja a további próbálkozásokat, amíg a legrégebbi próbálkozás ki nem esik az időablakból. A hibás próbálkozásokra adott válasz tartalmazza a még hátralévő próbálkozások számát (\texttt{triesLeft}), a korlátozás esetén pedig a várakozási időt is (\texttt{retryAfterMilliseconds}). Sikeres bejelentkezés után a számláló nullázódik.
 
@@ -498,7 +498,7 @@ A kétlépcsős azonosítás módszereit a stratégia programtervezési minta~\c
 	\label{fig:impl:backend:2fa}
 \end{figure}
 
-A kód ellenőrzésének eredménye háromféle lehet: helyes (\texttt{MATCHED}), helyes, de már felhasznált (\texttt{REUSED}), vagy hibás (\texttt{MISMATCH}). A hibás próbálkozásokat a szerver módszerenként és fiókonként számolja a bejelentkezéshez hasonló módon, a korlátokat a \ref{tab:impl:backend:2fa:limits}.~táblázat tartalmazza.
+A kód ellenőrzésének eredménye háromféle lehet: helyes (\texttt{MATCHED}), helyes, de már felhasznált (\texttt{REUSED}), vagy hibás (\texttt{MISMATCH}). A hibás próbálkozásokat a szerver módszerenként és fiókonként számolja a bejelentkezéshez hasonló módon, az alapértelmezett korlátokat a \ref{tab:impl:backend:2fa:limits}.~táblázat tartalmazza.
 
 \begin{table}[H]
 	\centering
@@ -520,7 +520,7 @@ A kód ellenőrzésének eredménye háromféle lehet: helyes (\texttt{MATCHED})
 \subsubsection{TOTP}
 \label{sec:impl:backend:2fa:totp}
 
-A hitelesítő alkalmazással használható módszer az RFC~6238~\cite{rfc6238} szabványt követi: hatjegyű kódokat, 30 másodperces időlépést és HMAC-SHA1 algoritmust használ, mivel a legtöbb hitelesítő alkalmazás ezeket az alapértékeket támogatja. A beállítás megkezdésekor a szerver egy 20 bájtos véletlen kulcsot állít elő, amelyet Base32 kódolással~\cite{rfc4648} és \texttt{otpauth://} formátumú hivatkozásként is visszaad, ebből készít a kliens QR-kódot. A kulcs ekkor még csak titkosítva, a munkamenetben tárolódik, és csak az első helyes kód beküldése után kerül a fiókhoz. Így nem fordulhat elő, hogy a felhasználó a kulcs elmentése nélkül kapcsolja be a módszert, és kizárja magát a fiókjából.
+A hitelesítő alkalmazással használható módszer az RFC~6238~\cite{rfc6238} szabványt követi: hatjegyű kódokat, 30 másodperces időlépést és HMAC-SHA1 algoritmust használ, mivel a legtöbb hitelesítő alkalmazás ezeket az alapértékeket támogatja. A beállítás megkezdésekor a szerver egy 20 bájtos véletlen kulcsot állít elő, amelyet Base32 kódolással~\cite{rfc4648} és \texttt{otpauth://} formátumú hivatkozásként is visszaad, ebből készít a kliens QR-kódot. A kulcs ekkor még csak titkosítva, a munkamenetben tárolódik, és csak az első helyes kód beküldése után kerül a fiókhoz. Ez bebiztosítja azt, hogy a felhasználó a kulcs elmentése nélkül kapcsolja be a módszert, és kizárja magát a fiókjából.
 
 Az ellenőrzés az óraeltérések miatt az aktuális időlépés mellett az előtte és utána lévőt is elfogadja. Egy kód azonban csak egyszer használható fel: a szerver a sikeresen felhasznált időlépéseket a \texttt{totp\_used\_time\_steps} táblában tárolja.
 
@@ -534,16 +534,16 @@ A módszer csak akkor kapcsolható be és használható, ha a szerveren engedél
 \subsubsection{Helyreállító kódok}
 \label{sec:impl:backend:2fa:recovery}
 
-Az első módszer bekapcsolásakor a szerver tíz darab nyolckarakteres helyreállító kódot állít elő. A kódok egy olyan 34 karakteres ábécéből állnak, amelyből kimaradt az I és O betűk, mivel az I az eggyel (1), az O pedig a nullával (0) könnyen összetéveszthetők. A szerver csak a kódok lenyomatát tárolja, a kódokat egyetlen alkalommal, a válaszban adja vissza. Egy kód felhasználásakor annak időpontja rögzítésre kerül, így az nem használható fel újra. A helyreállító kódok önállóan nem kapcsolhatók ki, a szerver az ilyen kérést elutasítja. Ha viszont a felhasználó az utolsó másik módszert kikapcsolja, a helyreállító kódok is törlődnek (hiszen egyedül nem nyújtanak második azonosítási lépést), és ezáltal ez a módszer újra kikapcsoltként lesz kezelve.
+Az első módszer bekapcsolásakor a szerver tíz darab nyolckarakteres helyreállító kódot állít elő. A kódok egy olyan 34 karakteres ábécéből állnak, amelyből kimaradt az I és O betűk, mivel az I az eggyel (1), az O pedig a nullával (0) könnyen összetéveszthetők. A szerver csak a kódok hash-jét tárolja, a kódokat egyetlen alkalommal, a válaszban adja vissza. Egy kód felhasználásakor annak időpontja rögzítésre kerül, és az nem használható fel újra. A helyreállító kódok önállóan nem kapcsolhatók ki, a szerver az ilyen kérést elutasítja. Ha viszont a felhasználó az ezen kívüli utolsó módszert kikapcsolja, a helyreállító kódok is törlődnek (hiszen egyedül nem nyújtanak második azonosítási lépést), és ezáltal ez a módszer újra kikapcsoltként lesz kezelve.
 
 \subsection{A széf tárolása és szinkronizációja}
 \label{sec:impl:backend:vault}
 
-A széf elemeit a kliens titkosítja, mielőtt elküldi őket, így a szerver számára egy elem csak egy legfeljebb 32~KB méretű szöveg. A méretkorlátot a saját \texttt{@MaxBytes} validációs annotáció ellenőrzi, amely a karakterek helyett a szöveg UTF-8 kódolású bájtjait számolja. Az elemek azonosítóját (UUID) a kliens állítja elő, így egy offline létrehozott elem a szinkronizáció előtt is egyértelműen hivatkozható.
+A széf elemeit a kliens titkosítja, mielőtt elküldi azokat a szerver számára. Egy elem legfeljebb 32~KB méretű szöveg lehet. A méretkorlátot a saját \texttt{@MaxBytes} validációs annotáció ellenőrzi, amely a karakterek helyett a szöveg UTF-8 kódolású bájtjait számolja. Az elemek azonosítóját (UUID) a kliens állítja elő, ezért egy offline létrehozott elem a szinkronizáció előtt is egyértelműen hivatkozható.
 
-A szinkronizáció egy eseménynaplóra épül. Minden módosítás (létrehozás, csere, törlés) egy eseményt ír a \texttt{vault\_events} táblába, amely fiókonként egy folyamatosan növekvő verziószámot kap. A kliens megjegyzi az utolsó általa ismert esemény azonosítóját, és a \texttt{GET /vault/sync} végponttal az azóta történt változásokat kéri le. A szerver az eseményeket összevonja, így a válasz elemenként csak a végeredményt tartalmazza: például egy létrehozott, majd törölt elem egyáltalán nem szerepel benne, egy létrehozott és módosított elem pedig csak létrehozottként, a legfrissebb tartalommal. Egy válasz legfeljebb 250 eseményt dolgoz fel. Ha ennél több van hátra, a válasz \texttt{fullSync} mezője \texttt{false}, és a kliens a kapott új eseményazonosítóval folytatja a lekérdezést.
+A szinkronizáció egy eseménynaplóra épül. Minden módosítás (létrehozás, csere, törlés) egy eseményt ír a \texttt{vault\_events} táblába, amely fiókonként egy folyamatosan növekvő verziószámot kap. A kliens megjegyzi az utolsó általa ismert esemény azonosítóját, és a \texttt{GET /vault/sync} végponttal az azóta történt változásokat kéri le. A szerver az eseményeket összevonja: a válasz elemenként csak a végeredményt tartalmazza (például egy létrehozott, majd törölt elem egyáltalán nem szerepel benne, egy létrehozott és módosított elem pedig  létrehozottként, a módosítás tartalmával szerepel). Egy válasz legfeljebb 250 eseményt dolgoz fel. Ha ennél több van hátra, a válasz \texttt{fullSync} mezője \texttt{false} lesz, és a kliens a kapott új eseményazonosítóval folytatja a szinkronizációt.
 
-Egy elem cseréjekor vagy törlésekor a kliens elküldi az utolsó általa ismert esemény azonosítóját is (\texttt{lastEventId}). Ha az elemet ennél későbbi esemény módosította, vagyis egy másik eszköz időközben megváltoztatta, a szerver a kérést \texttt{409 Conflict} válasszal elutasítja. Ekkor a kliensnek előbb le kell kérnie a változásokat, és csak utána ismételheti meg a módosítást. Ha a kliens egy ismeretlen eseményazonosítóval szinkronizálna, a szerver \texttt{404 Not Found} választ ad, amelyre a kliens a teljes széf újbóli letöltésével reagál. Egy ilyen ütközést és annak feloldását a \ref{fig:impl:backend:vaultsync}.~ábra szemlélteti.
+Egy elem cseréjekor vagy törlésekor a kliens elküldi az utolsó általa ismert esemény azonosítóját is (\texttt{lastEventId}). Ha az elemet ennél későbbi esemény módosította (vagyis egy másik eszköz időközben megváltoztatta), a szerver a kérést \texttt{409 Conflict} válasszal elutasítja. Ekkor a kliensnek előbb le kell kérnie a változásokat, és csak utána ismételheti meg a módosítást. Ha a kliens egy ismeretlen eseményazonosítóval szinkronizálna, a szerver \texttt{404 Not Found} választ ad, amelyre a kliens a teljes széf újbóli letöltésével reagál. Egy ilyen ütközést és annak feloldását a \ref{fig:impl:backend:vaultsync}.~ábra szemlélteti.
 
 \begin{figure}[H]
 	\centering
@@ -552,7 +552,7 @@ Egy elem cseréjekor vagy törlésekor a kliens elküldi az utolsó általa isme
 	\label{fig:impl:backend:vaultsync}
 \end{figure}
 
-A szinkronizációs lekérdezések \texttt{REPEATABLE READ} izolációs szinten futnak, így a válaszban lévő elemek és az eseményazonosító egymással konzisztens állapotot tükröznek akkor is, ha a lekérdezés közben egy másik eszköz módosítja a széfet.
+A szinkronizációs lekérdezések \texttt{REPEATABLE READ} izolációs szinten~\cite{spring-repeatable-read} futnak, hogy a válaszban lévő elemek és az eseményazonosító akkor is egymással konzisztens állapotot tükrözzenek, ha a lekérdezés közben egy másik eszköz módosítja a széfet.
 
 \subsection{Titkos adatok tárolása}
 \label{sec:impl:backend:secrets}
@@ -567,9 +567,9 @@ A szerver egyetlen titkos adatot sem tárol olvasható formában. Az adatok fajt
 		\hline
 		Mesterjelszó & nem kerül a szerverhez, csak az SRP igazoló & a szerver nem ismerheti a jelszót \\
 		\hline
-		E-mail-megerősítő token & SHA-256 lenyomat & 256 bites véletlen érték nem próbálgatható végig \\
+		E-mail-megerősítő token & SHA-256 hash & 256 bites véletlen érték nem próbálgatható végig \\
 		\hline
-		Megerősítő kódok, helyreállító kódok & HMAC-SHA256 lenyomat titkos kulccsal & kulcs nélkül a rövid kódok lenyomata végigpróbálgatható lenne \\
+		Megerősítő kódok, helyreállító kódok & HMAC-SHA256 hash titkos kulccsal & kulcs nélkül a rövid kódok hash-je végigpróbálgatható lenne \\
 		\hline
 		TOTP kulcs & AES-256-GCM titkosítás & az ellenőrzéshez a szervernek vissza kell tudnia fejteni \\
 		\hline
@@ -580,16 +580,16 @@ A szerver egyetlen titkos adatot sem tárol olvasható formában. Az adatok fajt
 	\label{tab:impl:backend:secrets}
 \end{table}
 
-A rövid kódok kulcsolt lenyomata azért szükséges, mert egy hatjegyű kódnak csak egymillió lehetséges értéke van, így egy adatbázis-szivárgás esetén az egyszerű lenyomatokból a kódok másodpercek alatt visszakereshetők lennének. A HMAC lenyomatok kiszámításához viszont a támadónak a szerver titkos kulcsára (\texttt{SPM\_SECURITY\_SECRET\_HASH\_KEY}) is szüksége van.
+A rövid kódok kulccsal ellátott hash-je azért szükséges, mert egy hatjegyű kódnak csak egymillió lehetséges értéke van, és egy adatbázis-szivárgás esetén az egyszerű hash-ekből a kódok másodpercek alatt visszakereshetők lennének. A HMAC hash-ek kiszámításához viszont a támadónak a szerver titkos kulcsára (\texttt{SPM\_SECURITY\_SECRET\_HASH\_KEY}) is szüksége van.
 
-A TOTP kulcsokat a \texttt{SecretCipherService} titkosítja AES-256-GCM hitelesített titkosítással. A titkosítási kulcsot a beállított titkos értékből (\texttt{SPM\_SECURITY\_SECRET\_ENCRYPTION\_KEY}) a HKDF~\cite{rfc5869} kulcsszármaztató függvény állítja elő, minden titkosításhoz új, 12 bájtos véletlen nonce készül. A titkosítás kiegészítő hitelesített adatként (\emph{associated data}) a fiók azonosítóját is felhasználja, így ha egy támadó az adatbázisban egy titkosított kulcsot átmásolna egy másik fiókhoz, a visszafejtés sikertelen lenne.\nomenclature{HKDF}{HMAC alapú kulcsszármaztató függvény (\emph{HMAC-based Key Derivation Function})}
+A TOTP kulcsokat a \texttt{SecretCipherService} titkosítja AES-256-GCM hitelesített titkosítással. A titkosítási kulcsot a beállított titkos értékből (\texttt{SPM\_SECURITY\_SECRET\_ENCRYPTION\_KEY}) a HKDF~\cite{rfc5869} kulcsszármaztató függvény állítja elő, minden titkosításhoz új, 12 bájtos véletlen nonce készül. A titkosítás kiegészítő hitelesített adatként (\emph{associated data}) a fiók azonosítóját is felhasználja, így ha egy támadó az adatbázisban egy titkosított kulcsot átmásolna egy másik fiókhoz, a visszafejtés sikertelen lenne.
 
-Éles (\texttt{prod}) profilban a \texttt{ProdSecretsConfig} osztály induláskor ellenőrzi, hogy a titkos kulcsok és az OpenPGP kulcs jelmondata meg vannak-e adva, és legalább 32 karakter hosszúak-e. Ha nem, a szerver nem indul el, így biztosítva hogy az alkalmazás éles környezetben csak megfelelő erősségű kulcsok birtokában működhessen.
+Éles (\texttt{prod}) profilban a \texttt{ProdSecretsConfig} osztály induláskor ellenőrzi, hogy a titkos kulcsok és az OpenPGP kulcs jelmondata meg vannak-e adva, és legalább 32 karakter hosszúak-e. Ha nem, a szerver nem indul el. Ez biztosítja, hogy az alkalmazás éles környezetben csak megfelelő erősségű kulcsok birtokában működjön.
 
 \subsection{Hibakezelés és lokalizáció}
 \label{sec:impl:backend:errors}
 
-A kivételeket a \texttt{ApiExceptionHandler} osztály alakítja egységes JSON válasszá, amely tartalmazza az időbélyeget, a HTTP állapotkódot és a felhasználónak szóló hibaüzenetet. A validációs hibák esetén a válasz mezőnként sorolja fel a hibákat, a próbálkozási korlátokhoz kapcsolódó hibák pedig a hátralévő próbálkozások számát és a várakozási időt is tartalmazzák. Fejlesztői (\texttt{dev}) profilban a válasz a hiba eredeti okát is tartalmazza a hibakeresés megkönnyítésére, a többi profilban ez rejtve marad. A váratlan adatbázishibák a belső részletek kiszivárgásának elkerülése érdekében egy általános hibaüzenettel térnek vissza.
+A kivételeket az \texttt{ApiExceptionHandler} osztály alakítja egységes JSON válasszá, amely tartalmazza az időbélyeget, a HTTP állapotkódot és a felhasználónak szóló hibaüzenetet. A validációs hibák esetén a válasz mezőnként sorolja fel a hibákat, a próbálkozási korlátokhoz kapcsolódó hibák pedig a hátralévő próbálkozások számát és a várakozási időt is tartalmazzák. Fejlesztői (\texttt{dev}) profilban a válasz a hiba eredeti okát is tartalmazza a hibakeresés megkönnyítésére, a többi profilban ez rejtve marad. A váratlan adatbázishibák a belső részletek kiszivárgásának elkerülése érdekében egy általános hibaüzenettel térnek vissza.
 
 A hibaüzenetek és az e-mailek szövegei a kérés \texttt{Accept-Language} fejléce alapján angol vagy magyar nyelvűek. A szövegeket a \texttt{LocalizationService} keresi ki az erőforrásfájlokból, és az időtartamokat (például egy várakozási időt) is az adott nyelven, olvasható formában illeszti be.
 
@@ -636,7 +636,7 @@ A szerveroldal tesztjei JUnit~5 keretrendszerrel készültek, a függőségek he
 
 \begin{itemize}
 	\item \textbf{Egység (\emph{unit}) tesztek} (41 teszt): az önállóan is értelmezhető segédosztályokat (\texttt{helpers}, \texttt{validators}) és bizonyos osztályokat (\texttt{SecurePasswordManagerApplication}, \texttt{SchedulingConfig}) a függőségeik Mockito-val készült helyettesítőivel tesztelik.
-	\item \textbf{Integrációs (\emph{integration}) tesztek} (171 teszt): a vezérlőket a teljes alkalmazáskörnyezettel együtt tesztelik. Egy vezérlő műkődése nem függ egy másiktól, az előkészítés során az adatok a tárolókon keresztül vannak beszúrva az adatbázisba. A HTTP kéréseket a Spring \texttt{MockMvc} küldi ki. A következő (\ref{sec:impl:backend:testing:integration}.)~szekció ezt részletezi.
+	\item \textbf{Integrációs (\emph{integration}) tesztek} (171 teszt): a vezérlőket a teljes alkalmazáskörnyezettel együtt tesztelik. Egy vezérlő műkődése nem függ egy másiktól, az előkészítés során az adatok a tárolókon keresztül vannak beszúrva az adatbázisba. A HTTP kéréseket a Spring \texttt{MockMvc} küldi ki. A \ref{sec:impl:backend:testing:integration}.~szekció ezt részletezi.
 \end{itemize}
 
 \subsubsection{Integrációs tesztek}
@@ -644,13 +644,13 @@ A szerveroldal tesztjei JUnit~5 keretrendszerrel készültek, a függőségek he
 
 Az integrációs tesztek a szervert kívülről, a REST API-n keresztül vizsgálják, ugyanúgy, ahogyan azt az Android alkalmazás is használja. A tesztekben is minden kérés végighalad a biztonsági szűrőláncon, a munkamenet-kezelésen, a validáción és az üzleti logikán egészen az adatbázisig.
 
-Az integrációs tesztek közös alaposztálya az \texttt{ApiTestBase}, amely a \texttt{test} profillal, valódi PostgreSQL adatbázison (\texttt{test-db}) indítja el az alkalmazást, így a tesztek a Flyway migrációkkal felépített, éles sémán futnak, és a munkamenetek is ugyanúgy az adatbázisban tárolódnak, mint üzem közben. Minden teszt előtt az összes tábla tartalma törlődik, ezzel biztosítva az egymástól való függetlenségüket. Az alaposztály és a tesztek többi segédosztálya a \texttt{testsupport} csomagban található.
+Az integrációs tesztek közös alaposztálya az \texttt{ApiTestBase}, amely a \texttt{test} profillal, valódi PostgreSQL adatbázison (\texttt{test-db}) indítja el az alkalmazást, ezért a tesztek a Flyway migrációkkal felépített, éles sémán futnak, és a munkamenetek is ugyanúgy az adatbázisban tárolódnak, mint üzem közben. Minden teszt előtt az összes tábla tartalma törlődik, ezzel biztosítva az egymástól való függetlenségüket. Az alaposztály és a tesztek többi segédosztálya a \texttt{testsupport} csomagban található.
 
 A külső függőségeket az alaposztály a következőképpen kezeli:
 
 \begin{itemize}
-	\item \textbf{Levelezés:} a levelek küldését végző \texttt{JavaMailSender} helyettesítővel van lecserélve, amely elkapja a kimenő leveleket. A tesztek ezekből olvassák ki a megerősítő kódot egy reguláris kifejezés segítségével, így a levél tartalma is ellenőrzésre kerül. A levelezés szükség esetén ki is kapcsolható, így a levelezés nélküli működés is tesztelhető.
-	\item \textbf{OpenPGP kulcs:} a tesztkörnyezet a \texttt{PgpTestKeys} segítségével a szerver indulásához szükséges kulcspárt futás közben, egy ideiglenes fájlba generálja.
+	\item \textbf{Levelezés:} a levelek küldését végző \texttt{JavaMailSender} helyettesítővel van lecserélve, amely elkapja a kimenő leveleket. A tesztek ezekből olvassák ki a megerősítő kódot egy reguláris kifejezés segítségével, ezzel a levél tartalmát is ellenőrizve. A levelezés szükség esetén ki is kapcsolható, hogy a levelezés nélküli működés is tesztelhető legyen.
+	\item \textbf{OpenPGP kulcs:} a tesztkörnyezet a \texttt{PgpTestKeys} segítségével a szerver indulásához szükséges kulcspárt futás közben generálja, és Base64 kódolással közvetlenül a \texttt{spm.pgp.secret-key-base64} beállításnak adja át.
 	\item \textbf{SRP kliens:} a \texttt{SrpTestClient} ugyanazokat a számításokat végzi, mint az Android alkalmazás. A bejelentkezési tesztek így a protokoll teljes lefolyását ellenőrzik, beleértve a szerver bizonyítékának ($M_2$) ellenőrzését is.
 \end{itemize}
 
@@ -711,6 +711,7 @@ docker compose exec backend mvn test
 	\label{fig:impl:backend:tests}
 \end{figure}
 
+\clearpage
 \section{Android}
 \label{sec:impl:android}
 
@@ -762,6 +763,10 @@ Az alkalmazás erőforrásai az \texttt{app/src/main/res} könyvtárban találha
 		\hline
 		\textbf{Elem} & \textbf{Tartalom} \\
 		\hline
+		\texttt{drawable} & a felületen használt vektoros ikonok, valamint az alkalmazásikon előtere és háttere \\
+		\hline
+		\texttt{mipmap-*} & az alkalmazás ikonja különböző képernyősűrűségekhez \\
+		\hline
 		\texttt{values} & az angol nyelvű szövegek (\texttt{strings.xml}), valamint a színek és az alkalmazás alaptémája \\
 		\hline
 		\texttt{values-hu} & a szövegek magyar fordítása \\
@@ -769,10 +774,6 @@ Az alkalmazás erőforrásai az \texttt{app/src/main/res} könyvtárban találha
 		\texttt{values-night} & az alaptéma sötét módú változata \\
 		\hline
 		\texttt{values-v23} & az alaptéma 23-as API szinttől érvényes változata \\
-		\hline
-		\texttt{drawable} & a felületen használt vektoros ikonok, valamint az alkalmazásikon előtere és háttere \\
-		\hline
-		\texttt{mipmap-*} & az alkalmazás ikonja különböző képernyősűrűségekhez \\
 		\hline
 		\texttt{xml/}\newline\texttt{locales\_config.xml} & a támogatott nyelvek listája \\
 		\hline
@@ -794,7 +795,7 @@ Az \texttt{app/src/main/keepRules/rules.keep} fájl az R8 kódoptimalizáló meg
 
 Az Android alkalmazás Kotlin nyelven készült, mivel a Google a 2019-es Google I/O konferencián bejelentette, hogy az Android fejlesztés egyre inkább „Kotlin-first” lesz~\cite{kotlin-first-approach}, vagyis az új fejlesztői eszközök, könyvtárak és dokumentációk elsősorban erre a nyelvre készülnek. Ezen kívül az szólt még mellette, hogy a különböző funkciók (például az Android Keystore vagy a biometrikus azonosítás) közvetlenül, köztes réteg nélkül érhetők el.
 
-A felhasználói felületet (UI) a Jetpack Compose~\cite{jetpack-compose} deklaratív keretrendszerrel készítettem el a hagyományos, XML alapú nézetek helyett.\nomenclature{UI}{felhasználói felület (\emph{User Interface})} Compose-ban a felület az állapot függvényeként írható le, így a képernyő automatikusan frissül, amikor az állapot megváltozik, és nem kell külön XML elrendezéseket és azokat kezelő kódot karbantartani. A felület a Material Design 3~\cite{material-design-3} tervezési rendszert követi.
+A felhasználói felületet (UI\nomenclature{UI}{felhasználói felület (\emph{user interface})}) a Jetpack Compose~\cite{jetpack-compose} deklaratív keretrendszerrel készítettem el a hagyományos, XML alapú nézetek helyett. Compose-ban a felület az állapot függvényeként írható le, így a képernyő automatikusan frissül, amikor az állapot megváltozik, és nem kell külön XML elrendezéseket és azokat kezelő kódot karbantartani. A felület a Material Design 3~\cite{material-design-3} tervezési rendszert követi.
 
 \subsection{Függőségek}
 \label{sec:impl:android:dependencies}
@@ -840,7 +841,7 @@ A függőségek verzióit a Gradle verziókatalógusa, az \texttt{android/gradle
 	\label{tab:impl:android:dependencies}
 \end{table}
 
-A fordításhoz a következő Gradle bővítmények szükségesek: az Android Gradle Plugin, a Kotlin Compose és Serialization fordítóbővítmények, a KSP (\emph{Kotlin Symbol Processing}), valamint a Hilt Gradle bővítménye.\nomenclature{KSP}{Kotlin szimbólumfeldolgozás (\emph{Kotlin Symbol Processing})}
+A fordításhoz a következő Gradle bővítmények szükségesek: az Android Gradle Plugin, a Kotlin Compose és Serialization fordítóbővítmények, a KSP\nomenclature{KSP}{Kotlin Symbol Processing}, valamint a Hilt Gradle bővítménye.
 
 A projekt a Gradle Wrappert (\texttt{gradlew}, \texttt{gradlew.bat}) is tartalmazza, így a fordításhoz nem szükséges a Gradle külön telepítése, a megfelelő verziót a szkript automatikusan letölti.
 
@@ -851,8 +852,8 @@ Az Android alkalmazás fejlesztése során a következő konvenciókat követtem
 
 \begin{itemize}
 	\item A kód a Kotlin hivatalos kódolási konvencióit~\cite{kotlin-conventions} követi, ezt a \texttt{gradle.properties} fájl \texttt{kotlin.code.style=official} beállítása a fejlesztőkörnyezet formázója számára is rögzíti. Minden azonosító és megjegyzés angol nyelvű.
-	\item A felületi kód funkciónként csoportosul: minden képernyőnek saját csomagja van, amely a \texttt{<Név>Screen.kt} fájlban a Compose felületet, a \texttt{<Név>ViewModel.kt} fájlban pedig a hozzá tartozó \texttt{ViewModel}-t és állapotosztályt tartalmazza.
-	\item A Compose függvények állapotmentesek: a megjelenítendő állapotot paraméterként kapják, a felhasználói eseményeket pedig visszahívásokon keresztül jelzik a \texttt{ViewModel} felé. Így a képernyők az előnézeti (\texttt{@Preview}) függvényekben tetszőleges állapottal megjeleníthetők.
+	\item A UI kód funkciónként csoportosul: minden képernyőnek saját csomagja van, amely a \texttt{<Név>Screen.kt} fájlban a Compose felületet, a \texttt{<Név>ViewModel.kt} fájlban pedig a hozzá tartozó nézetmodellt és állapotosztályt tartalmazza.
+	\item A Compose függvények állapotmentesek: a megjelenítendő állapotot paraméterként kapják, a felhasználói eseményeket pedig visszahívásokon keresztül jelzik a nézetmodell felé. Ennek köszönhetően a képernyők az előnézeti (\texttt{@Preview}) függvényekben tetszőleges állapottal megjeleníthetők.
 	\item A felületen megjelenő szövegek nem szerepelnek a kódban, hanem a \texttt{values-<nyelvkód>/strings.xml} erőforrásfájlokban. Minden kulcs angol és magyar fordítással is rendelkezik (kivéve a nyelvneveket).
 	\item A függőségek konstruktoron keresztül, a Hilt \texttt{@Inject} annotációjával kerülnek az osztályokba, az alkalmazás egészében egy példányban létező szolgáltatások \texttt{@Singleton} hatókörűek.
 	\item A hosszan tartó műveletek (hálózati kérések, kulcsszármaztatás) korutinokban, a fő szálon kívül futnak, hogy ne blokkolják a felületet.
@@ -861,14 +862,15 @@ Az Android alkalmazás fejlesztése során a következő konvenciókat követtem
 \subsection{Fejlesztői környezet}
 \label{sec:impl:android:env}
 
-Az Android alkalmazás fejlesztéséhez az Android Studio használata erősen javasolt, amely tartalmazza az Android SDK-t, az emulátort és a Gradle integrációt. A fordításhoz a JDK 25 fejlesztői készlet~\cite{jdk-25} szükséges, az alkalmazás a 37-es API szintre fordul, és a 29-es API szinttől (Android 10) fut.\nomenclature{SDK}{szoftverfejlesztő készlet (\emph{Software Development Kit})}
+Az Android alkalmazás fejlesztéséhez az Android Studio használata erősen javasolt, amely tartalmazza az Android SDK-t, az emulátort és a Gradle integrációt. A fordításhoz a JDK 25~\cite{jdk-25} szükséges, az alkalmazás a 37-es API szintre fordul, és a 29-es API szinttől (Android 10) fut.
 
 A fordítás előtt az \texttt{android/local.properties} fájlban a következő beállításokat kell megadni:
 
 \begin{itemize}
 	\item \texttt{sdk.dir}: az Android SDK helye. Ezt az Android Studio a projekt első megnyitásakor automatikusan kitölti.
 	\item \texttt{spm.api.base-url}: a szerveroldal címe. Alapértéke \texttt{http://10.0.2.2:8080}.
-	\item \texttt{spm.pgp.public-key-file-path}: a szerver OpenPGP nyilvános kulcsát tartalmazó fájl (\ref{sec:impl:backend:env}.~szekció) elérési útja, abszolút vagy az \texttt{android/} könyvtárhoz viszonyított relatív formában (például \texttt{kulcs.pub.asc}). A Gradle a fájlt a fordításkor beolvassa és beépíti az alkalmazásba. Ha a beállítás hiányzik, vagy a fájl nem létezik, a Gradle hibaüzenettel leállítja a fordítást.
+	\item \texttt{spm.pgp.public-key-file-path}: a szerver OpenPGP nyilvános kulcsát tartalmazó fájl (lásd \ref{sec:impl:backend:env}.~szekció) elérési útja, abszolút vagy az \texttt{android/} könyvtárhoz viszonyított relatív formában (például \texttt{kulcs.pub.asc}). A Gradle a fájlt a fordításkor beolvassa és beépíti az alkalmazásba. Ha a fájl nem létezik, a Gradle hibaüzenettel leállítja a fordítást.
+	\item \texttt{spm.pgp.public-key-base64}: az előző beállítás alternatívája, amelyben a nyilvános kulcs nem fájlként, hanem Base64 kódolással közvetlenül adható meg. A két beállítás közül pontosan az egyiket kell megadni, ellenkező esetben a Gradle hibaüzenettel leállítja a fordítást, ahogy akkor is, ha az érték nem érvényes Base64 kódolású szöveg.
 \end{itemize}
 
 Az alkalmazás az Android Studióból közvetlenül futtatható emulátoron, USB-n keresztül vagy vezeték nélkül csatlakoztatott eszközön. Parancssorból a hibakereső változat APK fájlja az alábbi paranccsal készíthető el, amely ezután az \texttt{app/build/outputs/apk/debug} könyvtárban található:
@@ -895,7 +897,7 @@ Az osztályok közötti függőségeket a Hilt~\cite{hilt} kezeli. Az adatréteg
 
 \begin{figure}[H]
 	\centering
-	\includegraphics[width=0.8\linewidth]{hu/figures/android_layers.pdf}
+	\includegraphics[width=\linewidth]{hu/figures/android_layers.pdf}
 	\caption{Az Android alkalmazás rétegei}
 	\label{fig:impl:android:layers}
 \end{figure}
@@ -917,7 +919,7 @@ A feloldott állapoton belül a képernyők közötti navigációt a Navigation 
 
 A három fő célpont (\emph{Széf}, \emph{Új}, \emph{Beállítások}) között az alsó navigációs sáv vált. Ilyenkor az alkalmazás a navigációs vermet (\emph{back stack})~\cite{navigation-back-stack} a kezdőképernyőig üríti, de az elhagyott fül állapotát elmenti, és visszatéréskor visszaállítja. Az elem részletei és szerkesztése a széflistáról nyíló alképernyők. Az alsó navigációs sáv csak a fő célpontokon látható, az alképernyőkön elrejtőzik.
 
-A navigációs vezérlő (\texttt{NavController}) a bejelentkezett állapothoz tartozik, nem a főképernyőhöz. Zároláskor a főképernyő ugyan eltűnik, a navigációs verem azonban megmarad, így feloldás után a felhasználó ugyanarra a képernyőre tér vissza, ahol a zárolás előtt tartott. Kijelentkezéskor vagy fiókváltáskor viszont a verem is megszűnik.
+A navigációs vezérlő (\texttt{NavController}) a bejelentkezett állapothoz tartozik, nem a főképernyőhöz. Zároláskor a főképernyő ugyan eltűnik, a navigációs verem azonban megmarad, ezért feloldás után a felhasználó ugyanarra a képernyőre tér vissza, ahol a zárolás előtt tartott. Kijelentkezéskor vagy fiókváltáskor viszont a verem is megszűnik.
 
 \begin{figure}[H]
 	\centering
@@ -929,7 +931,7 @@ A navigációs vezérlő (\texttt{NavController}) a bejelentkezett állapothoz t
 \subsection{Kulcsszármaztatás és a széf titkosítása}
 \label{sec:impl:android:crypto}
 
-A végpontok közötti titkosítás alapja, hogy a széf kulcsa kizárólag az eszközön, a mesterjelszóból állítható elő, és sem a kulcs, sem a mesterjelszó nem kerül soha a szerverhez. A kulcsok előállításának menetét a \ref{fig:impl:android:keys}.~ábra szemlélteti.
+Az E2EE alapja, hogy a széf kulcsa kizárólag az eszközön, a mesterjelszóból állítható elő, és sem a kulcs, sem a mesterjelszó nem kerül soha a szerverhez. A kulcsok előállításának menetét a \ref{fig:impl:android:keys}.~ábra szemlélteti.
 
 \begin{enumerate}
 	\item \textbf{Kulcsnyújtás:} a mesterjelszóból és a fiókhoz tartozó 32 bájtos véletlen sóból az Argon2id~\cite{rfc9106} memóriaigényes kulcsszármaztató függvény egy 32 bájtos értéket állít elő. A paraméterek (19~MiB memória, 2 iteráció, 1 szál) az OWASP ajánlásának~\cite{owasp-password-storage} megfelelő értékek. A memóriaigény miatt egy támadó a jelszavak próbálgatását videokártyákon vagy célhardveren sem tudja nagyságrendekkel felgyorsítani, a felhasználó számára viszont a számítás csak egyszer, a bejelentkezéskor és a feloldáskor jelent rövid várakozást.
@@ -949,7 +951,7 @@ A szétválasztásra azért van szükség, mert a szerver a hitelesítési titok
 	\label{fig:impl:android:keys}
 \end{figure}
 
-A széf elemeit a \texttt{VaultCipher} titkosítja AES-256-GCM hitelesített titkosítással. Egy elem tartalma (név, felhasználónév, jelszó, weboldalak és a TOTP kulcs) JSON formátumban, egyben kerül titkosításra, így a szerver még azt sem látja, hogy egy elemhez tartozik-e például weboldal. Minden titkosításhoz új, 12 bájtos véletlen nonce készül, amely a titkosított adat elé kerül. Kiegészítő hitelesített adatként a titkosítás az elem azonosítóját is felhasználja (\texttt{v1/spm/vault-item/<azonosító>}). Ennek köszönhetően ha a szerver vagy egy támadó két elem titkosított tartalmát felcserélné, a visszafejtés sikertelen lenne, és az alkalmazás nem jelenítené meg a meghamisított elemet.
+A széf elemeit a \texttt{VaultCipher} titkosítja AES-256-GCM hitelesített titkosítással. Egy elem tartalma (név, felhasználónév, jelszó, weboldalak és a TOTP kulcs) JSON formátumban, egyben kerül titkosításra, a szerver tehát még azt sem látja, hogy egy elemhez tartozik-e például weboldal. Minden titkosításhoz új, 12 bájtos véletlen nonce készül, amely a titkosított adat elé kerül. Kiegészítő hitelesített adatként a titkosítás az elem azonosítóját is felhasználja (\texttt{v1/spm/vault-item/<azonosító>}). Ennek köszönhetően ha a szerver vagy egy támadó két elem titkosított tartalmát felcserélné, a visszafejtés sikertelen lenne, és az alkalmazás nem jelenítené meg a meghamisított elemet.
 
 A kulcsokat és a visszafejtett adatokat tartalmazó bájttömböket az alkalmazás a használatuk után nullákkal felülírja.
 
@@ -958,7 +960,7 @@ A kulcsokat és a visszafejtett adatokat tartalmazó bájttömböket az alkalmaz
 
 A regisztráció és a bejelentkezés kliensoldali lépéseit az \texttt{AuthRepository} vezérli, a szerverrel folytatott protokollt a \ref{sec:impl:backend:register}. és a \ref{sec:impl:backend:login}.~szekciók írják le.
 
-Mindkét folyamat azzal kezdődik, hogy az alkalmazás lekéri a szerver aláírt SRP paramétereit, és ellenőrzi az aláírást (\texttt{SignedModulusVerifier}, \texttt{PgpVerifier}). Az ellenőrzéshez használt nyilvános kulcs fordításkor épül be az alkalmazásba (\ref{sec:impl:android:env}.~szekció), így azt egy hálózati támadó nem cserélheti le. Az alkalmazás ellenőrzi, hogy a kapott paraméterek pontosan megegyeznek-e az általa ismert RFC~5054 2048 bites csoporttal, és ha nem, akkor nem folytatja a műveletet. Ez biztosítja azt, hogy a továbbiakban a két oldal ugyanazokkal az értékekkel fog számolni.
+Mindkét folyamat azzal kezdődik, hogy az alkalmazás lekéri a szerver aláírt SRP paramétereit, és ellenőrzi az aláírást (\texttt{SignedModulusVerifier}, \texttt{PgpVerifier}). Az ellenőrzéshez használt nyilvános kulcs fordításkor épül be az alkalmazásba (\ref{sec:impl:android:env}.~szekció), ezért azt egy hálózati támadó nem cserélheti le. Az alkalmazás ellenőrzi, hogy a kapott paraméterek pontosan megegyeznek-e az általa ismert RFC~5054 2048 bites csoporttal, és ha nem, akkor nem folytatja a műveletet. Ez biztosítja azt, hogy a továbbiakban a két oldal ugyanazokkal az értékekkel fog számolni.
 
 \subsubsection{Regisztráció}
 \label{sec:impl:android:auth:registration}
@@ -975,16 +977,16 @@ Ha a fiókhoz be van kapcsolva a kétlépcsős azonosítás, a széfkulcs a más
 \subsection{A széf feloldása és zárolása}
 \label{sec:impl:android:unlock}
 
-A széf kulcsát futás közben kizárólag a \texttt{VaultKeyHolder} tárolja a memóriában. A zárolás a kulcs törlését jelenti, a feloldás pedig a kulcs ismételt előállítását. A feloldáshoz nincs szükség a szerverre, így az offline is működik.
+A széf kulcsát futás közben kizárólag a \texttt{VaultKeyHolder} tárolja a memóriában. A zárolás a kulcs törlését jelenti, a feloldás pedig a kulcs ismételt előállítását. A feloldáshoz nincs szükség a szerverre, ezért offline is működik.
 
 Mesterjelszavas feloldáskor a \texttt{VaultUnlocker} az eszközön tárolt sóval újra előállítja a széfkulcsot, majd ellenőrzi, hogy helyes-e. Ehhez az alkalmazás a bejelentkezéskor egy ismert szöveget titkosít a széfkulccsal, és ezt kulcsellenőrzőként (\emph{key check}) tárolja. Ha a megadott jelszóból származó kulcs nem tudja visszafejteni a kulcsellenőrzőt, a jelszó hibás. Mivel a GCM mód a hitelesítő címke alapján megbízhatóan felismeri a hibás kulcsot, ehhez nem kell a széf valamely elemét visszafejteni, és a kulcsellenőrző a kulcsról semmit sem árul el.
 
-Az automatikus zárolást az \texttt{AutoLockManager} valósítja meg, amely a \texttt{ProcessLifecycleOwner} segítségével figyeli, mikor kerül az alkalmazás a háttérbe. Ekkor rögzíti az időpontot, és ötmásodpercenként ellenőrzi, hogy eltelt-e a beállított zárolási idő. Ha igen, törli a kulcsot. Az ellenőrzés az alkalmazás előtérbe kerülésekor is lefut, így a széf akkor is zárolt állapotban jelenik meg, ha a rendszer időközben felfüggesztette a háttérben futó ellenőrzést. Az időméréshez az alkalmazás a rendszer indulása óta eltelt időt (\texttt{SystemClock.elapsedRealtime}) használja, amelyet a felhasználó az óra átállításával nem tud befolyásolni.
+Az automatikus zárolást az \texttt{AutoLockManager} valósítja meg, amely a \texttt{ProcessLifecycleOwner} segítségével figyeli, mikor kerül az alkalmazás a háttérbe. Ekkor rögzíti az időpontot, és ötmásodpercenként ellenőrzi, hogy eltelt-e a beállított zárolási idő. Ha igen, törli a kulcsot. Az ellenőrzés az alkalmazás előtérbe kerülésekor is lefut, hogy a széf akkor is zárolt állapotban jelenjen meg, ha a rendszer időközben felfüggesztette a háttérben futó ellenőrzést. Az időméréshez az alkalmazás a rendszer indulása óta eltelt időt (\texttt{SystemClock.elapsedRealtime}) használja, amelyet a felhasználó az óra átállításával nem tud befolyásolni.
 
 \subsection{Biometrikus feloldás}
 \label{sec:impl:android:biometric}
 
-A biometrikus feloldás nem egyszerűen azt ellenőrzi, hogy a felhasználó azonosította-e magát az ujjlenyomatával, hanem kriptográfiailag köti a széfkulcs elérését a biometrikus azonosításhoz~\cite{android-biometric}. A megoldás az Android Keystore~\cite{android-keystore} rendszerére épül, amely a kulcsokat a rendszer védett tárolójában, támogatott eszközökön a hardveres biztonsági modulban tárolja, így azok tartalma az alkalmazás számára sem olvasható ki.
+A biometrikus feloldás nem egyszerűen azt ellenőrzi, hogy a felhasználó azonosította-e magát az ujjlenyomatával, hanem kriptográfiailag köti a széfkulcs elérését a biometrikus azonosításhoz~\cite{android-biometric}. A megoldás az Android Keystore~\cite{android-keystore} rendszerére épül, amely a kulcsokat a rendszer védett tárolójában, támogatott eszközökön a hardveres biztonsági modulban tárolja, ahonnan azok tartalma még az alkalmazás számára sem olvasható ki.
 
 A funkció bekapcsolásakor a \texttt{BiometricKeyManager} a Keystore-ban egy AES-256 kulcsot hoz létre a következő tulajdonságokkal:
 
@@ -995,7 +997,7 @@ A funkció bekapcsolásakor a \texttt{BiometricKeyManager} a Keystore-ban egy AE
 
 Az alkalmazás ezzel a kulccsal titkosítja a memóriában lévő széfkulcsot, és a titkosított széfkulcsot az eszközön tárolja.
 
-Feloldáskor a feloldó képernyő a \texttt{BiometricPromptLauncher} segédosztályon keresztül jeleníti meg a rendszer biometrikus párbeszédablakát (\texttt{BiometricPrompt}). A párbeszédablak egy \texttt{CryptoObject}-be csomagolt, visszafejtésre előkészített \texttt{Cipher} objektumot kap. Sikeres azonosítás esetén a \texttt{BiometricPromptLauncher} az immár használható \texttt{Cipher} objektumot adja vissza a hívónak. A Keystore ezt csak a sikeres azonosítás után engedi használni, így a széfkulcs visszafejtése az azonosítás nélkül nem lehetséges. A visszafejtett kulcsot az alkalmazás a kulcsellenőrzővel is ellenőrzi, és ha az nem egyezik (például mert időközben a mesterjelszó megváltozott), akkor a biometrikus feloldást kikapcsolja.
+Feloldáskor a feloldó képernyő a \texttt{BiometricPromptLauncher} segédosztályon keresztül jeleníti meg a rendszer biometrikus párbeszédablakát (\texttt{BiometricPrompt}). A párbeszédablak egy \texttt{CryptoObject}-be csomagolt, visszafejtésre előkészített \texttt{Cipher} objektumot kap. Sikeres azonosítás esetén a \texttt{BiometricPromptLauncher} az immár használható \texttt{Cipher} objektumot adja vissza a hívónak. A Keystore ezt csak a sikeres azonosítás után engedi használni, a széfkulcs visszafejtése tehát azonosítás nélkül nem lehetséges. A visszafejtett kulcsot az alkalmazás a kulcsellenőrzővel is ellenőrzi, és ha az nem egyezik (például mert időközben a mesterjelszó megváltozott), akkor a biometrikus feloldást kikapcsolja.
 
 \subsection{Helyi adattárolás}
 \label{sec:impl:android:storage}
@@ -1014,14 +1016,14 @@ Az alkalmazás minden helyben tárolt adatot titkosítva ír az eszközre, akkor
 		\hline
 		\texttt{VaultCacheStore} & fájl (\texttt{spm\_vault.cache}) & a széf elemeinek titkosított másolata, a még el nem küldött módosítások és az utolsó ismert eseményazonosító \\
 		\hline
-		\texttt{SettingsStore} & \texttt{SharedPreferences} (\texttt{spm\_settings}) & a téma és az automatikus zárolás ideje (nem titkosítva, mivel nem érzékeny) \\
+		\texttt{SettingsStore} & \texttt{SharedPreferences} (\texttt{spm\_settings}) & a téma és az automatikus zárolás ideje (nincs titkosítva, mivel nem érzékeny) \\
 		\hline
 	\end{tabular}
 	\caption{Az alkalmazás helyi tárolói}
 	\label{tab:impl:android:storage}
 \end{table}
 
-A széf gyorsítótára a \texttt{noBackupFilesDir} könyvtárban, \texttt{AtomicFile} segítségével íródik, így egy írás közbeni leállás nem hagy maga után sérült fájlt. Ha egy tároló tartalma nem fejthető vissza (például mert a Keystore kulcsa elveszett), akkor az alkalmazás az adatot törli, és a felhasználónak újra be kell jelentkeznie, így a széf a szerverről töltődik le újra (kivéve a \texttt{SettingsStore} esetében, ez alapértelmezett beállításokra vált).
+A széf gyorsítótára a \texttt{noBackupFilesDir} könyvtárban, \texttt{AtomicFile} segítségével íródik, ami megakadályozza, hogy egy írás közbeni leállás sérült fájlt hagyjon maga után. Ha egy tároló tartalma nem fejthető vissza (például mert a Keystore kulcsa elveszett), akkor az alkalmazás az adatot törli, és a felhasználónak újra be kell jelentkeznie, ezt követően pedig a széf a szerverről töltődik le újra (kivéve a \texttt{SettingsStore} esetében, ez alapértelmezett beállításokra vált).
 
 Kijelentkezéskor vagy a munkamenet lejártakor a \texttt{SessionManager} az összes tárolót és a hozzájuk tartozó Keystore kulcsokat is törli, így a fiók adatai nem maradnak az eszközön.
 
@@ -1032,20 +1034,20 @@ A szerver végpontjait Retrofit~\cite{retrofit} interfészek írják le (\texttt
 
 \begin{itemize}
 	\item \textbf{\texttt{PersistentCookieJar}:} a munkamenet sütijét a \texttt{SessionStore}-ban titkosítva tárolja, így a munkamenet az alkalmazás újraindítása után is megmarad.
-	\item \textbf{\texttt{LocaleHeaderInterceptor}:} minden kéréshez hozzáadja az \texttt{Accept-Language} fejlécet az alkalmazás aktuális nyelvével, így a szerver hibaüzenetei is a felület nyelvén érkeznek.
+	\item \textbf{\texttt{LocaleHeaderInterceptor}:} minden kéréshez hozzáadja az \texttt{Accept-Language} fejlécet az alkalmazás aktuális nyelvével, hogy a szerver hibaüzenetei is a felület nyelvén érkezzenek.
 	\item \textbf{\texttt{UnauthorizedInterceptor}:} ha a szerver \texttt{401 Unauthorized} választ ad, értesíti a \texttt{SessionManager}-t, amely kijelentkezteti a felhasználót, és a bejelentkezési képernyőn jelzi, hogy a munkamenet lejárt.
 \end{itemize}
 
-A kérések eredményét az \texttt{ApiCall} osztály egységes kivételekké alakítja: a hálózati hibákból \texttt{AppException.Offline}, a szerver hibaválaszaiból \texttt{AppException.Api} lesz, amely a szerver által küldött hibaüzenetet, a hátralévő próbálkozások számát és a várakozási időt is tartalmazza. A kliensen keletkező hibák (például hibás mesterjelszó vagy egy nem hiteles szerver) \texttt{AppException.Local} kivételként jelennek meg. A felületi réteg ezek alapján jeleníti meg a megfelelő, lokalizált hibaüzenetet.
+A kérések eredményét az \texttt{ApiCall} osztály egységes kivételekké alakítja: a hálózati hibákból \texttt{AppException.Offline}, a szerver hibaválaszaiból \texttt{AppException.Api} lesz, amely a szerver által küldött hibaüzenetet, a hátralévő próbálkozások számát és a várakozási időt is tartalmazza. A kliensen keletkező hibák (például hibás mesterjelszó vagy egy nem hiteles szerver) \texttt{AppException.Local} kivételként jelennek meg. A UI ezek alapján jeleníti meg a megfelelő, lokalizált hibaüzenetet.
 
 Az internetkapcsolat állapotát a \texttt{ConnectivityObserver} figyeli a \texttt{ConnectivityManager} segítségével, és \texttt{StateFlow}-ként teszi elérhetővé. Erre épül az offline mód: a kapcsolat helyreállásakor a széf szinkronizációja automatikusan elindul.
 
 \subsection{Szinkronizáció és offline működés}
 \label{sec:impl:android:sync}
 
-A széf kezelését a \texttt{VaultRepository} végzi. A felület a módosításokat soha nem közvetlenül a szervernek küldi, hanem egy helyi várakozási sorba (\emph{pending operations}) írja, amely a széf gyorsítótárával együtt tárolódik. Egy módosítás így azonnal megjelenik a felületen, internetkapcsolat nélkül is, a szerverre pedig a következő szinkronizációkor kerül fel. Az új elemek azonosítóját a kliens állítja elő, így egy offline létrehozott elem is azonnal szerkeszthető vagy törölhető.
+A széf kezelését a \texttt{VaultRepository} végzi. A felület a módosításokat soha nem közvetlenül a szervernek küldi, hanem egy helyi várakozási sorba írja, amely a széf gyorsítótárával együtt tárolódik. Egy módosítás ezáltal azonnal megjelenik a felületen, internetkapcsolat nélkül is, a szerverre pedig a következő szinkronizációkor kerül fel. Az új elemek azonosítóját a kliens állítja elő, így egy offline létrehozott elem is azonnal szerkeszthető vagy törölhető.
 
-Ha egy elemre már van várakozó művelet, az új művelet a \ref{tab:impl:android:sync:merge}.~táblázat szerint összevonódik vele (\texttt{VaultSyncMerger.enqueue}) . Így a sorban elemenként legfeljebb egy művelet szerepel, és a szerverre csak a végeredmény kerül fel.
+Ha egy elemre már van várakozó művelet, az új művelet a \ref{tab:impl:android:sync:merge}.~táblázat szerint összevonódik vele (\texttt{VaultSyncMerger.enqueue}). Ennek eredményeként a sorban elemenként legfeljebb egy művelet szerepel, és a szerverre csak a végeredmény kerül fel.
 
 \begin{table}[H]
 	\centering
@@ -1100,7 +1102,7 @@ A letöltött változások és a várakozó műveletek ütközését a \texttt{V
 
 \begin{figure}[H]
 	\centering
-	\includegraphics[width=0.5\linewidth]{hu/figures/android_sync.pdf}
+	\includegraphics[width=0.54\linewidth]{hu/figures/android_sync.pdf}
 	\caption{A széf szinkronizációjának folyamata}
 	\label{fig:impl:android:sync}
 \end{figure}
@@ -1110,7 +1112,7 @@ A felületen megjelenő elemek listája a gyorsítótár elemeiből és a várak
 \subsection{TOTP kódok és jelszógenerálás}
 \label{sec:impl:android:totp}
 
-A széf elemeihez tartozó egyszer használatos kódokat a \texttt{Totp} osztály állítja elő a \texttt{java-otp}~\cite{java-otp} könyvtár segítségével, az RFC~6238~\cite{rfc6238} szabvány szerint. A hitelesítő kulcs megadható önmagában, Base32 kódolással~\cite{rfc4648}, vagy a szolgáltatások által a QR-kódokban használt \texttt{otpauth://} formátumban is. Utóbbi esetben az alkalmazás a hivatkozásból az algoritmust (SHA-1, SHA-256 vagy SHA-512), a számjegyek számát (6--8) és az időlépés hosszát is kiolvassa, így azok a szolgáltatások is támogatottak, amelyek az alapértelmezéstől eltérő beállításokat használnak. Az elem részletes nézete másodpercenként frissíti a kódot és a lejáratig hátralévő időt.
+A széf elemeihez tartozó egyszer használatos kódokat a \texttt{Totp} osztály állítja elő a \texttt{java-otp}~\cite{java-otp} könyvtár segítségével, az RFC~6238~\cite{rfc6238} szabvány szerint. A hitelesítő kulcs megadható önmagában, Base32 kódolással~\cite{rfc4648}, vagy a szolgáltatások által a QR-kódokban használt \texttt{otpauth://} formátumban is. Utóbbi esetben az alkalmazás a hivatkozásból az algoritmust (SHA-1, SHA-256 vagy SHA-512), a számjegyek számát (6--8) és az időlépés hosszát is kiolvassa, ennek köszönhetően azok a szolgáltatások is támogatottak, amelyek az alapértelmezéstől kicsit eltérő beállításokat használnak. Az elem részletes nézete másodpercenként frissíti a kódot és a lejáratig hátralévő időt.
 
 A saját fiók kétlépcsős azonosításának beállításakor a szerver által küldött \texttt{otpauth://} hivatkozásból az alkalmazás a ZXing~\cite{zxing} könyvtárral QR-kódot állít elő, amelyet a felhasználó a hitelesítő alkalmazásával beolvashat.
 
@@ -1119,11 +1121,11 @@ A jelszógenerátor (\texttt{PasswordGenerator}) a kriptográfiailag biztonságo
 \subsection{A felhasználói felület biztonsági intézkedései}
 \label{sec:impl:android:uisecurity}
 
-Az alkalmazás a felület szintjén is igyekszik megakadályozni, hogy az érzékeny adatok kiszivárogjanak:
+Az alkalmazás a UI szintjén is igyekszik megakadályozni, hogy az érzékeny adatok kiszivárogjanak:
 
 \begin{itemize}
 	\item \textbf{Képernyővédelem:} a \texttt{MainActivity} ablakán beállított \texttt{FLAG\_SECURE} jelző megakadályozza a képernyőképek és a képernyőfelvételek készítését, és a legutóbbi alkalmazások listájában sem jelenik meg az alkalmazás tartalma.
-	\item \textbf{Vágólap:} a \texttt{SensitiveClipboard} a kimásolt jelszavakat és kódokat érzékenyként jelöli meg (\texttt{EXTRA\_IS\_SENSITIVE}), így a 13-as Android verziótól kezdve egyes képernyőbillentyűzetek a vágólap előnézetében sem jeleníti meg őket. A kimásolt tartalmat egy perc elteltével törli, ha addig nem került más a vágólapra. A törlést a WorkManager ütemezi, így az akkor is megtörténik, ha az alkalmazást közben bezárják.
+	\item \textbf{Vágólap:} a \texttt{SensitiveClipboard} a kimásolt jelszavakat és kódokat érzékenyként jelöli meg (\texttt{EXTRA\_IS\_SENSITIVE}), így a 13-as Android verziótól kezdve egyes képernyőbillentyűzetek a vágólap előnézetében sem jeleníti meg őket. A kimásolt tartalmat egy perc elteltével törli, ha addig nem került más a vágólapra. A törlést a WorkManager ütemezi, ezért az akkor is megtörténik, ha az alkalmazást közben bezárják.
 	\item \textbf{Biztonsági mentés:} az alkalmazás adatai ki vannak zárva az Android felhőalapú mentéséből és az eszközök közötti adatátvitelből (\ref{sec:impl:android:structure}.~szekció).
 \end{itemize}
 
@@ -1134,7 +1136,7 @@ Az Android alkalmazás tesztjei két szinten készültek:
 
 \begin{itemize}
 	\item \textbf{Egység (\emph{unit}) tesztek} (115 teszt): az \texttt{app/src/test} könyvtárban, a tesztelt osztályéval megegyező csomagban találhatók meg, és a JVM-en, emulátor nélkül futnak. Az Android függőség nélküli komponenseket ellenőrzik: a kriptográfiai műveleteket, a szinkronizáció összevonási logikáját és a hálózati hibák kezelését. A segédosztályok a \texttt{testsupport} csomagban vannak.
-	\item \textbf{Végpontok közötti (\emph{end-to-end}) tesztek} (25 teszt): az \texttt{app/src/androidTest} könyvtárban, az \texttt{e2e} csomagban találhatók meg, és emulátoron vagy fizikai eszközön futnak. Az alkalmazást a felületén keresztül vezérlik, a valódi szerverrel és a Mailpit levelezőszerverrel együttműködve. A következő (\ref{sec:impl:android:testing:e2e}.)~szekció ezt részletezi.
+	\item \textbf{Végpontok közötti (\emph{end-to-end}) tesztek} (25 teszt): az \texttt{app/src/androidTest} könyvtárban, az \texttt{e2e} csomagban találhatók meg, és emulátoron vagy fizikai eszközön futnak. Az alkalmazást a felületén keresztül vezérlik, a valódi szerverrel és a Mailpit levelezőszerverrel együttműködve. A \ref{sec:impl:android:testing:e2e}.~szekció ezt részletezi.
 \end{itemize}
 
 Mindkét szint JUnit~4 keretrendszerrel készült, mivel az Android tesztfuttató és a Compose tesztkönyvtára erre épül.
@@ -1146,7 +1148,7 @@ A végpontok közötti tesztek a Compose tesztkönyvtárával indítják el a \t
 
 A tesztek közös alaposztálya az \texttt{EndToEndTest}, ez állítja fel a tesztelés alapját. Minden teszt előtt törlődnek az alkalmazás adatai, így egy teszt által létrehozott munkamenet vagy helyi széf nem befolyásolhatja a következőt. A megerősítő kódokat a \texttt{MailpitCodeFetcher} a Mailpit REST API-ján keresztül olvassa ki az elfogott levelekből. Azokban a tesztekben, ahol nem maga a regisztráció a vizsgált funkció, a fiókot az \texttt{ApiClient} közvetlenül a szerver API-ján keresztül hozza létre, a regisztrációs folyamat gyorsítása végett. Ezek a segédosztályok az \texttt{e2e.support} csomagban találhatók.
 
-A felület vezérlését az \texttt{AppRobot} osztály végzi. A robot a gyakori felhasználói lépéseket (például bejelentkezés, elem felvétele, a hitelesítő alkalmazás beállítása) egy-egy metódusba foglalja. A felületi elemeket a megjelenített szövegük alapján keresi meg. Ha egy várt elem nem jelenik meg időben, a robot a hibaüzenet mellé a teljes képernyő felépítését is kiírja a naplóba, hogy megkönnyítse a hiba okának megtalálását.
+A UI vezérlését az \texttt{AppRobot} osztály végzi. A robot a gyakori felhasználói lépéseket (például bejelentkezés, elem felvétele, a hitelesítő alkalmazás beállítása) egy-egy metódusba foglalja. A felületi elemeket a megjelenített szövegük alapján keresi meg. Ha egy várt elem nem jelenik meg időben, a robot a hibaüzenet mellé a teljes képernyő felépítését is kiírja a naplóba, hogy megkönnyítse a hiba okának megtalálását.
 
 A tesztosztályok funkciókra szétbontva tesztelik az alkalmazást. A tesztmetódusok neve egy teljes mondatként írja le az elvárt viselkedést (például \texttt{syncsEditsAndRemovalsToTheServer}). A létrehozott e-mail-címek  \texttt{e2e-<UUID>@example.com} formátumban jönnek létre az ütközések elkerülése érdekében. A TOTP kódokat a tesztek az alkalmazás saját \texttt{Totp} osztályával állítják elő a beállításkor megjelenített kulcsból, és szükség esetén megvárják a következő időlépést, mivel a szerver egy kódot csak egyszer fogad el. Hasolóan hosszabb ideig várakozik a metódus, ha új megerősítő kódot szeretne kérni vagy a zárolást ellenőrizni.
 

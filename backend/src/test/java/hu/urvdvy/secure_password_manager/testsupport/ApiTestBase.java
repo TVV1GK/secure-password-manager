@@ -12,14 +12,11 @@ import static org.mockito.Mockito.when;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.List;
 import java.util.Properties;
-import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -94,7 +91,7 @@ public abstract class ApiTestBase {
     private static final String TOTP_HMAC_ALGORITHM = (String) ReflectionTestUtils.getField(TotpCodeServiceImpl.class,
             TotpCodeServiceImpl.Fields.HMAC_ALGORITHM);
 
-    private static Path secretKeyFile;
+    private static String secretKeyBase64;
 
     @Autowired
     protected MockMvc mockMvc;
@@ -131,22 +128,21 @@ public abstract class ApiTestBase {
 
     @DynamicPropertySource
     public static void secretKey(DynamicPropertyRegistry registry) throws Exception {
-        registry.add("spm.pgp.secret-key-file-path", () -> secretKeyFile().toString());
+        registry.add("spm.pgp.secret-key-file-path", () -> "");
+        registry.add("spm.pgp.secret-key-base64", () -> ApiTestBase.secretKeyBase64());
         registry.add("spm.pgp.secret-key-passphrase", () -> SECRET_KEY_PASSPHRASE);
     }
 
-    private static synchronized Path secretKeyFile() {
-        if (secretKeyFile == null) {
+    private static synchronized String secretKeyBase64() {
+        if (secretKeyBase64 == null) {
             try {
-                secretKeyFile = Files.createTempFile("api-test-pgp-secret-key-" + UUID.randomUUID(), ".asc");
-                secretKeyFile.toFile().deleteOnExit();
-                PgpTestKeys.writeSecretKey(secretKeyFile,
-                        PgpTestKeys.generateSecretKey(SECRET_KEY_PASSPHRASE, "secure-password-manager-test"), true);
+                secretKeyBase64 = PgpTestKeys.encodeSecretKeyBase64(
+                        PgpTestKeys.generateSecretKey(SECRET_KEY_PASSPHRASE, "secure-password-manager-test"));
             } catch (Exception e) {
                 throw new IllegalStateException("Unable to generate the PGP secret key for the API tests.", e);
             }
         }
-        return secretKeyFile;
+        return secretKeyBase64;
     }
 
     @BeforeEach

@@ -1,15 +1,11 @@
 package hu.urvdvy.secure_password_manager.testsupport;
 
-import java.io.IOException;
-import java.io.OutputStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.SecureRandom;
+import java.util.Base64;
 import java.util.Date;
 
-import org.bouncycastle.bcpg.ArmoredOutputStream;
 import org.bouncycastle.bcpg.HashAlgorithmTags;
 import org.bouncycastle.bcpg.PublicKeyAlgorithmTags;
 import org.bouncycastle.bcpg.PublicKeyPacket;
@@ -66,18 +62,9 @@ public final class PgpTestKeys {
         return keyRingGenerator.generateSecretKeyRing().getSecretKey();
     }
 
-    public static void writeSecretKey(Path keyPath, PGPSecretKey secretKey, boolean armored) throws Exception {
+    public static String encodeSecretKeyBase64(PGPSecretKey secretKey) throws Exception {
         byte[] encoded = new PGPSecretKeyRing(secretKey.getEncoded(), new JcaKeyFingerprintCalculator())
                 .getEncoded();
-
-        if (!armored) {
-            Files.write(keyPath, encoded);
-            return;
-        }
-        try (OutputStream out = new ArmoredOutputStream(Files.newOutputStream(keyPath))) {
-            out.write(encoded);
-        } catch (IOException e) {
-            throw new IOException("Unable to write the test PGP secret key to " + keyPath + ".", e);
-        }
+        return Base64.getEncoder().encodeToString(encoded);
     }
 }

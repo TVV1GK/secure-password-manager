@@ -25,6 +25,6 @@ controllers .up.> client : válasz (JSON)
 
 controllers .left.> handler : kivétel
 services .left.> handler : kivétel
-handler .up.> client : egységes hibaválasz
+handler .up.> client : hibaválasz (JSON)
 
 @enduml
