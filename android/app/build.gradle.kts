@@ -22,15 +22,43 @@ val mailpitBaseUrl = getLocalProperty(
 
 val pgpPublicKeyFilePath = getLocalProperty("spm.pgp.public-key-file-path")?.trim()
     ?.takeIf { path -> path.isNotEmpty() }
-    ?: throw GradleException(
-        "Set `spm.pgp.public-key-file-path` in local.properties to the backend's PGP public key file.",
+val pgpPublicKeyBase64Property = getLocalProperty("spm.pgp.public-key-base64")?.trim()
+    ?.takeIf { value -> value.isNotEmpty() }
+
+val pgpPublicKeyBase64: String = when {
+    pgpPublicKeyFilePath == null && pgpPublicKeyBase64Property == null -> throw GradleException(
+        "Set either `spm.pgp.public-key-file-path` or `spm.pgp.public-key-base64` in local.properties " +
+                "to the backend's PGP public key.",
     )
-val pgpPublicKeyFile = rootProject.layout.projectDirectory.file(pgpPublicKeyFilePath)
-val pgpPublicKeyBase64: String = providers.fileContents(pgpPublicKeyFile).asBytes.orNull
-    ?.let { key -> Base64.getEncoder().encodeToString(key) }
-    ?: throw GradleException(
-        "The PGP public key file `${pgpPublicKeyFile.asFile}` does not exist.",
+
+    pgpPublicKeyFilePath != null && pgpPublicKeyBase64Property != null -> throw GradleException(
+        "Only one of `spm.pgp.public-key-file-path` and `spm.pgp.public-key-base64` may be set in local.properties.",
     )
+
+    pgpPublicKeyBase64Property != null -> {
+        val keyBytes = try {
+            Base64.getMimeDecoder().decode(pgpPublicKeyBase64Property)
+        } catch (e: IllegalArgumentException) {
+            throw GradleException(
+                "The value of `spm.pgp.public-key-base64` is not valid Base64.",
+                e
+            )
+        }
+        if (keyBytes.isEmpty()) {
+            throw GradleException("The value of `spm.pgp.public-key-base64` decodes to an empty key.")
+        }
+        Base64.getEncoder().encodeToString(keyBytes)
+    }
+
+    else -> {
+        val pgpPublicKeyFile = rootProject.layout.projectDirectory.file(pgpPublicKeyFilePath!!)
+        providers.fileContents(pgpPublicKeyFile).asBytes.orNull
+            ?.let { key -> Base64.getEncoder().encodeToString(key) }
+            ?: throw GradleException(
+                "The PGP public key file `${pgpPublicKeyFile.asFile}` does not exist.",
+            )
+    }
+}
 
 plugins {
     alias(libs.plugins.android.application)
