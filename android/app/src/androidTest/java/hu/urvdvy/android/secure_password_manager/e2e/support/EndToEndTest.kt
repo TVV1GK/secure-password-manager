@@ -1,7 +1,13 @@
 package hu.urvdvy.android.secure_password_manager.e2e.support
 
+import android.app.LocaleManager
+import android.content.ComponentName
+import android.content.Context
+import android.content.pm.PackageManager
 import android.os.Build
+import android.os.LocaleList
 import android.view.WindowManager
+import androidx.appcompat.app.AppLocalesMetadataHolderService
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
@@ -11,6 +17,7 @@ import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.components.SingletonComponent
 import hu.urvdvy.android.secure_password_manager.MainActivity
+import hu.urvdvy.android.secure_password_manager.core.preference.Language
 import hu.urvdvy.android.secure_password_manager.core.security.AutoLockManager
 import hu.urvdvy.android.secure_password_manager.core.storage.SettingsStore
 import org.junit.Before
@@ -42,11 +49,35 @@ abstract class EndToEndTest {
                 instrumentation.targetContext.applicationContext,
                 AppStartupEntryPoint::class.java,
             )
+            applyLanguage(Language.ENGLISH)
             instrumentation.runOnMainSync {
                 app.settingsStore().themeMode.value.apply()
                 app.autoLockManager().start()
             }
         }
+
+        override fun after() = applyLanguage(Language.SYSTEM)
+    }
+
+    private fun applyLanguage(language: Language) {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val context = instrumentation.targetContext
+            markAppCompatLocalesSynced(context)
+            val locales =
+                language.tag?.let(LocaleList::forLanguageTags) ?: LocaleList.getEmptyLocaleList()
+            context.getSystemService(LocaleManager::class.java).applicationLocales = locales
+        } else {
+            instrumentation.runOnMainSync { language.apply() }
+        }
+    }
+
+    private fun markAppCompatLocalesSynced(context: Context) {
+        context.packageManager.setComponentEnabledSetting(
+            ComponentName(context, AppLocalesMetadataHolderService::class.java),
+            PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+            PackageManager.DONT_KILL_APP,
+        )
     }
 
     @get:Rule(order = 3)

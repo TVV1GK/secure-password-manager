@@ -2,14 +2,11 @@ package hu.urvdvy.android.secure_password_manager.e2e
 
 import android.content.res.Configuration
 import androidx.lifecycle.Lifecycle
-import androidx.test.platform.app.InstrumentationRegistry
 import dagger.hilt.android.testing.HiltAndroidTest
 import hu.urvdvy.android.secure_password_manager.R
-import hu.urvdvy.android.secure_password_manager.core.preference.Language
 import hu.urvdvy.android.secure_password_manager.e2e.support.EndToEndTest
 import hu.urvdvy.android.secure_password_manager.e2e.support.plural
 import hu.urvdvy.android.secure_password_manager.e2e.support.string
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -19,10 +16,6 @@ import kotlin.time.Duration.Companion.seconds
 
 @HiltAndroidTest
 class PreferencesEndToEndTest : EndToEndTest() {
-
-    @After
-    fun resetLanguage() =
-        InstrumentationRegistry.getInstrumentation().runOnMainSync { Language.SYSTEM.apply() }
 
     @Test
     fun changesTheAutoLockTimeout() {

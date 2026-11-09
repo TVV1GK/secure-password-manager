@@ -8,13 +8,16 @@ import java.util.Locale
 
 private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
 
-private val resources get() = context.resources
+private val TEST_LOCALE: Locale = Locale.ENGLISH
 
-fun string(@StringRes id: Int, vararg args: Any): String = resources.getString(id, *args)
+private fun resources(locale: Locale) = context.createConfigurationContext(
+    Configuration(context.resources.configuration).apply { setLocale(locale) }
+).resources
 
-fun plural(@PluralsRes id: Int, count: Int): String = resources.getQuantityString(id, count, count)
+fun plural(@PluralsRes id: Int, count: Int): String =
+    resources(TEST_LOCALE).getQuantityString(id, count, count)
 
 fun string(locale: Locale, @StringRes id: Int, vararg args: Any): String =
-    context.createConfigurationContext(
-        Configuration(resources.configuration).apply { setLocale(locale) }
-    ).resources.getString(id, *args)
+    resources(locale).getString(id, *args)
+
+fun string(@StringRes id: Int, vararg args: Any): String = string(TEST_LOCALE, id, *args)
