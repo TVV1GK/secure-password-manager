@@ -95,8 +95,10 @@
     <string name="sort_name_descending">Név (Z–A)</string>
     <string name="sort_recently_updated">Legutóbb módosított</string>
     <string name="sort_recently_created">Legutóbb létrehozott</string>
+    <string name="filter_has_totp">Hitelesítő kulcs</string>
+    <string name="filter_has_multiple_websites">Több weboldal</string>
     <string name="vault_empty">A széfed üres. Az alul lévő Új gombbal mentheted el az első bejelentkezési adatodat.</string>
-    <string name="vault_no_results">Nincs a keresésnek megfelelő elem.</string>
+    <string name="vault_no_results">Nincs a keresésnek és a szűrőknek megfelelő elem.</string>
     <string name="vault_item_menu">További lehetőségek</string>
     <string name="vault_item_no_username">Nincs felhasználónév</string>
     <string name="vault_pending_sync">Még nincs szinkronizálva</string>

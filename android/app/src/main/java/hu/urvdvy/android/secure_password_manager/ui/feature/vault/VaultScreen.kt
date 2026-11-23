@@ -2,6 +2,7 @@ package hu.urvdvy.android.secure_password_manager.ui.feature.vault
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,10 +14,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -73,6 +77,7 @@ fun VaultScreen(
         onEditItem = onEditItem,
         onQueryChange = viewModel::onQueryChange,
         onSortOrderChange = viewModel::onSortOrderChange,
+        onFilterToggle = viewModel::onFilterToggle,
         onRefresh = viewModel::refresh,
         onRequestRemoval = viewModel::requestRemoval,
         onConfirmRemoval = viewModel::confirmRemoval,
@@ -89,6 +94,7 @@ private fun VaultScreenContent(
     onEditItem: (String) -> Unit,
     onQueryChange: (String) -> Unit,
     onSortOrderChange: (VaultSortOrder) -> Unit,
+    onFilterToggle: (VaultFilter) -> Unit,
     onRefresh: () -> Unit,
     onRequestRemoval: (VaultItem) -> Unit,
     onConfirmRemoval: () -> Unit,
@@ -105,6 +111,7 @@ private fun VaultScreenContent(
             sortOrder = state.sortOrder,
             onSortOrderChange = onSortOrderChange,
         )
+        FilterBar(filters = state.filters, onFilterToggle = onFilterToggle)
         SyncBanner(status = state.syncStatus, pendingChanges = state.pendingChanges)
 
         PullToRefreshBox(
@@ -221,6 +228,40 @@ private fun SearchAndSortBar(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun FilterBar(
+    filters: Set<VaultFilter>,
+    onFilterToggle: (VaultFilter) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        VaultFilter.entries.forEach { filter ->
+            val selected = filter in filters
+            FilterChip(
+                selected = selected,
+                onClick = { onFilterToggle(filter) },
+                label = { Text(stringResource(filter.label())) },
+                leadingIcon = if (selected) {
+                    {
+                        Icon(
+                            painterResource(R.drawable.ic_check),
+                            contentDescription = null,
+                            modifier = Modifier.size(FilterChipDefaults.IconSize),
+                        )
+                    }
+                } else {
+                    null
+                },
+            )
         }
     }
 }
@@ -360,6 +401,11 @@ private fun VaultSortOrder.label(): Int = when (this) {
     VaultSortOrder.RECENTLY_CREATED -> R.string.sort_recently_created
 }
 
+private fun VaultFilter.label(): Int = when (this) {
+    VaultFilter.HAS_TOTP -> R.string.filter_has_totp
+    VaultFilter.HAS_MULTIPLE_WEBSITES -> R.string.filter_has_multiple_websites
+}
+
 private fun previewItem(
     id: String,
     name: String,
@@ -398,6 +444,7 @@ private fun previewState(
     vaultIsEmpty: Boolean = items.isEmpty(),
     query: String = "",
     sortOrder: VaultSortOrder = VaultSortOrder.NAME_ASCENDING,
+    filters: Set<VaultFilter> = emptySet(),
     syncStatus: SyncStatus = SyncStatus.Idle,
     pendingChanges: Int = items.count(VaultItem::pendingSync),
     isRefreshing: Boolean = false,
@@ -406,6 +453,7 @@ private fun previewState(
     vaultIsEmpty = vaultIsEmpty,
     query = query,
     sortOrder = sortOrder,
+    filters = filters,
     syncStatus = syncStatus,
     pendingChanges = pendingChanges,
     isRefreshing = isRefreshing,
@@ -429,6 +477,7 @@ private fun PreviewVaultScreen(
             onEditItem = {},
             onQueryChange = {},
             onSortOrderChange = {},
+            onFilterToggle = {},
             onRefresh = {},
             onRequestRemoval = {},
             onConfirmRemoval = {},
@@ -455,6 +504,16 @@ private fun VaultNoSearchResultsPreview() = PreviewVaultScreen(
 @Composable
 private fun VaultSearchActivePreview() = PreviewVaultScreen(
     state = previewState(items = previewItems.take(1), vaultIsEmpty = false, query = "git")
+)
+
+@Preview(name = "Filters active", group = "Vault", showBackground = true)
+@Composable
+private fun VaultFiltersActivePreview() = PreviewVaultScreen(
+    state = previewState(
+        items = previewItems.take(1),
+        vaultIsEmpty = false,
+        filters = setOf(VaultFilter.HAS_TOTP),
+    )
 )
 
 @Preview(name = "Refreshing", group = "Vault", showBackground = true)

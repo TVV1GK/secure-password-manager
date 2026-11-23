@@ -194,7 +194,24 @@ A széf bejelentkezési adatok tárolására szolgál. Egy elem a következő ad
 
 A „Széf” fülön a széfben tárolt elemek listája látható (\ref{fig:user:vault:list}.~ábra). Minden elemnél megjelenik a neve és a hozzá tartozó felhasználónév. Ha egy elemhez nem adtunk meg felhasználónevet, ezt a „Nincs felhasználónév” felirat jelzi. Egy elemre koppintva megnyílik annak részletes nézete, az elem melletti menüből („További lehetőségek”) pedig közvetlenül szerkeszthetjük vagy eltávolíthatjuk.
 
-A lista tetején található „Keresés a széfben” mezőbe írva az alkalmazás azokra az elemekre szűri a listát, amelyeknek a neve, a felhasználóneve vagy valamelyik weboldala tartalmazza a beírt szöveget. A keresés nem különbözteti meg a kis- és nagybetűket, a mező tartalma a „Törlés” gombbal üríthető ki. Ha egyetlen elem sem felel meg a keresésnek, a „Nincs a keresésnek megfelelő elem.” felirat jelenik meg.
+A lista tetején található „Keresés a széfben” mezőbe írva az alkalmazás azokra az elemekre szűri a listát, amelyeknek a neve, a felhasználóneve vagy valamelyik weboldala tartalmazza a beírt szöveget. A keresés nem különbözteti meg a kis- és nagybetűket, a mező tartalma a „Törlés” gombbal üríthető ki.
+
+A keresőmező alatti szűrőkkel a lista tovább szűkíthető (\ref{tab:user:vault:filter}.~táblázat). Egyszerre több bekapcsolt szűrő esetén az elemeknek mindegyik feltételt ki kell elégíteniük. Ha egyetlen elem sem felel meg a keresésnek és a szűrőknek, a „Nincs a keresésnek és a szűrőknek megfelelő elem.” felirat jelenik meg.
+
+\begin{table}[H]
+	\centering
+	\begin{tabular}{|p{0.3\linewidth}|p{0.64\linewidth}|}
+		\hline
+		\textbf{Szűrő} & \textbf{Leírás} \\
+		\hline
+		Hitelesítő kulcs & csak a hitelesítő kulccsal rendelkező elemek \\
+		\hline
+		Több weboldal & csak a legalább két weboldallal rendelkező elemek \\
+		\hline
+	\end{tabular}
+	\caption{Az elemek szűrési lehetőségei}
+	\label{tab:user:vault:filter}
+\end{table}
 
 A „Rendezés” gombbal az elemek sorrendje állítható be. A választható lehetőségeket a \ref{tab:user:vault:sort}.~táblázat foglalja össze.
 

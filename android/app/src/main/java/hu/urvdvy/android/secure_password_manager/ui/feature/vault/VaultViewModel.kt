@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import hu.urvdvy.android.secure_password_manager.api.vault.SyncStatus
 import hu.urvdvy.android.secure_password_manager.api.vault.VaultItem
+import hu.urvdvy.android.secure_password_manager.api.vault.VaultItemContent
 import hu.urvdvy.android.secure_password_manager.api.vault.VaultRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -26,14 +27,26 @@ enum class VaultSortOrder {
     RECENTLY_CREATED,
 }
 
+enum class VaultFilter(val matches: (VaultItemContent) -> Boolean) {
+    HAS_TOTP({ content -> !content.totp.isNullOrBlank() }),
+    HAS_MULTIPLE_WEBSITES({ content -> content.urls.count(String::isNotBlank) > 1 }),
+}
+
 data class VaultUiState(
     val items: List<VaultItem> = emptyList(),
     val vaultIsEmpty: Boolean = true,
     val query: String = "",
     val sortOrder: VaultSortOrder = VaultSortOrder.NAME_ASCENDING,
+    val filters: Set<VaultFilter> = emptySet(),
     val syncStatus: SyncStatus = SyncStatus.Idle,
     val pendingChanges: Int = 0,
     val isRefreshing: Boolean = false,
+)
+
+private data class VaultListOptions(
+    val query: String,
+    val sortOrder: VaultSortOrder,
+    val filters: Set<VaultFilter>,
 )
 
 @HiltViewModel
@@ -44,21 +57,24 @@ class VaultViewModel @Inject constructor(
 
     private val query = savedStateHandle.getStateFlow(KEY_QUERY, "")
     private val sortOrder = savedStateHandle.getStateFlow(KEY_SORT, VaultSortOrder.NAME_ASCENDING)
+    private val filters = savedStateHandle.getStateFlow(KEY_FILTERS, emptySet<VaultFilter>())
     private val isRefreshing = MutableStateFlow(false)
+
+    private val listOptions = combine(query, sortOrder, filters, ::VaultListOptions)
 
     val state: StateFlow<VaultUiState> = combine(
         repository.items,
-        query,
-        sortOrder,
+        listOptions,
         repository.syncStatus,
         isRefreshing,
-    ) { items, query, sortOrder, syncStatus, refreshing ->
+    ) { items, options, syncStatus, refreshing ->
         VaultUiState(
-            items = items.filter { item -> item.matches(query) }
-                .sortedWith(comparatorFor(sortOrder)),
+            items = items.filter { item -> item.matches(options.query, options.filters) }
+                .sortedWith(comparatorFor(options.sortOrder)),
             vaultIsEmpty = items.isEmpty(),
-            query = query,
-            sortOrder = sortOrder,
+            query = options.query,
+            sortOrder = options.sortOrder,
+            filters = options.filters,
             syncStatus = syncStatus,
             pendingChanges = items.count(VaultItem::pendingSync),
             isRefreshing = refreshing,
@@ -74,6 +90,11 @@ class VaultViewModel @Inject constructor(
 
     fun onSortOrderChange(order: VaultSortOrder) {
         savedStateHandle[KEY_SORT] = order
+    }
+
+    fun onFilterToggle(filter: VaultFilter) {
+        val current = filters.value
+        savedStateHandle[KEY_FILTERS] = if (filter in current) current - filter else current + filter
     }
 
     fun refresh() = viewModelScope.launch {
@@ -100,6 +121,9 @@ class VaultViewModel @Inject constructor(
         _pendingRemoval.value = null
         viewModelScope.launch { repository.delete(item.id) }
     }
+
+    private fun VaultItem.matches(query: String, filters: Set<VaultFilter>): Boolean =
+        matches(query) && filters.all { filter -> filter.matches(content) }
 
     private fun VaultItem.matches(query: String): Boolean = query.trim().let { needle ->
         needle.isEmpty() ||
@@ -134,5 +158,6 @@ class VaultViewModel @Inject constructor(
     private companion object {
         const val KEY_QUERY = "vault.query"
         const val KEY_SORT = "vault.sort"
+        const val KEY_FILTERS = "vault.filters"
     }
 }

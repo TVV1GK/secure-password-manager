@@ -95,8 +95,10 @@
     <string name="sort_name_descending">Name (Z–A)</string>
     <string name="sort_recently_updated">Recently updated</string>
     <string name="sort_recently_created">Recently created</string>
+    <string name="filter_has_totp">Authenticator key</string>
+    <string name="filter_has_multiple_websites">Multiple websites</string>
     <string name="vault_empty">Your vault is empty. Use Add below to save your first login.</string>
-    <string name="vault_no_results">No items match your search.</string>
+    <string name="vault_no_results">No items match your search or filters.</string>
     <string name="vault_item_menu">More options</string>
     <string name="vault_item_no_username">No username</string>
     <string name="vault_pending_sync">Not synced yet</string>
